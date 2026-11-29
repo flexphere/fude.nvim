@@ -1115,6 +1115,10 @@ File opening position                                 *fude-file-position*
       for M, DiagnosticOk for A, DiagnosticError for D, DiagnosticInfo
       for R/C, and Comment for unknown status (?).
       Only fold indicators, icons and names are indented in tree mode.
+      Each directory row, folded or expanded, shows the number of
+      changed files below it at any depth after its name, e.g.
+      `lua/fude (3)`, highlighted with Comment. When the row is too
+      narrow, the name is shortened with … and the count is kept.
       Expanded directories (▾) do not show review marks. A collapsed
       directory (▸) containing files shows the configured viewed mark
       only when every descendant file is viewed, otherwise the unviewed

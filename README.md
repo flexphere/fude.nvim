@@ -391,6 +391,9 @@ the original path is still used when opening a file.
 Review marks and colors are configurable with `signs.viewed`,
 `signs.viewed_hl`, `signs.unviewed`, and `signs.unviewed_hl`.
 Press `<CR>` on a directory to fold (`▸`) or expand (`▾`) it.
+Each directory row, folded or expanded, shows the number of changed files below
+it at any depth after its name (`lua/fude (3)`, in the `Comment` color). When the
+row is too narrow, the name is shortened and the count is kept.
 Expanded directories do not show review marks. A collapsed directory containing
 files shows the done mark only when every descendant file is reviewed;
 otherwise it shows the undone mark. `j` / `k` also stop on directory rows.
