@@ -791,8 +791,8 @@ cp "$fude_skill_dir/fude-guide-comment.sh" .claude/skills/fude-guide/
    (replace `main` with the PR's base branch). The `commit` scope does not
    allow comments, so the skill refuses while it is active.
 2. Start Claude Code in the same repository and worktree, then ask it to
-   "Use fude-guide to add reading-order guide comments" or
-   "fude-guideで読む順番を付けて".
+   "Use fude-guide to add reading-order guide comments" (or the same request
+   in your own language).
 3. In Neovim, run `:FudeReviewReload` (or wait for `auto_reload`). The guide
    comments appear with an `[agent]` badge; `:FudeReviewListComments` lists
    them from the top in the order guide 1, 2, and so on.
