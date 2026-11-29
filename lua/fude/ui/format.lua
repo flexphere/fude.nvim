@@ -1880,7 +1880,8 @@ end
 --- which belong to the commit the hunk was taken from, else `line`/
 --- `start_line`; old-side numbers for `side = "LEFT"`). When the end line is not
 --- in the hunk the last row is used, since GitHub cuts the hunk at the comment;
---- a start line that is not in the hunk starts the range at the first row. Pure.
+--- a start line that is not in the hunk starts the range at the first row. The
+--- start is looked up on its own side (`start_side`, else `side`). Pure.
 --- @param rows table[] from parse_diff_hunk_rows
 --- @param comment table
 --- @return table[] the shown rows, in order
@@ -1908,7 +1909,9 @@ function M.find_diff_hunk_window(rows, comment)
 		end
 	end
 	local start_idx = end_idx
-	if start_n and (not end_n or start_n < end_n) then
+	-- Numbers on the two sides cannot be compared: an old-side start of 21 may
+	-- precede a new-side end of 16, so look the start up whenever the sides differ.
+	if start_n and (not end_n or start_key ~= end_key or start_n < end_n) then
 		start_idx = 1
 		for i = 1, end_idx do
 			if rows[i][start_key] == start_n then
@@ -1938,7 +1941,8 @@ end
 --- @return table|nil { lines: string[], hl_ranges: table[], code: table }, nil without usable code
 ---   hl_ranges: `LineNr` over the number columns of each code line, plus `DiffAdd`/`DiffDelete`
 ---   over the text of `+`/`-` hunk lines.
----   code: { line_count (code lines, without the 3 separator lines), path: string|nil,
+---   code: { line_count (code lines, without the 3 separator lines), thread_start (lines before
+---   the thread: line_count + 3), path: string|nil,
 ---   rows: { { row (0-indexed), col (byte where the code text starts), text } } }, where `text`
 ---   is the code without the hunk's ` `/`+`/`-`, for syntax highlighting.
 function M.build_thread_code(comments, separator_width)
@@ -2014,6 +2018,7 @@ function M.build_thread_code(comments, separator_width)
 		hl_ranges = hl_ranges,
 		code = {
 			line_count = line_count,
+			thread_start = #lines,
 			path = type(source.path) == "string" and source.path or nil,
 			rows = code_rows,
 		},

@@ -136,82 +136,54 @@ local code_syntax_ns = vim.api.nvim_create_namespace("fude_browser_code_syntax")
 --- on them.
 local CODE_SYNTAX_PRIORITY = 4096 + 10
 
---- Treesitter language of a path, or nil when none is known or its parser is
---- not available.
---- @param path string|nil
---- @return string|nil
-local function find_code_lang(path)
-	if type(path) ~= "string" or path == "" then
-		return nil
-	end
-	local ft = vim.filetype.match({ filename = path })
-	if not ft then
-		return nil
-	end
-	local lang = vim.treesitter.language.get_lang(ft) or ft
-	-- language.add reports a missing parser by error (0.10) or by its result
-	-- (0.11+); inspect answers only for a loaded parser either way.
-	pcall(vim.treesitter.language.add, lang)
-	if not pcall(vim.treesitter.language.inspect, lang) then
-		return nil
-	end
-	return lang
-end
-
 --- Syntax-highlight the code shown above a thread (`code` from
---- format.build_thread_code) with the treesitter parser of its path. Only the
---- shown lines are parsed, so a fragment starting inside a string may be
---- coloured wrongly. Nothing happens without a parser.
+--- format.build_thread_code) with the treesitter parser of its path. Nothing
+--- happens without a parser.
 --- @param buf number
 --- @param code table|nil
 local function highlight_thread_code(buf, code)
 	vim.api.nvim_buf_clear_namespace(buf, code_syntax_ns, 0, -1)
-	if type(code) ~= "table" or type(code.rows) ~= "table" or #code.rows == 0 then
+	if type(code) ~= "table" or type(code.rows) ~= "table" then
 		return
 	end
-	local lang = find_code_lang(code.path)
-	if not lang then
+	local syntax = require("fude.ui.syntax")
+	local lang = syntax.find_lang(code.path)
+	if lang then
+		syntax.highlight_rows(buf, code_syntax_ns, code.rows, lang, CODE_SYNTAX_PRIORITY)
+	end
+end
+
+--- The buffer range the upper pane's Markdown parser may read: everything
+--- below the code above a thread (and its separator), or the whole buffer when
+--- no code is shown. Pure.
+--- @param code_lines number lines before the thread (0 without code)
+--- @param line_count number lines in the buffer
+--- @param offset_of fun(row: number): number byte offset of the start of a 0-indexed row
+--- @return table[] one region holding one Range6 { start_row, start_col, start_byte, end_row, end_col, end_byte }
+function M.build_markdown_region(code_lines, line_count, offset_of)
+	local start_row = math.min(code_lines, line_count)
+	return { { { start_row, 0, offset_of(start_row), line_count, 0, offset_of(line_count) } } }
+end
+
+--- Keep the code above a thread out of the upper pane's Markdown parse. The
+--- pane is a `markdown` buffer so comment bodies render as Markdown, but code
+--- is not Markdown: Markdown highlighting with 'conceallevel' or plugins that
+--- render the parse tree (render-markdown.nvim) would hide backticks, `*` or
+--- link syntax, and a line indented 4+ columns would read as a code block.
+--- Restricting the parser's included regions keeps every consumer of the
+--- buffer's parser (the highlighter, such plugins) to the thread. Re-set on
+--- every redraw, since replacing the lines moves the previous region.
+--- @param buf number
+--- @param code_lines number lines before the thread (0 without code)
+local function restrict_markdown_to_thread(buf, code_lines)
+	local ok, parser = pcall(vim.treesitter.get_parser, buf, "markdown", { error = false })
+	if not ok or not parser then
 		return
 	end
-	local texts = {}
-	for _, r in ipairs(code.rows) do
-		table.insert(texts, r.text)
-	end
-	local source = table.concat(texts, "\n")
-	local ok_parser, parser = pcall(vim.treesitter.get_string_parser, source, lang)
-	if not ok_parser or not parser then
-		return
-	end
-	local ok_query, query = pcall(vim.treesitter.query.get, lang, "highlights")
-	if not ok_query or not query then
-		return
-	end
-	local ok_tree, trees = pcall(parser.parse, parser)
-	if not ok_tree or not trees or not trees[1] then
-		return
-	end
-	for id, node, metadata in query:iter_captures(trees[1]:root(), source, 0, -1) do
-		local name = query.captures[id]
-		if name and name:sub(1, 1) ~= "_" and name ~= "spell" and name ~= "nospell" then
-			local hl = "@" .. name .. "." .. lang
-			local priority = CODE_SYNTAX_PRIORITY + (tonumber(metadata and metadata.priority) or 0)
-			local sr, sc, er, ec = node:range()
-			for r = sr, er do
-				local row = code.rows[r + 1]
-				if row then
-					local s = r == sr and sc or 0
-					local e = r == er and math.min(ec, #row.text) or #row.text
-					if e > s then
-						pcall(vim.api.nvim_buf_set_extmark, buf, code_syntax_ns, row.row, row.col + s, {
-							end_col = row.col + e,
-							hl_group = hl,
-							priority = priority,
-						})
-					end
-				end
-			end
-		end
-	end
+	local region = M.build_markdown_region(code_lines, vim.api.nvim_buf_line_count(buf), function(row)
+		return vim.api.nvim_buf_get_offset(buf, row)
+	end)
+	pcall(parser.set_included_regions, parser, region)
 end
 
 --- Update the right panes for the given entry.
@@ -254,6 +226,7 @@ local function update_right_panes(browser, entry, all_comments, all_issue_commen
 		end
 		-- Syntax colours of the code the thread comments on (cleared for an entry without code)
 		highlight_thread_code(browser.upper_buf, result.code)
+		restrict_markdown_to_thread(browser.upper_buf, type(result.code) == "table" and result.code.thread_start or 0)
 		-- Comment authors' avatars of the shown thread (images.comment)
 		local avatars = require("fude.ui.avatars")
 		avatars.clear(browser.upper_buf)

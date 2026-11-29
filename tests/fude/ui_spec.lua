@@ -4253,6 +4253,89 @@ describe("format_comment_browser_thread code above the thread", function()
 	end)
 end)
 
+describe("parse_diff_hunk_rows", function()
+	it("numbers rows from a header without counts", function()
+		assert.are.same(
+			{ { text = "-a", old = 1 }, { text = "+b", new = 1 } },
+			format.parse_diff_hunk_rows("@@ -1 +1 @@\n-a\n+b")
+		)
+	end)
+
+	it("skips the no-newline marker and drops a trailing empty line", function()
+		assert.are.same({
+			{ text = "-a", old = 3 },
+			{ text = "+b", new = 3 },
+		}, format.parse_diff_hunk_rows("@@ -3,1 +3,1 @@\n-a\n\\ No newline at end of file\n+b\n"))
+	end)
+
+	it("returns nil for a hunk without a header, without rows, or that is not a string", function()
+		assert.is_nil(format.parse_diff_hunk_rows(" a\n b"))
+		assert.is_nil(format.parse_diff_hunk_rows("@@ -1,0 +1,0 @@\n"))
+		assert.is_nil(format.parse_diff_hunk_rows(vim.NIL))
+		assert.is_nil(format.parse_diff_hunk_rows(42))
+	end)
+end)
+
+describe("find_diff_hunk_window", function()
+	--- The texts of the shown rows.
+	local function texts(rows)
+		return vim.tbl_map(function(r)
+			return r.text
+		end, rows)
+	end
+
+	-- old 20..27 / new 10..17: old-side numbers sit 10 above the new-side ones
+	local SHIFTED = format.parse_diff_hunk_rows("@@ -20,8 +10,8 @@\n c1\n c2\n c3\n-o23\n+n13\n c4\n c5\n c6\n c7")
+
+	it("finds a LEFT comment by its old-side line number", function()
+		-- new 23 does not exist, old 23 is "-o23"
+		assert.are.same(
+			{ " c1", " c2", " c3", "-o23" },
+			texts(format.find_diff_hunk_window(SHIFTED, {
+				side = "LEFT",
+				line = 23,
+			}))
+		)
+	end)
+
+	it("looks a start_side = LEFT start up on the old side, even when its number is larger than the end", function()
+		-- start: old 21 ("c2"), end: new 16 ("c6")
+		assert.are.same(
+			{ " c1", " c2", " c3", "-o23", "+n13", " c4", " c5", " c6" },
+			texts(format.find_diff_hunk_window(SHIFTED, {
+				start_side = "LEFT",
+				side = "RIGHT",
+				original_start_line = 21,
+				original_line = 16,
+			}))
+		)
+	end)
+
+	it("looks a start_side = RIGHT start up on the new side for a LEFT end", function()
+		-- start: new 14 ("c4"), end: old 27 ("c7")
+		assert.are.same(
+			{ " c3", "-o23", "+n13", " c4", " c5", " c6", " c7" },
+			texts(format.find_diff_hunk_window(SHIFTED, {
+				start_side = "RIGHT",
+				side = "LEFT",
+				start_line = 14,
+				line = 27,
+			}))
+		)
+	end)
+
+	it("falls back to the last row when the end line is not in the hunk", function()
+		assert.are.same({ " c4", " c5", " c6", " c7" }, texts(format.find_diff_hunk_window(SHIFTED, { line = 99 })))
+	end)
+
+	it("starts at the first row when the start line is not in the hunk", function()
+		assert.are.same(
+			{ " c1", " c2", " c3", "-o23", "+n13" },
+			texts(format.find_diff_hunk_window(SHIFTED, { start_line = 5, line = 13 }))
+		)
+	end)
+end)
+
 describe("format_comment_browser_thread draft", function()
 	local function fmt(s)
 		return s

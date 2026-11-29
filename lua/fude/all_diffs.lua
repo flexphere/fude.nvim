@@ -4,6 +4,7 @@
 --- windows can share 'scrollbind'/'cursorbind' and any scroll key (<C-e>,
 --- <C-d>, j) moves both. <CR> jumps to the line in the review tab.
 local config = require("fude.config")
+local syntax = require("fude.ui.syntax")
 
 local M = {}
 
@@ -700,62 +701,15 @@ local function apply_row_highlights(rows)
 	end
 end
 
---- Treesitter language of a path, or nil without a parser.
-local function find_lang(path)
-	local ft = vim.filetype.match({ filename = path })
-	if not ft then
-		return nil
-	end
-	local lang = vim.treesitter.language.get_lang(ft) or ft
-	-- language.add reports a missing parser by error (0.10) or by its result
-	-- (0.11+); inspect answers only for a loaded parser either way.
-	pcall(vim.treesitter.language.add, lang)
-	if not pcall(vim.treesitter.language.inspect, lang) then
-		return nil
-	end
-	return lang
-end
-
+--- Highlight one side of a file from build_syntax_source's source and row map.
 local function highlight_source(buf, source, row_map, lang)
-	if source == "" then
-		return
-	end
-	local ok_parser, parser = pcall(vim.treesitter.get_string_parser, source, lang)
-	if not ok_parser or not parser then
-		return
-	end
-	local ok_query, query = pcall(vim.treesitter.query.get, lang, "highlights")
-	if not ok_query or not query then
-		return
-	end
-	local ok_tree, trees = pcall(parser.parse, parser)
-	if not ok_tree or not trees or not trees[1] then
-		return
-	end
-	local source_lines = vim.split(source, "\n", { plain = true })
-	for id, node, metadata in query:iter_captures(trees[1]:root(), source, 0, -1) do
-		local name = query.captures[id]
-		if name and name:sub(1, 1) ~= "_" and name ~= "spell" and name ~= "nospell" then
-			local hl = "@" .. name .. "." .. lang
-			local priority = SYNTAX_PRIORITY + (tonumber(metadata and metadata.priority) or 0)
-			local sr, sc, er, ec = node:range()
-			for r = sr, er do
-				local buf_row = row_map[r + 1]
-				local text = source_lines[r + 1]
-				if buf_row and text then
-					local s = r == sr and sc or 0
-					local e = r == er and math.min(ec, #text) or #text
-					if e > s then
-						pcall(vim.api.nvim_buf_set_extmark, buf, syntax_ns, buf_row - 1, s, {
-							end_col = e,
-							hl_group = hl,
-							priority = priority,
-						})
-					end
-				end
-			end
+	local rows = {}
+	for i, text in ipairs(vim.split(source, "\n", { plain = true })) do
+		if row_map[i] then
+			table.insert(rows, { row = row_map[i] - 1, col = 0, text = text })
 		end
 	end
+	syntax.highlight_rows(buf, syntax_ns, rows, lang, SYNTAX_PRIORITY)
 end
 
 --- Syntax-highlight every not yet highlighted file that intersects the rows on
@@ -769,7 +723,7 @@ local function highlight_visible()
 	for i, range in ipairs(view.ranges) do
 		if not view.highlighted[i] and range.last >= top and range.first <= bottom then
 			view.highlighted[i] = true
-			local lang = find_lang(view.files[i].path)
+			local lang = syntax.find_lang(view.files[i].path)
 			if lang then
 				for _, side in ipairs({ "left", "right" }) do
 					local source, row_map = M.build_syntax_source(view.rows, range, side)

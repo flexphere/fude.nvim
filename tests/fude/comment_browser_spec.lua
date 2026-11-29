@@ -364,6 +364,46 @@ describe("comment browser code above the thread", function()
 		assert.is_truthy(lines[1]:find("local a = 1", 1, true))
 		assert.are.same({}, syntax_marks(browser.upper_buf))
 	end)
+
+	--- First row the upper pane's Markdown parser reads.
+	local function markdown_start_row(buf)
+		local parser = vim.treesitter.get_parser(buf, "markdown")
+		parser:parse(true)
+		return (parser:trees()[1]:root():range())
+	end
+
+	it("keeps the code above the thread out of the upper pane's Markdown parse", function()
+		local browser = open_with("lua/foo.lua")
+		-- 4 code lines, then "", the separator and ""
+		assert.are.equal(CODE_LINES + 3, markdown_start_row(browser.upper_buf))
+		-- an entry without code is parsed as Markdown from its first line again
+		for _, c in ipairs(config.state.comments) do
+			c.diff_hunk = nil
+		end
+		config.state.comment_map = data.build_comment_map(config.state.comments)
+		press(browser.left_buf, "R")
+		local lines = vim.api.nvim_buf_get_lines(browser.upper_buf, 0, -1, false)
+		assert.is_nil(lines[1]:find("local a = 1", 1, true))
+		assert.are.equal(0, markdown_start_row(browser.upper_buf))
+	end)
+end)
+
+describe("build_markdown_region", function()
+	it("covers the buffer from the first thread line to its end", function()
+		local offsets = { [0] = 0, [7] = 70, [10] = 100 }
+		assert.are.same(
+			{ { { 7, 0, 70, 10, 0, 100 } } },
+			browser_mod.build_markdown_region(7, 10, function(row)
+				return offsets[row]
+			end)
+		)
+		assert.are.same(
+			{ { { 0, 0, 0, 10, 0, 100 } } },
+			browser_mod.build_markdown_region(0, 10, function(row)
+				return offsets[row]
+			end)
+		)
+	end)
 end)
 
 describe("comment browser r key", function()
