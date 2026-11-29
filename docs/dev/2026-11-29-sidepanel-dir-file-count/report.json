@@ -4,9 +4,9 @@
   "date": "2026-11-29",
   "branch": "feat/sidepanel-dir-file-count",
   "base": "origin/main",
-  "status": "レビュー対応中",
-  "commits": 3,
-  "summary": "実装とドキュメントの更新を終え、draftのPR #346を作りました。レビュー役のレビューを進めています。",
+  "status": "完了",
+  "commits": 7,
+  "summary": "PR #346をready for reviewにしました。レビュー役のレビューは2周でMUST 0件、CIも通っています。AC9（件数の色）と、狭いpanelでの表示を動作確認してください。",
   "generatedBy": "/develop-v2",
   "tests": [
     {
@@ -25,6 +25,21 @@
       "kind": "PRD 変更",
       "ref": "D-007 · AC6 · AC10",
       "text": "承認後にAC6を変え、AC10を足しました。panelが狭い・階層が深くて名前と件数の両方が入らないときは、件数を丸ごと省いて名前を残します（承認時の文面は「名前を切り詰めて件数を残す」）。名前が消えて件数だけの行になると、どのdirectoryか読めなくなるためです。件数を優先したい場合は、format_file_rowで件数の幅を名前セルの確保から外し、AC6の「ただし」以降とAC10を消せば戻せます。"
+    },
+    {
+      "kind": "動作確認",
+      "ref": "AC9",
+      "text": "AC9（手動）: ファイルが2つ以上のdirectoryにまたがるPRかローカルの変更で`:FudeReviewStart`（または`:FudeReviewLocal`）→ side panelを開き`t`でtree表示にする → directory名（Directoryの色）のうしろの`(3)`が、Commentの色（多くのcolorschemeで灰色）で見えれば合格です。手元のNeovimはplugins.luaの`dir`が指すcheckoutからfudeを読むので、このブランチ（/Users/kyu08/code/fude.nvim-dev-sidepanel-dir-file-count）を向けてから確かめてください。"
+    },
+    {
+      "kind": "動作確認",
+      "ref": "D-007",
+      "text": "side panelの幅を狭くする（`:vertical resize 15`など）と、directory名が4セル残らない行では件数が消え、名前の先頭が残ることを見てください。件数を優先したい場合は報告後の修正で戻せます。"
+    },
+    {
+      "kind": "その他",
+      "ref": "Copilot",
+      "text": "Copilotのレビューは「レビューできない」と返りました（割り当て不足などが考えられます）。必要ならGitHubから再度リクエストしてください。"
     }
   ],
   "acceptance": [
@@ -406,7 +421,7 @@
     "url": "https://github.com/flexphere/fude.nvim/pull/346"
   },
   "copilot": {
-    "status": "",
+    "status": "Copilotは「レビューできない」と返したため、対応はありません。",
     "comments": [],
     "timed_out": false
   }

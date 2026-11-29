@@ -3,7 +3,7 @@
   "title": "side panelのtree表示でdir名のうしろにfile件数を出す",
   "branch": "feat/sidepanel-dir-file-count",
   "worktree": "/Users/kyu08/code/fude.nvim-dev-sidepanel-dir-file-count",
-  "phase": "pr",
+  "phase": "done",
   "phase_history": [
     {
       "phase": "hearing",
@@ -24,6 +24,14 @@
     {
       "phase": "pr",
       "at": "2026-11-29T23:55:37+09:00"
+    },
+    {
+      "phase": "reporting",
+      "at": "2026-11-29T23:56:14+09:00"
+    },
+    {
+      "phase": "done",
+      "at": "2026-11-29T23:56:18+09:00"
     }
   ],
   "hearing": {
