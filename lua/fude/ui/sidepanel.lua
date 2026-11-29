@@ -244,6 +244,10 @@ local function format_file_row(row, width, columns)
 	local show_icon = columns.icon > 0 and available >= columns.icon + 5
 	local icon_width = show_icon and columns.icon + 1 or 0
 	local indent = math.min((row.depth or 0) * 2, math.max(0, available - icon_width - 4))
+	-- The suffix (a directory's file count) is the first thing dropped: it is shown whole, only
+	-- when the name still keeps its 4 cells beside it, never cut like "(1…".
+	local suffix_width = row.suffix and vim.fn.strdisplaywidth(row.suffix) + 1 or 0
+	local show_suffix = row.suffix ~= nil and available - icon_width - indent >= suffix_width + 4
 	append(string.rep(" ", indent))
 	if row.tree then
 		field(row.disclosure or " ", 1, row.disclosure and "Directory" or nil)
@@ -251,9 +255,8 @@ local function format_file_row(row, width, columns)
 	if show_icon then
 		field(row.icon or "", columns.icon, row.icon_hl)
 	end
-	if row.suffix then
+	if show_suffix then
 		-- Reserve the suffix cells first so a long name is truncated instead of the suffix.
-		local suffix_width = vim.fn.strdisplaywidth(row.suffix) + 1
 		append(truncate_display(row.name, limit - vim.fn.strdisplaywidth(text) - suffix_width), row.name_hl)
 		append(" ")
 		append(row.suffix, row.suffix_hl)

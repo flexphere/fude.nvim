@@ -656,8 +656,10 @@ describe("format_files_section_tree", function()
 		local entries = tree.flatten_tree(root, {})
 		local lines = sidepanel.format_files_section_tree(entries, #file_entries, 40, 0)
 
-		-- The file count is shown, but the aggregate +/- stats are not.
-		assert.are.equal("      ▾ a (2)", lines[3])
+		-- Neither the summed +10 -3 nor a per-file +/- appears on the directory row.
+		assert.is_falsy(lines[3]:find("+", 1, true))
+		assert.is_falsy(lines[3]:find("-", 1, true))
+		assert.is_falsy(lines[3]:find("10", 1, true))
 	end)
 
 	it("omits even a configured viewed sign for fully viewed directories", function()
@@ -819,6 +821,33 @@ describe("format_files_section_tree", function()
 		assert.are.equal("(1)", line:sub(-3))
 		assert.truthy(line:find("…", 1, true))
 		assert.is_true(vim.fn.strdisplaywidth(line) <= 30)
+	end)
+
+	it("drops the whole file count instead of the directory name on narrow rows", function()
+		for _, case in ipairs({
+			{ path = "a/b/c/directory", width = 20, depth = 3 },
+			{ path = "directory", width = 14, depth = 0 },
+		}) do
+			local file_entries = {}
+			for i = 1, 12 do
+				table.insert(file_entries, make_file_entry(case.path .. "/f" .. i .. ".md"))
+			end
+			local entries = tree.flatten_tree(tree.build_tree(file_entries), {})
+			local lines = sidepanel.format_files_section_tree(entries, #file_entries, case.width, 0, nil, {
+				directory_icon = "D",
+			})
+			local line
+			for i, entry in ipairs(entries) do
+				if entry.type == "directory" and entry.path == case.path then
+					assert.are.equal(case.depth, entry.depth)
+					line = lines[i + 2]
+				end
+			end
+			-- The icon is followed by the start of the name (or its truncated form).
+			assert.truthy(line:find("D d", 1, true))
+			assert.is_falsy(line:find("(", 1, true))
+			assert.is_true(vim.fn.strdisplaywidth(line) <= case.width)
+		end
 	end)
 end)
 
