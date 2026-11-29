@@ -127,6 +127,93 @@ local function get_lower_text(buf)
 	return vim.trim(table.concat(lines, "\n"))
 end
 
+--- Namespace of the syntax highlights on the code above a thread. Its own, so
+--- clearing the thread highlights and the code highlights stay independent.
+local code_syntax_ns = vim.api.nvim_create_namespace("fude_browser_code_syntax")
+
+--- Above `nvim_buf_add_highlight`'s priority (4096), which the DiffAdd/
+--- DiffDelete backgrounds of the code lines use, so the syntax colours show
+--- on them.
+local CODE_SYNTAX_PRIORITY = 4096 + 10
+
+--- Treesitter language of a path, or nil when none is known or its parser is
+--- not available.
+--- @param path string|nil
+--- @return string|nil
+local function find_code_lang(path)
+	if type(path) ~= "string" or path == "" then
+		return nil
+	end
+	local ft = vim.filetype.match({ filename = path })
+	if not ft then
+		return nil
+	end
+	local lang = vim.treesitter.language.get_lang(ft) or ft
+	-- language.add reports a missing parser by error (0.10) or by its result
+	-- (0.11+); inspect answers only for a loaded parser either way.
+	pcall(vim.treesitter.language.add, lang)
+	if not pcall(vim.treesitter.language.inspect, lang) then
+		return nil
+	end
+	return lang
+end
+
+--- Syntax-highlight the code shown above a thread (`code` from
+--- format.build_thread_code) with the treesitter parser of its path. Only the
+--- shown lines are parsed, so a fragment starting inside a string may be
+--- coloured wrongly. Nothing happens without a parser.
+--- @param buf number
+--- @param code table|nil
+local function highlight_thread_code(buf, code)
+	vim.api.nvim_buf_clear_namespace(buf, code_syntax_ns, 0, -1)
+	if type(code) ~= "table" or type(code.rows) ~= "table" or #code.rows == 0 then
+		return
+	end
+	local lang = find_code_lang(code.path)
+	if not lang then
+		return
+	end
+	local texts = {}
+	for _, r in ipairs(code.rows) do
+		table.insert(texts, r.text)
+	end
+	local source = table.concat(texts, "\n")
+	local ok_parser, parser = pcall(vim.treesitter.get_string_parser, source, lang)
+	if not ok_parser or not parser then
+		return
+	end
+	local ok_query, query = pcall(vim.treesitter.query.get, lang, "highlights")
+	if not ok_query or not query then
+		return
+	end
+	local ok_tree, trees = pcall(parser.parse, parser)
+	if not ok_tree or not trees or not trees[1] then
+		return
+	end
+	for id, node, metadata in query:iter_captures(trees[1]:root(), source, 0, -1) do
+		local name = query.captures[id]
+		if name and name:sub(1, 1) ~= "_" and name ~= "spell" and name ~= "nospell" then
+			local hl = "@" .. name .. "." .. lang
+			local priority = CODE_SYNTAX_PRIORITY + (tonumber(metadata and metadata.priority) or 0)
+			local sr, sc, er, ec = node:range()
+			for r = sr, er do
+				local row = code.rows[r + 1]
+				if row then
+					local s = r == sr and sc or 0
+					local e = r == er and math.min(ec, #row.text) or #row.text
+					if e > s then
+						pcall(vim.api.nvim_buf_set_extmark, buf, code_syntax_ns, row.row, row.col + s, {
+							end_col = row.col + e,
+							hl_group = hl,
+							priority = priority,
+						})
+					end
+				end
+			end
+		end
+	end
+end
+
 --- Update the right panes for the given entry.
 --- @param browser table comment_browser state
 --- @param entry table entry from build_comment_browser_entries
@@ -165,6 +252,8 @@ local function update_right_panes(browser, entry, all_comments, all_issue_commen
 				pcall(vim.api.nvim_buf_add_highlight, browser.upper_buf, ns, hl.hl, hl.line, 0, -1)
 			end
 		end
+		-- Syntax colours of the code the thread comments on (cleared for an entry without code)
+		highlight_thread_code(browser.upper_buf, result.code)
 		-- Comment authors' avatars of the shown thread (images.comment)
 		local avatars = require("fude.ui.avatars")
 		avatars.clear(browser.upper_buf)

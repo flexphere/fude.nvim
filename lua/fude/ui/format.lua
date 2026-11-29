@@ -1826,15 +1826,244 @@ function M.format_comment_browser_list(entries, format_date_fn, outdated_opts, f
 	return { lines = lines, hl_ranges = hl_ranges }
 end
 
+--- Lines shown above the commented range of a diff_hunk in the comment browser.
+M.THREAD_CODE_CONTEXT_LINES = 3
+
+--- Separator between the line number columns and the code text.
+M.THREAD_CODE_SEPARATOR = "│ "
+
+--- Parse a GitHub review comment's `diff_hunk` into rows with their old/new
+--- line numbers, counted from the `@@ -a,b +c,d @@` header. Header lines and
+--- `\ No newline at end of file` markers are not rows; a trailing empty line
+--- (from a final newline) is dropped. Pure.
+--- @param diff_hunk any
+--- @return table[]|nil rows { text (the hunk line, including its ` `/`+`/`-`), old: number|nil, new: number|nil },
+---   nil when diff_hunk is not a string or holds no header or no row
+function M.parse_diff_hunk_rows(diff_hunk)
+	if type(diff_hunk) ~= "string" then
+		return nil
+	end
+	local rows = {}
+	local old, new
+	for _, l in ipairs(vim.split(M.normalize_newlines(diff_hunk), "\n", { plain = true })) do
+		if l:sub(1, 2) == "@@" then
+			local o, n = l:match("^@@ %-(%d+)[,%d]* %+(%d+)")
+			if o then
+				old, new = tonumber(o), tonumber(n)
+			end
+		elseif old and l:sub(1, 1) ~= "\\" then
+			local mark = l:sub(1, 1)
+			if mark == "+" then
+				table.insert(rows, { text = l, new = new })
+				new = new + 1
+			elseif mark == "-" then
+				table.insert(rows, { text = l, old = old })
+				old = old + 1
+			else
+				table.insert(rows, { text = l, old = old, new = new })
+				old, new = old + 1, new + 1
+			end
+		end
+	end
+	while #rows > 0 and rows[#rows].text == "" do
+		table.remove(rows)
+	end
+	if #rows == 0 then
+		return nil
+	end
+	return rows
+end
+
+--- The rows of a parsed diff_hunk the comment browser shows for a comment:
+--- the commented range plus up to THREAD_CODE_CONTEXT_LINES rows before it.
+--- The range is found by line number (`original_line`/`original_start_line`,
+--- which belong to the commit the hunk was taken from, else `line`/
+--- `start_line`; old-side numbers for `side = "LEFT"`). When the end line is not
+--- in the hunk the last row is used, since GitHub cuts the hunk at the comment;
+--- a start line that is not in the hunk starts the range at the first row. Pure.
+--- @param rows table[] from parse_diff_hunk_rows
+--- @param comment table
+--- @return table[] the shown rows, in order
+function M.find_diff_hunk_window(rows, comment)
+	local function num(v)
+		return type(v) == "number" and v or nil
+	end
+	local end_n = num(comment.original_line) or num(comment.line)
+	local start_n = num(comment.original_start_line) or num(comment.start_line)
+	local end_key = comment.side == "LEFT" and "old" or "new"
+	local start_key = end_key
+	if comment.start_side == "LEFT" then
+		start_key = "old"
+	elseif comment.start_side == "RIGHT" then
+		start_key = "new"
+	end
+
+	local end_idx = #rows
+	if end_n then
+		for i = #rows, 1, -1 do
+			if rows[i][end_key] == end_n then
+				end_idx = i
+				break
+			end
+		end
+	end
+	local start_idx = end_idx
+	if start_n and (not end_n or start_n < end_n) then
+		start_idx = 1
+		for i = 1, end_idx do
+			if rows[i][start_key] == start_n then
+				start_idx = i
+				break
+			end
+		end
+	end
+
+	local shown = {}
+	for i = math.max(1, start_idx - M.THREAD_CODE_CONTEXT_LINES), end_idx do
+		table.insert(shown, rows[i])
+	end
+	return shown
+end
+
+--- Build the code shown above a review thread in the comment browser: the
+--- `diff_hunk` (GitHub) or saved `context` (local review) of the first comment
+--- in the thread that has one (a thread whose root was deleted still shows its
+--- replies' hunk). Each line is the line number column(s) + THREAD_CODE_SEPARATOR
+--- + the hunk line (with its ` `/`+`/`-`) or the context line; GitHub shows old
+--- and new numbers, local review new numbers counted from `start_line` (else
+--- `line`). The code is followed by a blank line, the comment separator and a
+--- blank line. Pure.
+--- @param comments table[] the thread's comments
+--- @param separator_width number|nil see build_comment_separator
+--- @return table|nil { lines: string[], hl_ranges: table[], code: table }, nil without usable code
+---   hl_ranges: `LineNr` over the number columns of each code line, plus `DiffAdd`/`DiffDelete`
+---   over the text of `+`/`-` hunk lines.
+---   code: { line_count (code lines, without the 3 separator lines), path: string|nil,
+---   rows: { { row (0-indexed), col (byte where the code text starts), text } } }, where `text`
+---   is the code without the hunk's ` `/`+`/`-`, for syntax highlighting.
+function M.build_thread_code(comments, separator_width)
+	local source, rows, is_hunk
+	for _, c in ipairs(comments or {}) do
+		local parsed = type(c) == "table" and M.parse_diff_hunk_rows(c.diff_hunk) or nil
+		if parsed then
+			source, rows, is_hunk = c, M.find_diff_hunk_window(parsed, c), true
+			break
+		end
+	end
+	if not source then
+		for _, c in ipairs(comments or {}) do
+			if type(c) == "table" and type(c.context) == "string" and c.context ~= "" then
+				local first = type(c.start_line) == "number" and c.start_line or (type(c.line) == "number" and c.line or nil)
+				rows = {}
+				for i, l in ipairs(vim.split(M.normalize_newlines(c.context), "\n", { plain = true })) do
+					table.insert(rows, { text = l, new = first and first + i - 1 or nil })
+				end
+				source, is_hunk = c, false
+				break
+			end
+		end
+	end
+	if not source then
+		return nil
+	end
+
+	local width = 1
+	for _, r in ipairs(rows) do
+		for _, n in ipairs({ r.old or false, r.new or false }) do
+			if n then
+				width = math.max(width, #tostring(n))
+			end
+		end
+	end
+	local num_fmt = "%" .. width .. "s"
+
+	local lines, hl_ranges, code_rows = {}, {}, {}
+	for i, r in ipairs(rows) do
+		local row = i - 1
+		local numbers
+		if is_hunk then
+			numbers = string.format(num_fmt .. " " .. num_fmt .. " ", r.old or "", r.new or "")
+		else
+			numbers = string.format(num_fmt .. " ", r.new or "")
+		end
+		local prefix = numbers .. M.THREAD_CODE_SEPARATOR
+		local p = #prefix
+		table.insert(lines, prefix .. r.text)
+		table.insert(hl_ranges, { line = row, col_start = 0, col_end = p, hl = "LineNr" })
+		local text, col = r.text, p
+		if is_hunk then
+			local mark = r.text:sub(1, 1)
+			if mark == "+" then
+				table.insert(hl_ranges, { line = row, col_start = p, col_end = -1, hl = "DiffAdd" })
+			elseif mark == "-" then
+				table.insert(hl_ranges, { line = row, col_start = p, col_end = -1, hl = "DiffDelete" })
+			end
+			if mark ~= "" then
+				text, col = r.text:sub(2), p + 1
+			end
+		end
+		table.insert(code_rows, { row = row, col = col, text = text })
+	end
+	local line_count = #lines
+	table.insert(lines, "")
+	table.insert(lines, M.build_comment_separator(separator_width))
+	table.insert(lines, "")
+
+	return {
+		lines = lines,
+		hl_ranges = hl_ranges,
+		code = {
+			line_count = line_count,
+			path = type(source.path) == "string" and source.path or nil,
+			rows = code_rows,
+		},
+	}
+end
+
+--- Put the code from build_thread_code above a formatted thread, moving the
+--- thread's line numbers (hl_ranges, comment_ranges, avatar_positions) below it.
+--- Pure; the inputs are not modified.
+--- @param code table from build_thread_code
+--- @param thread table from format_reply_comments_for_display
+--- @return table the thread's fields with `code` added
+local function prepend_thread_code(code, thread)
+	local offset = #code.lines
+	local lines = vim.list_extend(vim.list_extend({}, code.lines), thread.lines)
+	local hl_ranges = vim.list_extend({}, code.hl_ranges)
+	for _, hl in ipairs(thread.hl_ranges or {}) do
+		table.insert(hl_ranges, vim.tbl_extend("force", hl, { line = hl.line + offset }))
+	end
+	local comment_ranges = {}
+	for _, r in ipairs(thread.comment_ranges or {}) do
+		table.insert(
+			comment_ranges,
+			vim.tbl_extend("force", r, { start_line = r.start_line + offset, end_line = r.end_line + offset })
+		)
+	end
+	local avatar_positions = {}
+	for _, a in ipairs(thread.avatar_positions or {}) do
+		table.insert(avatar_positions, vim.tbl_extend("force", a, { line = a.line + offset }))
+	end
+	return {
+		lines = lines,
+		hl_ranges = hl_ranges,
+		comment_ranges = comment_ranges,
+		avatar_positions = avatar_positions,
+		code = code.code,
+	}
+end
+
 --- Format a comment thread for the comment browser right upper pane.
---- For review comments: shows the full thread (root + replies).
+--- For review comments: shows the code the thread comments on (see
+--- build_thread_code) above the full thread (root + replies).
 --- For issue comments: shows all issue comments.
 --- @param entry table a single entry from build_comment_browser_entries
 --- @param _all_comments table[] unused; kept for call compatibility
 --- @param all_issue_comments table[] all PR-level issue comments
 --- @param format_date_fn fun(s: string): string
 --- @param separator_width number|nil width of the separator between comments (see build_comment_separator)
---- @return table { lines: string[], hl_ranges: table[] }
+--- @return table { lines: string[], hl_ranges: table[], comment_ranges: table[]|nil,
+---   avatar_positions: table[]|nil, code: table|nil } `code` (see build_thread_code) only when code is shown
 function M.format_comment_browser_thread(entry, _all_comments, all_issue_comments, format_date_fn, separator_width)
 	if entry.type == "draft" then
 		-- Unsubmitted local draft: show its body as a preview.
@@ -1858,7 +2087,12 @@ function M.format_comment_browser_thread(entry, _all_comments, all_issue_comment
 
 	-- Browser entries already contain exactly one complete thread, including
 	-- sibling replies whose root was deleted. Do not narrow it to the first reply.
-	return M.format_reply_comments_for_display(entry.comments, format_date_fn, separator_width)
+	local thread = M.format_reply_comments_for_display(entry.comments, format_date_fn, separator_width)
+	local code = M.build_thread_code(entry.comments, separator_width)
+	if not code then
+		return thread
+	end
+	return prepend_thread_code(code, thread)
 end
 
 --- Parse a single line for Markdown inline elements using tree-sitter.
