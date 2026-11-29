@@ -221,7 +221,14 @@
       "JSON null や不正な型でエラーにしない",
       "ユーザー向けドキュメントは英語。CLAUDE.md の Architecture 節も更新する"
     ],
-    "changes": [],
+    "changes": [
+      {
+        "date": "2026-11-29",
+        "change": "コード部分の先頭にファイルパスと行範囲の行を足した（AC25・AC26 を追加、コード部分を N+4 行に）",
+        "reason": "D-006。動作確認中のユーザーの依頼",
+        "field": "AC25"
+      }
+    ],
     "verification": [
       "固定のテスト: make all"
     ],
@@ -323,6 +330,44 @@
       "impact": "ui/format.lua parse_diff_hunk_rows",
       "revisit": "ヘッダの無い diff_hunk が実際に返ってきたとき",
       "refs": "AC11"
+    },
+    {
+      "id": "D-006",
+      "title": "コード部分の先頭にファイルパスと行範囲の行を足す",
+      "at": "2026-11-29 23:55",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "表示の 1 行を足すだけ",
+      "by": "ユーザー",
+      "prdChange": true,
+      "background": "動作確認中に、ファイルパスも欲しいと依頼があった。",
+      "options": [
+        "パスと行範囲を 1 行出す"
+      ],
+      "decided": "`<path>:L<start>-L<end>` を Directory の色で出す",
+      "reason": "ユーザーの依頼。",
+      "impact": "ui/format.lua build_thread_code",
+      "revisit": "見た目に異論が出たとき",
+      "refs": "AC25, AC26"
+    },
+    {
+      "id": "D-007",
+      "title": "regex の markdown syntax がコード行にかかる件は直さない",
+      "at": "2026-11-29 23:55",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "conceallevel を上げているユーザーだけに影響し、色は Diff とシンタックスの extmark が上書きする",
+      "by": "作業する側",
+      "background": "R1-4 の修正は treesitter の parser の範囲を絞るもので、treesitter を使わない regex の markdown syntax はコード行にも残る。",
+      "options": [
+        "syn region を定義して除外する",
+        "直さない"
+      ],
+      "decided": "直さない",
+      "reason": "既定の conceallevel=0 では文字は隠れず、色も上書きされるため。",
+      "impact": "ui/comment_browser.lua",
+      "revisit": "conceal でコードが崩れると報告されたとき",
+      "refs": "R1-4"
     }
   ],
   "reviews": [
@@ -340,31 +385,31 @@
           "id": "R1-1",
           "severity": "MUST",
           "text": "find_diff_hunk_window / parse_diff_hunk_rows の分岐（LEFT、start_side、範囲が hunk に無いとき、No newline、カンマ無しヘッダ）にテストが無い",
-          "response": "修正中"
+          "response": "直した（d813f2f）"
         },
         {
           "id": "R1-2",
           "severity": "SHOULD",
           "text": "treesitter の #set! priority を 0 からのオフセットとして扱い、C で関数名の色が崩れる",
-          "response": "修正中"
+          "response": "直した（d813f2f）"
         },
         {
           "id": "R1-3",
           "severity": "SHOULD",
           "text": "start_side と side が違う複数行コメントで旧・新の番号を大小比較し、範囲がほとんど出ない",
-          "response": "修正中"
+          "response": "直した（d813f2f）"
         },
         {
           "id": "R1-4",
           "severity": "SHOULD",
           "text": "コード行が markdown のバッファに書かれ、conceal や render-markdown で表示が崩れる",
-          "response": "修正中"
+          "response": "直した（d813f2f）。markdown の treesitter parser の範囲をスレッドだけに絞った。treesitter を使わない regex の markdown syntax は残る"
         },
         {
           "id": "R1-5",
           "severity": "SHOULD",
           "text": "言語の決定とシンタックスハイライトの処理が all_diffs.lua と重複している",
-          "response": "修正中"
+          "response": "直した（d813f2f）"
         },
         {
           "id": "R1-6",
