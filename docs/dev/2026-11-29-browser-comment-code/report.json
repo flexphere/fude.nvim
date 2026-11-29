@@ -5,7 +5,7 @@
   "branch": "feat/browser-comment-code",
   "base": "origin/main",
   "status": "実装中",
-  "commits": 0,
+  "commits": 2,
   "summary": "PRD を承認してもらい、実装に入りました。次は実装役がコードとテストを書き、メインがコミットして draft の PR を作ります。",
   "generatedBy": "/develop-v2",
   "tests": [],
@@ -266,11 +266,81 @@
       "impact": "ui/format.lua, ui/comment_browser.lua",
       "revisit": "幅が狭くて見づらいという声が出たとき",
       "refs": "AC19〜AC24"
+    },
+    {
+      "phase": "実装",
+      "by": "作業する側",
+      "at": "2026-11-29 23:40",
+      "id": "D-003",
+      "title": "side = \"LEFT\" の複数行コメントは旧ファイル側の番号で範囲を探す",
+      "severity": "低",
+      "severityReason": "PRD がずれを許容していた範囲を正確にするだけで、ほかの挙動は変わらない",
+      "background": "PRD は LEFT の範囲がずれることを許容していた（スコープ外）。",
+      "options": [
+        "新ファイル側で数える（PRD の許容どおり）",
+        "旧ファイル側で数える"
+      ],
+      "decided": "旧ファイル側で数える（start_side も見る）",
+      "reason": "手間がほぼ変わらず、表示がより正確になるため。",
+      "impact": "ui/format.lua find_diff_hunk_window",
+      "revisit": "LEFT のコメントで範囲がおかしいと報告されたとき",
+      "refs": "AC3"
+    },
+    {
+      "phase": "実装",
+      "by": "作業する側",
+      "at": "2026-11-29 23:40",
+      "id": "D-004",
+      "title": "diff_hunk の中を探す行番号は original_line / original_start_line を優先する",
+      "severity": "低",
+      "severityReason": "表示する範囲の選び方だけに関わる",
+      "background": "diff_hunk はコメントを作った時点のコミットのものなので、outdated でないコメントでも line が diff_hunk の番号とずれることがある。",
+      "options": [
+        "line を優先",
+        "original_line を優先"
+      ],
+      "decided": "original_line を優先し、無ければ line",
+      "reason": "diff_hunk と同じコミットの番号で探せるため。",
+      "impact": "ui/format.lua find_diff_hunk_window",
+      "revisit": "範囲がずれた表示が報告されたとき",
+      "refs": "AC1〜AC4"
+    },
+    {
+      "phase": "実装",
+      "by": "作業する側",
+      "at": "2026-11-29 23:40",
+      "id": "D-005",
+      "title": "@@ ヘッダが読めない diff_hunk は使えないものとして扱う",
+      "severity": "低",
+      "severityReason": "壊れたデータのときにコードを出さないだけ",
+      "background": "行番号は @@ ヘッダから数えるため、ヘッダが無いと番号が決まらない。",
+      "options": [
+        "番号なしでコードを出す",
+        "使えないものとして扱い context を探す"
+      ],
+      "decided": "使えないものとして扱う",
+      "reason": "番号の無い差分を出すより、出さない方が誤解が少ないため。",
+      "impact": "ui/format.lua parse_diff_hunk_rows",
+      "revisit": "ヘッダの無い diff_hunk が実際に返ってきたとき",
+      "refs": "AC11"
     }
   ],
   "reviews": [],
   "unresolved": [],
-  "tasks": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "ui/format.lua・ui/comment_browser.lua とテスト",
+      "status": "完了",
+      "owner": "impl-1"
+    },
+    {
+      "id": "T2",
+      "title": "README.md・doc/fude.txt・CLAUDE.md の更新",
+      "status": "実装中",
+      "owner": "impl-1"
+    }
+  ],
   "revision": 1,
   "revisions": [],
   "pr": {
