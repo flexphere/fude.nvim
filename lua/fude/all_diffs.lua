@@ -723,7 +723,7 @@ local function highlight_visible()
 	for i, range in ipairs(view.ranges) do
 		if not view.highlighted[i] and range.last >= top and range.first <= bottom then
 			view.highlighted[i] = true
-			local lang = syntax.find_lang(view.files[i].path)
+			local lang = syntax.resolve_lang(view.files[i].path)
 			if lang then
 				for _, side in ipairs({ "left", "right" }) do
 					local source, row_map = M.build_syntax_source(view.rows, range, side)

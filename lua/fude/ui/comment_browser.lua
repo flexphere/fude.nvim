@@ -147,7 +147,7 @@ local function highlight_thread_code(buf, code)
 		return
 	end
 	local syntax = require("fude.ui.syntax")
-	local lang = syntax.find_lang(code.path)
+	local lang = syntax.resolve_lang(code.path)
 	if lang then
 		syntax.highlight_rows(buf, code_syntax_ns, code.rows, lang, CODE_SYNTAX_PRIORITY)
 	end

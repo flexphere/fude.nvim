@@ -24,7 +24,7 @@ end
 --- not available.
 --- @param path string|nil
 --- @return string|nil
-function M.find_lang(path)
+function M.resolve_lang(path)
 	if type(path) ~= "string" or path == "" then
 		return nil
 	end
