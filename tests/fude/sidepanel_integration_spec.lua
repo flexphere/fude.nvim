@@ -1571,7 +1571,7 @@ describe("sidepanel integration", function()
 
 		assert.is_not_nil(panel.tree_entries)
 		assert.are.equal("tree", panel.file_tree_mode)
-		assert.is_true(vim.tbl_contains(lines, "      ▾ a"))
+		assert.is_true(vim.tbl_contains(lines, "      ▾ a (1)"))
 	end)
 	local function file_row(panel, name)
 		for _, line in ipairs(vim.api.nvim_buf_get_lines(panel.buf, 0, -1, false)) do
@@ -2015,7 +2015,7 @@ describe("sidepanel integration", function()
 			local directory = file_row(panel, "src")
 			assert.is_falsy(directory:find("[done]", 1, true))
 			assert.is_falsy(directory:find("[todo]", 1, true))
-			assert.truthy(directory:match("^%s+▾ src$"))
+			assert.truthy(directory:match("^%s+▾ src %(2%)$"))
 		end
 	end)
 
