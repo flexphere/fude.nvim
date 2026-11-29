@@ -251,7 +251,15 @@ local function format_file_row(row, width, columns)
 	if show_icon then
 		field(row.icon or "", columns.icon, row.icon_hl)
 	end
-	append(row.name, row.name_hl)
+	if row.suffix then
+		-- Reserve the suffix cells first so a long name is truncated instead of the suffix.
+		local suffix_width = vim.fn.strdisplaywidth(row.suffix) + 1
+		append(truncate_display(row.name, limit - vim.fn.strdisplaywidth(text) - suffix_width), row.name_hl)
+		append(" ")
+		append(row.suffix, row.suffix_hl)
+	else
+		append(row.name, row.name_hl)
+	end
 
 	if show_stats then
 		limit = width
@@ -359,6 +367,10 @@ function M.format_files_section_tree(tree_entries, total_file_count, width, view
 			row.icon = entry.collapsed and (opts.directory_closed_icon or opts.directory_icon) or opts.directory_icon
 			row.icon_hl = "Directory"
 			row.name_hl = "Directory"
+			if (entry.total_files or 0) > 0 then
+				row.suffix = string.format("(%d)", entry.total_files)
+				row.suffix_hl = "Comment"
+			end
 		else
 			local f = entry.file or {}
 			row.is_current = current_path ~= nil and entry.path == current_path

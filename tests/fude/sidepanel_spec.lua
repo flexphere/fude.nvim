@@ -155,7 +155,7 @@ describe("file row layout", function()
 		local lines, hls = render("tree", {
 			{ path = "src/one.lua", viewed_icon = "✓", additions = 1 },
 		}, 40, "src/one.lua", { directory_icon = "D" })
-		assert.are.equal("      ▾ D src", lines[3])
+		assert.are.equal("      ▾ D src (1)", lines[3])
 		local directory_hls = {}
 		for _, hl in ipairs(hls) do
 			if hl[1] == 2 and hl[4] == "Directory" then
@@ -588,6 +588,13 @@ describe("format_files_section", function()
 		assert.is_falsy(lines[3]:find("▶"))
 		assert.is_falsy(lines[4]:find("▶"))
 	end)
+
+	it("does not render a file count", function()
+		local lines = sidepanel.format_files_section({
+			{ path = "a/b.md", additions = 1, deletions = 0, status_icon = "M", viewed_icon = " " },
+		}, 40, nil, 0)
+		assert.are.equal("    M a/b.md                       +1 -0", lines[3])
+	end)
 end)
 
 describe("format_files_section_tree", function()
@@ -634,8 +641,8 @@ describe("format_files_section_tree", function()
 		local root = tree.build_tree(file_entries)
 		local entries = tree.flatten_tree(root, {})
 		local lines = sidepanel.format_files_section_tree(entries, 1, 40, 0)
-		assert.are.equal("      ▾ a", lines[3])
-		assert.are.equal("        ▾ b", lines[4])
+		assert.are.equal("      ▾ a (1)", lines[3])
+		assert.are.equal("        ▾ b (1)", lines[4])
 		assert.is_truthy(lines[5]:find("    "))
 		assert.truthy(lines[5]:find("c.md"))
 	end)
@@ -649,7 +656,8 @@ describe("format_files_section_tree", function()
 		local entries = tree.flatten_tree(root, {})
 		local lines = sidepanel.format_files_section_tree(entries, #file_entries, 40, 0)
 
-		assert.are.equal("      ▾ a", lines[3])
+		-- The file count is shown, but the aggregate +/- stats are not.
+		assert.are.equal("      ▾ a (2)", lines[3])
 	end)
 
 	it("omits even a configured viewed sign for fully viewed directories", function()
@@ -664,7 +672,7 @@ describe("format_files_section_tree", function()
 			viewed_icon = config.opts.signs.viewed,
 		})
 
-		assert.are.equal("      ▾ a", lines[3])
+		assert.are.equal("      ▾ a (2)", lines[3])
 	end)
 
 	it("keeps flat row diff columns on file entries", function()
@@ -743,6 +751,135 @@ describe("format_files_section_tree", function()
 		for i = 3, #lines do
 			assert.is_falsy(lines[i]:find("▶"))
 		end
+	end)
+
+	it("renders the file count after an expanded directory name", function()
+		local file_entries = { make_file_entry("a/b.md"), make_file_entry("a/c.md") }
+		local entries = tree.flatten_tree(tree.build_tree(file_entries), {})
+		local lines = sidepanel.format_files_section_tree(entries, #file_entries, 40, 0)
+		assert.are.equal("      ▾ a (2)", lines[3])
+	end)
+
+	it("renders the file count after a collapsed directory name", function()
+		local file_entries = { make_file_entry("a/b.md"), make_file_entry("a/c.md") }
+		local entries = tree.flatten_tree(tree.build_tree(file_entries), {}, { a = true })
+		local lines = sidepanel.format_files_section_tree(entries, #file_entries, 40, 0)
+		assert.are.equal(3, #lines)
+		assert.truthy(lines[3]:find("▸", 1, true))
+		assert.are.equal(" a (2)", lines[3]:sub(-#" a (2)"))
+	end)
+
+	it("counts files in nested directories", function()
+		local file_entries = { make_file_entry("a/x.md"), make_file_entry("a/b/c.md"), make_file_entry("a/b/d.md") }
+		local entries = tree.flatten_tree(tree.build_tree(file_entries), {})
+		local lines = sidepanel.format_files_section_tree(entries, #file_entries, 40, 0)
+		local a_line, b_line
+		for i, entry in ipairs(entries) do
+			if entry.type == "directory" and entry.path == "a" then
+				a_line = lines[i + 2]
+			elseif entry.type == "directory" and entry.path == "a/b" then
+				b_line = lines[i + 2]
+			end
+		end
+		assert.are.equal(" a (3)", a_line:sub(-#" a (3)"))
+		assert.are.equal(" b (2)", b_line:sub(-#" b (2)"))
+	end)
+
+	it("renders one count after a collapsed singleton chain", function()
+		local file_entries = { make_file_entry("lua/fude/a.lua"), make_file_entry("lua/fude/b.lua") }
+		local root = tree.collapse_singleton_chains(tree.build_tree(file_entries))
+		local entries = tree.flatten_tree(root, {})
+		local lines = sidepanel.format_files_section_tree(entries, #file_entries, 40, 0)
+		assert.are.equal("      ▾ lua/fude (2)", lines[3])
+	end)
+
+	it("highlights the directory file count with Comment", function()
+		local file_entries = { make_file_entry("a/b.md"), make_file_entry("a/c.md") }
+		local entries = tree.flatten_tree(tree.build_tree(file_entries), {})
+		local lines, hls = sidepanel.format_files_section_tree(entries, #file_entries, 40, 0)
+		assert.are.equal("      ▾ a (2)", lines[3])
+		local function has(expected)
+			for _, hl in ipairs(hls) do
+				if vim.deep_equal(hl, expected) then
+					return true
+				end
+			end
+			return false
+		end
+		assert.is_true(has({ 2, 12, 15, "Comment" }))
+		assert.is_true(has({ 2, 10, 11, "Directory" }))
+	end)
+
+	it("keeps the file count when a long directory name is truncated", function()
+		local dir = string.rep("d", 40)
+		local file_entries = { make_file_entry(dir .. "/x.md") }
+		local entries = tree.flatten_tree(tree.build_tree(file_entries), {})
+		local lines = sidepanel.format_files_section_tree(entries, #file_entries, 30, 0)
+		local line = lines[3]
+		assert.are.equal("(1)", line:sub(-3))
+		assert.truthy(line:find("…", 1, true))
+		assert.is_true(vim.fn.strdisplaywidth(line) <= 30)
+	end)
+end)
+
+describe("sidepanel tree mode", function()
+	local helpers = require("tests.helpers")
+
+	before_each(function()
+		config.setup({ sidepanel = { file_tree = "tree" } })
+		config.state.active = true
+		config.state.pr_number = 1
+		config.state.base_ref = "main"
+		config.state.head_ref = "feat/test"
+		config.state.changed_files = {
+			{ path = "a/b.md", status = "modified", additions = 1, deletions = 0 },
+			{ path = "a/c.md", status = "modified", additions = 2, deletions = 0 },
+		}
+		config.state.pr_commits = {}
+		config.state.viewed_files = {}
+		config.state.reviewed_commits = {}
+		config.state.comments = {}
+		config.state.pending_comments = {}
+		helpers.mock(require("fude.diff"), "get_repo_root", function()
+			return "/mock/repo"
+		end)
+	end)
+
+	after_each(function()
+		helpers.cleanup()
+		config.setup({})
+	end)
+
+	it("keeps the directory file count after collapsing", function()
+		sidepanel.open()
+		local panel = config.state.sidepanel
+		assert.are.equal("tree", panel.file_tree_mode)
+
+		local function find_dir_row()
+			for i, line in ipairs(vim.api.nvim_buf_get_lines(panel.buf, 0, -1, false)) do
+				if line:sub(-#" a (2)") == " a (2)" then
+					return i, line
+				end
+			end
+		end
+		local row, line = find_dir_row()
+		assert.is_not_nil(row)
+		assert.truthy(line:find("▾", 1, true))
+
+		local select
+		for _, map in ipairs(vim.api.nvim_buf_get_keymap(panel.buf, "n")) do
+			if map.lhs == vim.api.nvim_replace_termcodes("<CR>", true, true, true) or map.lhs == "<CR>" then
+				select = map.callback
+			end
+		end
+		assert.is_not_nil(select)
+		vim.api.nvim_set_current_win(panel.win)
+		vim.api.nvim_win_set_cursor(panel.win, { row, 0 })
+		select()
+
+		local lines = vim.api.nvim_buf_get_lines(panel.buf, 0, -1, false)
+		assert.truthy(lines[row]:find("▸", 1, true))
+		assert.are.equal(" a (2)", lines[row]:sub(-#" a (2)"))
 	end)
 end)
 
