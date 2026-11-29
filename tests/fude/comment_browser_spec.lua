@@ -266,7 +266,8 @@ end)
 
 describe("comment browser code above the thread", function()
 	local HUNK = "@@ -8,3 +8,3 @@ function M.f()\n local a = 1\n-local b = 2\n+local b = 3\n return a + b"
-	-- 4 code lines, each starting with the " 8  8 │ " number columns
+	-- the path line, then 4 code lines (rows 1-4), each starting with the
+	-- " 8  8 │ " number columns
 	local CODE_LINES = 4
 	local CODE_COL = #(" 8  8 " .. "│ ")
 	local opened
@@ -335,7 +336,7 @@ describe("comment browser code above the thread", function()
 	it("o in the thread pane opens the comment under the cursor when code is shown above the thread", function()
 		local browser = open_with("lua/foo.lua")
 		local lines = vim.api.nvim_buf_get_lines(browser.upper_buf, 0, -1, false)
-		assert.is_truthy(lines[1]:find("local a = 1", 1, true))
+		assert.is_truthy(lines[2]:find("local a = 1", 1, true))
 		local reply_row
 		for i, l in ipairs(lines) do
 			if l == "reply body" then
@@ -346,6 +347,11 @@ describe("comment browser code above the thread", function()
 		vim.api.nvim_win_set_cursor(browser.upper_win, { reply_row, 0 })
 		press(browser.upper_buf, "o")
 		assert.are.same({ "https://gh/r2" }, opened)
+		-- the path line and the code belong to no comment
+		assert.are.equal("lua/foo.lua:L10", lines[1])
+		vim.api.nvim_win_set_cursor(browser.upper_win, { 1, 0 })
+		press(browser.upper_buf, "o")
+		assert.are.same({ "https://gh/r2" }, opened)
 	end)
 
 	it("thread pane applies treesitter syntax highlights to the code above the thread", function()
@@ -353,7 +359,7 @@ describe("comment browser code above the thread", function()
 		local marks = syntax_marks(browser.upper_buf)
 		assert.is_true(#marks > 0)
 		for _, m in ipairs(marks) do
-			assert.is_true(m[2] < CODE_LINES)
+			assert.is_true(m[2] >= 1 and m[2] <= CODE_LINES)
 			assert.is_true(m[3] >= CODE_COL)
 		end
 	end)
@@ -361,7 +367,7 @@ describe("comment browser code above the thread", function()
 	it("thread pane shows the code without syntax highlights when no parser is available", function()
 		local browser = open_with("foo.unknownext")
 		local lines = vim.api.nvim_buf_get_lines(browser.upper_buf, 0, -1, false)
-		assert.is_truthy(lines[1]:find("local a = 1", 1, true))
+		assert.is_truthy(lines[2]:find("local a = 1", 1, true))
 		assert.are.same({}, syntax_marks(browser.upper_buf))
 	end)
 
@@ -374,8 +380,8 @@ describe("comment browser code above the thread", function()
 
 	it("keeps the code above the thread out of the upper pane's Markdown parse", function()
 		local browser = open_with("lua/foo.lua")
-		-- 4 code lines, then "", the separator and ""
-		assert.are.equal(CODE_LINES + 3, markdown_start_row(browser.upper_buf))
+		-- the path line, 4 code lines, then "", the separator and ""
+		assert.are.equal(CODE_LINES + 4, markdown_start_row(browser.upper_buf))
 		-- an entry without code is parsed as Markdown from its first line again
 		for _, c in ipairs(config.state.comments) do
 			c.diff_hunk = nil
@@ -383,7 +389,7 @@ describe("comment browser code above the thread", function()
 		config.state.comment_map = data.build_comment_map(config.state.comments)
 		press(browser.left_buf, "R")
 		local lines = vim.api.nvim_buf_get_lines(browser.upper_buf, 0, -1, false)
-		assert.is_nil(lines[1]:find("local a = 1", 1, true))
+		assert.is_nil(lines[2]:find("local a = 1", 1, true))
 		assert.are.equal(0, markdown_start_row(browser.upper_buf))
 	end)
 end)

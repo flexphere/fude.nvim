@@ -1928,10 +1928,34 @@ function M.find_diff_hunk_window(rows, comment)
 	return shown
 end
 
+--- The line naming the commented file above the code in the comment browser:
+--- `<path>:L<start>-L<end>`, `<path>:L<line>` for a single line, the bare path
+--- when the end line is not a number. The numbers are the ones the hunk is
+--- searched with (`original_start_line`/`original_line`, else `start_line`/
+--- `line`), so an outdated comment shows the lines of the code it was made on.
+--- Pure.
+--- @param comment table
+--- @return string|nil nil when the comment's path is not a string
+function M.build_thread_code_path_line(comment)
+	if type(comment.path) ~= "string" then
+		return nil
+	end
+	local function num(v)
+		return type(v) == "number" and v or nil
+	end
+	local end_n = num(comment.original_line) or num(comment.line)
+	if not end_n then
+		return comment.path
+	end
+	local start_n = num(comment.original_start_line) or num(comment.start_line)
+	return comment.path .. ":" .. (M.format_line_range(start_n, end_n) or ("L" .. end_n))
+end
+
 --- Build the code shown above a review thread in the comment browser: the
 --- `diff_hunk` (GitHub) or saved `context` (local review) of the first comment
 --- in the thread that has one (a thread whose root was deleted still shows its
---- replies' hunk). Each line is the line number column(s) + THREAD_CODE_SEPARATOR
+--- replies' hunk), headed by build_thread_code_path_line (left out when the
+--- comment has no path). Each code line is the line number column(s) + THREAD_CODE_SEPARATOR
 --- + the hunk line (with its ` `/`+`/`-`) or the context line; GitHub shows old
 --- and new numbers, local review new numbers counted from `start_line` (else
 --- `line`). The code is followed by a blank line, the comment separator and a
@@ -1939,10 +1963,11 @@ end
 --- @param comments table[] the thread's comments
 --- @param separator_width number|nil see build_comment_separator
 --- @return table|nil { lines: string[], hl_ranges: table[], code: table }, nil without usable code
----   hl_ranges: `LineNr` over the number columns of each code line, plus `DiffAdd`/`DiffDelete`
----   over the text of `+`/`-` hunk lines.
----   code: { line_count (code lines, without the 3 separator lines), thread_start (lines before
----   the thread: line_count + 3), path: string|nil,
+---   hl_ranges: `Directory` over the path line, `LineNr` over the number columns of each code
+---   line, plus `DiffAdd`/`DiffDelete` over the text of `+`/`-` hunk lines.
+---   code: { line_count (code lines, without the path line and the 3 separator lines),
+---   thread_start (lines before the thread: line_count + 4, or + 3 without the path line),
+---   path: string|nil,
 ---   rows: { { row (0-indexed), col (byte where the code text starts), text } } }, where `text`
 ---   is the code without the hunk's ` `/`+`/`-`, for syntax highlighting.
 function M.build_thread_code(comments, separator_width)
@@ -1982,8 +2007,14 @@ function M.build_thread_code(comments, separator_width)
 	local num_fmt = "%" .. width .. "s"
 
 	local lines, hl_ranges, code_rows = {}, {}, {}
+	local path_line = M.build_thread_code_path_line(source)
+	if path_line then
+		table.insert(lines, path_line)
+		table.insert(hl_ranges, { line = 0, col_start = 0, col_end = -1, hl = "Directory" })
+	end
+	local first_row = #lines
 	for i, r in ipairs(rows) do
-		local row = i - 1
+		local row = first_row + i - 1
 		local numbers
 		if is_hunk then
 			numbers = string.format(num_fmt .. " " .. num_fmt .. " ", r.old or "", r.new or "")
@@ -2008,7 +2039,7 @@ function M.build_thread_code(comments, separator_width)
 		end
 		table.insert(code_rows, { row = row, col = col, text = text })
 	end
-	local line_count = #lines
+	local line_count = #rows
 	table.insert(lines, "")
 	table.insert(lines, M.build_comment_separator(separator_width))
 	table.insert(lines, "")

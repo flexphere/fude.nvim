@@ -680,8 +680,10 @@ File opening position                                 *fude-file-position*
         label (see `resolved` options).
     Right upper: thread display for the selected comment. A review
       body is headed `@author (date): [approved]` etc.
-      A review thread starts with the code it comments on, outdated or
-      not: the commented lines and up to 3 lines before them from the
+      A review thread starts with the file path and the commented line
+      range (`lua/foo.lua:L10-L12`, the lines in the commit the comment
+      was made on) and the code it comments on, outdated or not: the
+      commented lines and up to 3 lines before them from the
       comment's diff hunk (old and new line numbers, added/removed
       lines in `DiffAdd`/`DiffDelete`), or the saved lines of a local
       review comment (new line numbers). The code is syntax
