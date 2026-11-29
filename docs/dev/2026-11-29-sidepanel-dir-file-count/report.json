@@ -4,12 +4,18 @@
   "date": "2026-11-29",
   "branch": "feat/sidepanel-dir-file-count",
   "base": "origin/main",
-  "status": "実装中",
-  "commits": 0,
-  "summary": "PRDが承認されました。format_files_section_treeのdirectory行に件数を足す実装を進めています。",
+  "status": "レビュー対応中",
+  "commits": 3,
+  "summary": "実装とドキュメントの更新を終え、draftのPR #346を作りました。レビュー役のレビューを進めています。",
   "generatedBy": "/develop-v2",
   "tests": [],
-  "attention": [],
+  "attention": [
+    {
+      "kind": "PRD 変更",
+      "ref": "D-007 · AC6 · AC10",
+      "text": "承認後にAC6を変え、AC10を足しました。panelが狭い・階層が深くて名前と件数の両方が入らないときは、件数を丸ごと省いて名前を残します（承認時の文面は「名前を切り詰めて件数を残す」）。名前が消えて件数だけの行になると、どのdirectoryか読めなくなるためです。件数を優先したい場合は、format_file_rowで件数の幅を名前セルの確保から外し、AC6の「ただし」以降とAC10を消せば戻せます。"
+    }
+  ],
   "acceptance": [
     {
       "id": "AC1",
@@ -53,7 +59,7 @@
     },
     {
       "id": "AC6",
-      "text": "幅に収まらないときは名前を`…`で切り詰め、件数は幅の中に残す",
+      "text": "幅に収まらないときは名前を`…`で切り詰め、件数は幅の中に残す（名前を4セル残せない幅では件数を省く。AC10）",
       "verify": "auto",
       "how": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree keeps the file count when a long directory name is truncated」",
       "result": "",
@@ -82,6 +88,14 @@
       "how": "PRかローカルの変更でreviewを始め、side panelを開いて`t`でtree表示にする → directory名のうしろの`(3)`が`Comment`の色（多くのcolorschemeで灰色）で見える",
       "result": "",
       "evidence": ""
+    },
+    {
+      "id": "AC10",
+      "text": "名前4セルと件数の両方が入らない幅や深さでは、名前の一部を残し、件数は丸ごと省く",
+      "verify": "auto",
+      "how": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree drops the whole file count instead of the directory name on narrow rows」",
+      "result": "",
+      "evidence": ""
     }
   ],
   "prd": {
@@ -101,7 +115,14 @@
       "entryのname・pathは変えず、表示の文字列だけに件数を足す",
       "make allが通り、README.md・doc/fude.txt・CLAUDE.mdを更新する"
     ],
-    "changes": [],
+    "changes": [
+      {
+        "date": "2026-11-29",
+        "change": "AC6に「名前を4セル残すと件数が入らない幅では件数を丸ごと省く」を足し、AC10を追加",
+        "reason": "D-007。狭い幅で名前が消えるのを防ぐ",
+        "field": "AC6"
+      }
+    ],
     "verification": [
       "固定のテスト: make all",
       "既存のformat_files_section_treeのテストでdirectory行を件数なしで照らしているものは、件数つきの期待値に直す"
@@ -109,6 +130,27 @@
     "openQuestions": []
   },
   "decisions": [
+    {
+      "id": "D-007",
+      "title": "名前と件数が両方入らない幅では、件数を丸ごと省いて名前を残す",
+      "at": "2026-11-30 00:05",
+      "phase": "レビュー",
+      "severity": "中",
+      "severityReason": "表示だけだが、既定の幅40でも深い階層で名前が消える後退を防ぐ判断で、AC6の文面を変える",
+      "by": "判断役",
+      "background": "レビューで、狭いpanelや深い階層ではdirectory名が0セルになり、件数だけの行（`▾ D  (1…`）になると指摘された（R1-1・R1-2）。承認されたAC6は「名前を切り詰め、件数を残す」だった。",
+      "options": [
+        "件数を優先し、名前が消えることを許す",
+        "名前を優先し、名前に4セル残せないときは件数を丸ごと省く",
+        "今のまま"
+      ],
+      "decided": "名前を優先し、名前に4セル残せないときは件数を丸ごと省く",
+      "reason": "名前が無い行の件数は、どのdirectoryのものか分からず目的を果たせない。変更前は同じ幅でも名前が残っており、それを壊さない。format_file_rowの「名前セルを先に確保する」「途中の数を出さない」という既存の規則にも合う。",
+      "impact": "format_file_row、AC6の文面、AC10の追加",
+      "revisit": "狭いpanelでも件数を優先して見たいという要望が出たとき",
+      "refs": "R1-1, R1-2, AC6, AC10",
+      "prdChange": true
+    },
     {
       "id": "D-001",
       "title": "件数は`lua/fude (3)`の形で出す",
@@ -204,29 +246,104 @@
       "impact": "なし",
       "revisit": "",
       "refs": ""
+    },
+    {
+      "id": "D-006",
+      "title": "件数なしで照らしていた既存の結合テスト2件の期待値を直す",
+      "at": "2026-11-29 23:55",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "テストの期待値だけで、テストの意図は変えない",
+      "by": "作業する側",
+      "background": "tests/fude/sidepanel_integration_spec.lua の2件がdirectory行を件数なしで照らしており、実装役の触ってよいファイルの外だった。",
+      "options": [
+        "実装役に直してもらう",
+        "メインが直す"
+      ],
+      "decided": "実装役に直してもらう",
+      "reason": "PRDの確認方法に「件数なしで照らしている既存テストは件数つきに直す」とあり、範囲の中。メインはコードを書かない。",
+      "impact": "tests/fude/sidepanel_integration_spec.lua",
+      "revisit": "",
+      "refs": "AC1"
+    },
+    {
+      "id": "D-008",
+      "title": "件数を出すかは、iconとindentを変更前と同じ計算で決めたあとに判定する",
+      "at": "2026-11-30 00:15",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "D-007の実現方法の細部で、表示だけ",
+      "by": "作業する側",
+      "background": "D-007は「iconとindentの計算に件数の幅を入れる」としていたが、そうするとAC10(a)（幅20・深さ3）でindentが縮んで件数が入り、AC10の「行に(が含まれない」と合わなくなった。",
+      "options": [
+        "iconとindentの計算に件数の幅を入れる",
+        "iconとindentは変更前のまま決め、名前に4セル残せるときだけ件数を出す"
+      ],
+      "decided": "iconとindentは変更前のまま決め、名前に4セル残せるときだけ件数を出す",
+      "reason": "AC10の結果を満たし、件数の有無でindentが変わらないので、ほかの行との揃いも変わらない。",
+      "impact": "format_file_row",
+      "revisit": "",
+      "refs": "D-007, AC10"
     }
   ],
-  "reviews": [],
+  "reviews": [
+    {
+      "round": 1,
+      "date": "2026-11-29",
+      "tests": "pass",
+      "must": 0,
+      "should": 3,
+      "may": 1,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "findings": [
+        {
+          "id": "R1-1",
+          "severity": "SHOULD",
+          "text": "狭いpanelや深い階層で、directory名が0セルまで切り詰められ、件数だけの行になる（lua/fude/ui/sidepanel.lua:244-257）",
+          "response": "直した（D-007・D-008。名前に4セル残せないときは件数を省く）"
+        },
+        {
+          "id": "R1-2",
+          "severity": "SHOULD",
+          "text": "件数が途中で切れて`(1…`のように表示される。stats列の「途中の数を出さない」方針と食い違う（lua/fude/ui/sidepanel.lua:259）",
+          "response": "直した（件数は全体が収まるときだけ描く）"
+        },
+        {
+          "id": "R1-3",
+          "severity": "SHOULD",
+          "text": "文書の「名前を切り詰め件数を残す」が狭い幅で成り立たず、狭い幅・深い階層のテストが無い",
+          "response": "直した（3つの文書を新しい挙動に合わせ、AC10のテストを足した）"
+        },
+        {
+          "id": "R1-4",
+          "severity": "MAY",
+          "text": "追加したAC1のテストが、期待値を直した既存テスト「does not render directory aggregate totals」と同じことを確かめている",
+          "response": "直した（既存テストは+/-が出ないことだけを照らす形にした）"
+        }
+      ]
+    }
+  ],
   "unresolved": [],
   "tasks": [
     {
       "id": "T1",
       "title": "directory行に件数を足し、テストを書く（sidepanel.lua・sidepanel_spec.lua）",
-      "status": "進行中",
+      "status": "完了",
       "owner": "impl-1"
     },
     {
       "id": "T2",
       "title": "README.md・doc/fude.txt・CLAUDE.mdを更新する",
-      "status": "未着手",
+      "status": "完了",
       "owner": "impl-1"
     }
   ],
   "revision": 1,
   "revisions": [],
   "pr": {
-    "number": null,
-    "url": null
+    "number": 346,
+    "url": "https://github.com/flexphere/fude.nvim/pull/346"
   },
   "copilot": {
     "status": "",
