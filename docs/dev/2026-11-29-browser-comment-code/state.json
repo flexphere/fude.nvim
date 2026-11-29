@@ -1,0 +1,38 @@
+{
+  "slug": "browser-comment-code",
+  "title": "コメントブラウザのスレッド表示にコメント対象のコードを出す",
+  "branch": "feat/browser-comment-code",
+  "worktree": "/Users/kyu08/code/fude.nvim-dev-browser-comment-code",
+  "phase": "implementing",
+  "phase_history": [
+    {
+      "phase": "hearing",
+      "at": "2026-11-29T23:16:50+09:00"
+    },
+    {
+      "phase": "prd_approval",
+      "at": "2026-11-29T23:19:36+09:00"
+    },
+    {
+      "phase": "implementing",
+      "at": "2026-11-29T23:27:12+09:00"
+    }
+  ],
+  "hearing": {
+    "questions_asked": 4,
+    "prd_drafts": 3,
+    "ac_checks": 3,
+    "ac_check_findings": 6
+  },
+  "agents": {
+    "reviewer": "a3913bf748c360187",
+    "judge": null
+  },
+  "review_outcomes": [],
+  "pr": {
+    "number": null,
+    "url": null
+  },
+  "revision": 1,
+  "report_url": "https://claude.ai/artifact/V1iQ2ipDBxoWKevACsbNLR"
+}
