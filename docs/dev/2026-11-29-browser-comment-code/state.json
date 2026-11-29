@@ -3,7 +3,7 @@
   "title": "コメントブラウザのスレッド表示にコメント対象のコードを出す",
   "branch": "feat/browser-comment-code",
   "worktree": "/Users/kyu08/code/fude.nvim-dev-browser-comment-code",
-  "phase": "implementing",
+  "phase": "reviewing",
   "phase_history": [
     {
       "phase": "hearing",
@@ -16,6 +16,10 @@
     {
       "phase": "implementing",
       "at": "2026-11-29T23:27:12+09:00"
+    },
+    {
+      "phase": "reviewing",
+      "at": "2026-11-29T23:36:33+09:00"
     }
   ],
   "hearing": {
@@ -30,8 +34,8 @@
   },
   "review_outcomes": [],
   "pr": {
-    "number": null,
-    "url": null
+    "number": 345,
+    "url": "https://github.com/flexphere/fude.nvim/pull/345"
   },
   "revision": 1,
   "report_url": "https://claude.ai/artifact/V1iQ2ipDBxoWKevACsbNLR"
