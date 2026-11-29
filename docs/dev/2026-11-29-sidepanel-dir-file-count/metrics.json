@@ -35,10 +35,10 @@
     },
     "acceptance": {
       "total": 10,
-      "met": 9,
+      "met": 10,
       "partial": 0,
       "unmet": 0,
-      "unverified": 1,
+      "unverified": 0,
       "manual": 1,
       "auto_without_evidence": 0
     },

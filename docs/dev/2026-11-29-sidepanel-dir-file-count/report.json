@@ -6,7 +6,7 @@
   "base": "origin/main",
   "status": "完了",
   "commits": 7,
-  "summary": "PR #346をready for reviewにしました。レビュー役のレビューは2周でMUST 0件、CIも通っています。AC9（件数の色）と、狭いpanelでの表示を動作確認してください。",
+  "summary": "PR #346はready for reviewです。AC9と狭いpanelでの表示をユーザーが動作確認し、問題ありませんでした。マージはユーザーが行います。",
   "generatedBy": "/develop-v2",
   "tests": [
     {
@@ -112,8 +112,8 @@
       "text": "実際のNeovimで、件数が名前と違う色で見える",
       "verify": "manual",
       "how": "PRかローカルの変更でreviewを始め、side panelを開いて`t`でtree表示にする → directory名のうしろの`(3)`が`Comment`の色（多くのcolorschemeで灰色）で見える",
-      "result": "unverified",
-      "evidence": ""
+      "result": "met",
+      "evidence": "ユーザーが動作確認（2026-11-30、「lgtm」）"
     },
     {
       "id": "AC10",
