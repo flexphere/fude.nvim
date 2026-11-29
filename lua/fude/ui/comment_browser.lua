@@ -127,6 +127,65 @@ local function get_lower_text(buf)
 	return vim.trim(table.concat(lines, "\n"))
 end
 
+--- Namespace of the syntax highlights on the code above a thread. Its own, so
+--- clearing the thread highlights and the code highlights stay independent.
+local code_syntax_ns = vim.api.nvim_create_namespace("fude_browser_code_syntax")
+
+--- Above `nvim_buf_add_highlight`'s priority (4096), which the DiffAdd/
+--- DiffDelete backgrounds of the code lines use, so the syntax colours show
+--- on them.
+local CODE_SYNTAX_PRIORITY = 4096 + 10
+
+--- Syntax-highlight the code shown above a thread (`code` from
+--- format.build_thread_code) with the treesitter parser of its path. Nothing
+--- happens without a parser.
+--- @param buf number
+--- @param code table|nil
+local function highlight_thread_code(buf, code)
+	vim.api.nvim_buf_clear_namespace(buf, code_syntax_ns, 0, -1)
+	if type(code) ~= "table" or type(code.rows) ~= "table" then
+		return
+	end
+	local syntax = require("fude.ui.syntax")
+	local lang = syntax.resolve_lang(code.path)
+	if lang then
+		syntax.highlight_rows(buf, code_syntax_ns, code.rows, lang, CODE_SYNTAX_PRIORITY)
+	end
+end
+
+--- The buffer range the upper pane's Markdown parser may read: everything
+--- below the code above a thread (and its separator), or the whole buffer when
+--- no code is shown. Pure.
+--- @param code_lines number lines before the thread (0 without code)
+--- @param line_count number lines in the buffer
+--- @param offset_of fun(row: number): number byte offset of the start of a 0-indexed row
+--- @return table[] one region holding one Range6 { start_row, start_col, start_byte, end_row, end_col, end_byte }
+function M.build_markdown_region(code_lines, line_count, offset_of)
+	local start_row = math.min(code_lines, line_count)
+	return { { { start_row, 0, offset_of(start_row), line_count, 0, offset_of(line_count) } } }
+end
+
+--- Keep the code above a thread out of the upper pane's Markdown parse. The
+--- pane is a `markdown` buffer so comment bodies render as Markdown, but code
+--- is not Markdown: Markdown highlighting with 'conceallevel' or plugins that
+--- render the parse tree (render-markdown.nvim) would hide backticks, `*` or
+--- link syntax, and a line indented 4+ columns would read as a code block.
+--- Restricting the parser's included regions keeps every consumer of the
+--- buffer's parser (the highlighter, such plugins) to the thread. Re-set on
+--- every redraw, since replacing the lines moves the previous region.
+--- @param buf number
+--- @param code_lines number lines before the thread (0 without code)
+local function restrict_markdown_to_thread(buf, code_lines)
+	local ok, parser = pcall(vim.treesitter.get_parser, buf, "markdown", { error = false })
+	if not ok or not parser then
+		return
+	end
+	local region = M.build_markdown_region(code_lines, vim.api.nvim_buf_line_count(buf), function(row)
+		return vim.api.nvim_buf_get_offset(buf, row)
+	end)
+	pcall(parser.set_included_regions, parser, region)
+end
+
 --- Update the right panes for the given entry.
 --- @param browser table comment_browser state
 --- @param entry table entry from build_comment_browser_entries
@@ -165,6 +224,9 @@ local function update_right_panes(browser, entry, all_comments, all_issue_commen
 				pcall(vim.api.nvim_buf_add_highlight, browser.upper_buf, ns, hl.hl, hl.line, 0, -1)
 			end
 		end
+		-- Syntax colours of the code the thread comments on (cleared for an entry without code)
+		highlight_thread_code(browser.upper_buf, result.code)
+		restrict_markdown_to_thread(browser.upper_buf, type(result.code) == "table" and result.code.thread_start or 0)
 		-- Comment authors' avatars of the shown thread (images.comment)
 		local avatars = require("fude.ui.avatars")
 		avatars.clear(browser.upper_buf)

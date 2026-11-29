@@ -3999,6 +3999,375 @@ describe("format_comment_browser_list draft rendering", function()
 	end)
 end)
 
+describe("format_comment_browser_thread code above the thread", function()
+	local id_fn = function(s)
+		return s or ""
+	end
+	local SEP = format.THREAD_CODE_SEPARATOR
+
+	-- new 1..6 / old 1..5; the comment is on new line 6 (" f")
+	local SINGLE_HUNK = "@@ -1,5 +1,6 @@\n a\n b\n c\n-d\n+D\n+E\n f"
+	-- new 5..13; the range 10..12 holds a removed line
+	local MULTI_HUNK = "@@ -5,9 +5,9 @@\n l5\n l6\n l7\n l8\n l9\n l10\n-gone\n+l11\n l12\n l13"
+	local MULTI_EXPECTED = { " l7", " l8", " l9", " l10", "-gone", "+l11", " l12" }
+	local AC19_HUNK = "@@ -8,3 +8,3 @@ function M.f()\n local a = 1\n-local b = 2\n+local b = 3\n return a + b"
+
+	local function comment(fields)
+		return vim.tbl_extend("force", {
+			id = 1,
+			path = "lua/foo.lua",
+			user = { login = "alice" },
+			created_at = "2024-01-01",
+			body = "fix this",
+		}, fields)
+	end
+
+	local function thread(comments, width)
+		return format.format_comment_browser_thread({ type = "review", comments = comments }, comments, {}, id_fn, width)
+	end
+
+	--- The text after the line number column(s) of the n code lines, which
+	--- follow the path line.
+	local function bodies(lines, n)
+		local out = {}
+		for i = 2, n + 1 do
+			local s = lines[i]:find(SEP, 1, true)
+			table.insert(out, lines[i]:sub(s + #SEP))
+		end
+		return out
+	end
+
+	local function has_hl(hl_ranges, expected)
+		for _, hl in ipairs(hl_ranges) do
+			if vim.deep_equal(hl, expected) then
+				return true
+			end
+		end
+		return false
+	end
+
+	local function diff_hls_on(hl_ranges, line)
+		local found = {}
+		for _, hl in ipairs(hl_ranges) do
+			if hl.line == line and (hl.hl == "DiffAdd" or hl.hl == "DiffDelete") then
+				table.insert(found, hl)
+			end
+		end
+		return found
+	end
+
+	it("format_comment_browser_thread shows the last 4 diff_hunk lines above a single-line thread", function()
+		local r = thread({ comment({ line = 6, diff_hunk = SINGLE_HUNK }) })
+		assert.are.equal(4, r.code.line_count)
+		assert.are.same({ "-d", "+D", "+E", " f" }, bodies(r.lines, 4))
+	end)
+
+	it("format_comment_browser_thread shows diff_hunk code for an outdated single-line thread", function()
+		local r = thread({ comment({ is_outdated = true, line = vim.NIL, original_line = 6, diff_hunk = SINGLE_HUNK }) })
+		assert.are.equal(4, r.code.line_count)
+		assert.are.same({ "-d", "+D", "+E", " f" }, bodies(r.lines, 4))
+	end)
+
+	it(
+		"format_comment_browser_thread shows the commented range plus 3 preceding lines for a multi-line thread",
+		function()
+			local r = thread({ comment({ start_line = 10, line = 12, side = "RIGHT", diff_hunk = MULTI_HUNK }) })
+			assert.are.equal(#MULTI_EXPECTED, r.code.line_count)
+			assert.are.same(MULTI_EXPECTED, bodies(r.lines, #MULTI_EXPECTED))
+		end
+	)
+
+	it(
+		"format_comment_browser_thread shows the commented range plus 3 preceding lines for an outdated multi-line thread",
+		function()
+			local r = thread({
+				comment({
+					is_outdated = true,
+					line = vim.NIL,
+					start_line = vim.NIL,
+					original_start_line = 10,
+					original_line = 12,
+					diff_hunk = MULTI_HUNK,
+				}),
+			})
+			assert.are.equal(#MULTI_EXPECTED, r.code.line_count)
+			assert.are.same(MULTI_EXPECTED, bodies(r.lines, #MULTI_EXPECTED))
+		end
+	)
+
+	it("format_comment_browser_thread shows the whole diff_hunk when it is shorter than the window", function()
+		local r = thread({ comment({ line = 2, diff_hunk = "@@ -1,2 +1,2 @@\n a\n b" }) })
+		assert.are.equal(2, r.code.line_count)
+		assert.are.same({ " a", " b" }, bodies(r.lines, 2))
+		local multi = thread({ comment({ start_line = 1, line = 2, diff_hunk = "@@ -1,2 +1,2 @@\n a\n b" }) })
+		assert.are.same({ " a", " b" }, bodies(multi.lines, multi.code.line_count))
+	end)
+
+	it("format_comment_browser_thread numbers diff_hunk lines with old and new line numbers", function()
+		local r = thread({ comment({ line = 10, diff_hunk = AC19_HUNK }) })
+		assert.are.same({
+			" 8  8 │  local a = 1",
+			" 9    │ -local b = 2",
+			"    9 │ +local b = 3",
+			"10 10 │  return a + b",
+		}, vim.list_slice(r.lines, 2, 5))
+	end)
+
+	it("format_comment_browser_thread numbers a local context from the comment start line", function()
+		local r = thread({ comment({ context = "foo\nbar", start_line = 41, line = 42 }) })
+		assert.are.same({ "41 │ foo", "42 │ bar" }, vim.list_slice(r.lines, 2, 3))
+	end)
+
+	it("format_comment_browser_thread highlights added diff_hunk lines with DiffAdd", function()
+		local r = thread({ comment({ line = 10, diff_hunk = AC19_HUNK }) })
+		local p = #(" 8  8 " .. SEP)
+		assert.is_true(has_hl(r.hl_ranges, { line = 3, col_start = p, col_end = -1, hl = "DiffAdd" }))
+	end)
+
+	it("format_comment_browser_thread highlights removed diff_hunk lines with DiffDelete", function()
+		local r = thread({ comment({ line = 10, diff_hunk = AC19_HUNK }) })
+		local p = #(" 8  8 " .. SEP)
+		assert.is_true(has_hl(r.hl_ranges, { line = 2, col_start = p, col_end = -1, hl = "DiffDelete" }))
+	end)
+
+	it("format_comment_browser_thread does not highlight context lines of diff_hunk", function()
+		local r = thread({ comment({ line = 10, diff_hunk = AC19_HUNK }) })
+		assert.are.same({}, diff_hls_on(r.hl_ranges, 1))
+		assert.are.same({}, diff_hls_on(r.hl_ranges, 4))
+	end)
+
+	it(
+		"format_comment_browser_thread highlights the old/new line number columns of diff_hunk code with LineNr",
+		function()
+			local r = thread({ comment({ line = 10, diff_hunk = AC19_HUNK }) })
+			local p = #(" 8  8 " .. SEP)
+			for i = 1, 4 do
+				assert.is_true(has_hl(r.hl_ranges, { line = i, col_start = 0, col_end = p, hl = "LineNr" }))
+			end
+		end
+	)
+
+	it("format_comment_browser_thread highlights the line number column of a local context with LineNr", function()
+		local r = thread({ comment({ context = "foo\nbar", start_line = 41, line = 42 }) })
+		local q = #("41 " .. SEP)
+		for i = 1, 2 do
+			assert.is_true(has_hl(r.hl_ranges, { line = i, col_start = 0, col_end = q, hl = "LineNr" }))
+		end
+	end)
+
+	it("format_comment_browser_thread shows the saved context of a local comment", function()
+		local r = thread({ comment({ context = "x = 1\ny = 2\nz = 3", start_line = 3, line = 5 }) })
+		assert.are.equal(3, r.code.line_count)
+		assert.are.same({ "x = 1", "y = 2", "z = 3" }, bodies(r.lines, 3))
+	end)
+
+	it("format_comment_browser_thread does not apply diff highlights to a local context", function()
+		local r = thread({ comment({ context = "-a\n+b\n c", start_line = 1, line = 3 }) })
+		for _, hl in ipairs(r.hl_ranges) do
+			assert.is_true(hl.hl ~= "DiffAdd" and hl.hl ~= "DiffDelete")
+		end
+	end)
+
+	it("format_comment_browser_thread is unchanged when the thread has no usable code", function()
+		for _, fields in ipairs({ { line = 3 }, { line = 3, diff_hunk = vim.NIL }, { line = 3, diff_hunk = 123 } }) do
+			local comments = { comment(fields) }
+			local r = thread(comments)
+			assert.are.same(format.format_reply_comments_for_display(comments, id_fn), r)
+		end
+	end)
+
+	local function two_comment_thread()
+		return {
+			comment({ line = 10, diff_hunk = AC19_HUNK }),
+			comment({ id = 2, in_reply_to_id = 1, user = { login = "bob" }, body = "done\nsecond line" }),
+		}
+	end
+
+	it("format_comment_browser_thread shows the thread unchanged below the code", function()
+		local comments = two_comment_thread()
+		local r = thread(comments)
+		local expected = format.format_reply_comments_for_display(comments, id_fn)
+		local offset = r.code.line_count + 4
+		assert.are.same(expected.lines, vim.list_slice(r.lines, offset + 1, #r.lines))
+	end)
+
+	it("format_comment_browser_thread shifts comment_ranges, avatar_positions and hl_ranges below the code", function()
+		local comments = two_comment_thread()
+		local r = thread(comments)
+		local expected = format.format_reply_comments_for_display(comments, id_fn)
+		local offset = r.code.line_count + 4
+		assert.are.equal(2, #expected.comment_ranges)
+		assert.is_true(#expected.avatar_positions > 0)
+		for i, range in ipairs(expected.comment_ranges) do
+			assert.are.same({
+				start_line = range.start_line + offset,
+				end_line = range.end_line + offset,
+				index = range.index,
+			}, r.comment_ranges[i])
+		end
+		assert.are.equal(#expected.avatar_positions, #r.avatar_positions)
+		for i, pos in ipairs(expected.avatar_positions) do
+			assert.are.same(vim.tbl_extend("force", pos, { line = pos.line + offset }), r.avatar_positions[i])
+		end
+		local thread_hls = vim.list_slice(r.hl_ranges, #r.hl_ranges - #expected.hl_ranges + 1, #r.hl_ranges)
+		for i, hl in ipairs(expected.hl_ranges) do
+			assert.are.same(vim.tbl_extend("force", hl, { line = hl.line + offset }), thread_hls[i])
+		end
+	end)
+
+	it("format_comment_browser_thread separates the code from the thread with the comment separator", function()
+		local r = thread(two_comment_thread(), 30)
+		local n = r.code.line_count
+		assert.are.same({ "", format.build_comment_separator(30), "" }, vim.list_slice(r.lines, n + 2, n + 4))
+	end)
+
+	it("format_comment_browser_thread takes the code from the first comment that has a diff_hunk", function()
+		local r = thread({
+			comment({ id = 2, in_reply_to_id = 1, line = vim.NIL, diff_hunk = vim.NIL }),
+			comment({ id = 3, in_reply_to_id = 1, line = 10, diff_hunk = AC19_HUNK }),
+		})
+		assert.are.equal(4, r.code.line_count)
+		assert.are.equal("lua/foo.lua", r.code.path)
+	end)
+
+	it("format_comment_browser_thread returns the code text without diff markers for syntax highlighting", function()
+		local r = thread({ comment({ line = 10, diff_hunk = AC19_HUNK }) })
+		local p = #(" 8  8 " .. SEP)
+		assert.are.same({ row = 2, col = p + 1, text = "local b = 2" }, r.code.rows[2])
+		local l = thread({ comment({ context = "foo", line = 7 }) })
+		assert.are.same({ row = 1, col = #("7 " .. SEP), text = "foo" }, l.code.rows[1])
+	end)
+
+	it("format_comment_browser_thread shows the file path and line range above the code", function()
+		local r = thread({ comment({ start_line = 10, line = 12, diff_hunk = MULTI_HUNK }) })
+		assert.are.equal("lua/foo.lua:L10-L12", r.lines[1])
+		assert.is_true(has_hl(r.hl_ranges, { line = 0, col_start = 0, col_end = -1, hl = "Directory" }))
+	end)
+
+	it("format_comment_browser_thread shows the original line of an outdated comment in the path line", function()
+		local r = thread({ comment({ is_outdated = true, line = vim.NIL, original_line = 6, diff_hunk = SINGLE_HUNK }) })
+		assert.are.equal("lua/foo.lua:L6", r.lines[1])
+	end)
+
+	it("format_comment_browser_thread shows a local comment's path line from start_line and line", function()
+		local r = thread({ comment({ context = "foo\nbar", start_line = 41, line = 42 }) })
+		assert.are.equal("lua/foo.lua:L41-L42", r.lines[1])
+	end)
+
+	it("format_comment_browser_thread shows the bare path when the comment has no line number", function()
+		local r = thread({ comment({ line = vim.NIL, original_line = vim.NIL, diff_hunk = SINGLE_HUNK }) })
+		assert.are.equal("lua/foo.lua", r.lines[1])
+	end)
+
+	it("format_comment_browser_thread leaves the path line out when the path is not a string", function()
+		local r = thread({ comment({ path = vim.NIL, line = 10, diff_hunk = AC19_HUNK }) })
+		assert.are.equal(" 8  8 │  local a = 1", r.lines[1])
+		assert.are.equal(r.code.line_count + 3, r.code.thread_start)
+		assert.are.same({ row = 0, col = #(" 8  8 " .. SEP) + 1, text = "local a = 1" }, r.code.rows[1])
+		for _, hl in ipairs(r.hl_ranges) do
+			assert.is_true(hl.hl ~= "Directory")
+		end
+	end)
+
+	it("format_comment_browser_thread returns the issue comments display unchanged", function()
+		local issue_comments = {
+			{ id = 10, user = { login = "bob" }, created_at = "2024-01-01", body = "a", diff_hunk = AC19_HUNK },
+			{ id = 11, user = { login = "carol" }, created_at = "2024-01-02", body = "b" },
+		}
+		local r = format.format_comment_browser_thread({ type = "issue", comments = {} }, {}, issue_comments, id_fn)
+		assert.are.same(format.format_reply_comments_for_display(issue_comments, id_fn), r)
+	end)
+
+	it("format_comment_browser_thread returns the draft preview unchanged", function()
+		local entry = { type = "draft", kind = "line", body = "line one\nline two", diff_hunk = AC19_HUNK }
+		local r = format.format_comment_browser_thread(entry, {}, {}, id_fn)
+		assert.are.same({ "Local draft (not yet submitted)", "", "line one", "line two" }, r.lines)
+	end)
+end)
+
+describe("parse_diff_hunk_rows", function()
+	it("numbers rows from a header without counts", function()
+		assert.are.same(
+			{ { text = "-a", old = 1 }, { text = "+b", new = 1 } },
+			format.parse_diff_hunk_rows("@@ -1 +1 @@\n-a\n+b")
+		)
+	end)
+
+	it("skips the no-newline marker and drops a trailing empty line", function()
+		assert.are.same({
+			{ text = "-a", old = 3 },
+			{ text = "+b", new = 3 },
+		}, format.parse_diff_hunk_rows("@@ -3,1 +3,1 @@\n-a\n\\ No newline at end of file\n+b\n"))
+	end)
+
+	it("returns nil for a hunk without a header, without rows, or that is not a string", function()
+		assert.is_nil(format.parse_diff_hunk_rows(" a\n b"))
+		assert.is_nil(format.parse_diff_hunk_rows("@@ -1,0 +1,0 @@\n"))
+		assert.is_nil(format.parse_diff_hunk_rows(vim.NIL))
+		assert.is_nil(format.parse_diff_hunk_rows(42))
+	end)
+end)
+
+describe("find_diff_hunk_window", function()
+	--- The texts of the shown rows.
+	local function texts(rows)
+		return vim.tbl_map(function(r)
+			return r.text
+		end, rows)
+	end
+
+	-- old 20..27 / new 10..17: old-side numbers sit 10 above the new-side ones
+	local SHIFTED = format.parse_diff_hunk_rows("@@ -20,8 +10,8 @@\n c1\n c2\n c3\n-o23\n+n13\n c4\n c5\n c6\n c7")
+
+	it("finds a LEFT comment by its old-side line number", function()
+		-- new 23 does not exist, old 23 is "-o23"
+		assert.are.same(
+			{ " c1", " c2", " c3", "-o23" },
+			texts(format.find_diff_hunk_window(SHIFTED, {
+				side = "LEFT",
+				line = 23,
+			}))
+		)
+	end)
+
+	it("looks a start_side = LEFT start up on the old side, even when its number is larger than the end", function()
+		-- start: old 21 ("c2"), end: new 16 ("c6")
+		assert.are.same(
+			{ " c1", " c2", " c3", "-o23", "+n13", " c4", " c5", " c6" },
+			texts(format.find_diff_hunk_window(SHIFTED, {
+				start_side = "LEFT",
+				side = "RIGHT",
+				original_start_line = 21,
+				original_line = 16,
+			}))
+		)
+	end)
+
+	it("looks a start_side = RIGHT start up on the new side for a LEFT end", function()
+		-- start: new 14 ("c4"), end: old 27 ("c7")
+		assert.are.same(
+			{ " c3", "-o23", "+n13", " c4", " c5", " c6", " c7" },
+			texts(format.find_diff_hunk_window(SHIFTED, {
+				start_side = "RIGHT",
+				side = "LEFT",
+				start_line = 14,
+				line = 27,
+			}))
+		)
+	end)
+
+	it("falls back to the last row when the end line is not in the hunk", function()
+		assert.are.same({ " c4", " c5", " c6", " c7" }, texts(format.find_diff_hunk_window(SHIFTED, { line = 99 })))
+	end)
+
+	it("starts at the first row when the start line is not in the hunk", function()
+		assert.are.same(
+			{ " c1", " c2", " c3", "-o23", "+n13" },
+			texts(format.find_diff_hunk_window(SHIFTED, { start_line = 5, line = 13 }))
+		)
+	end)
+end)
+
 describe("format_comment_browser_thread draft", function()
 	local function fmt(s)
 		return s
