@@ -5,59 +5,59 @@
   "branch": "feat/browser-comment-code",
   "base": "origin/main",
   "status": "レビュー対応中",
-  "commits": 4,
-  "summary": "draft の PR を作り、レビュー役のレビューを受けています。MUST が 0 件になるまで直し、そのあと ready for review にします。",
+  "commits": 10,
+  "summary": "レビュー 1 周目の指摘を直し、ユーザーの依頼でファイルパスの行を足しました。いまレビュー役が 2 周目を見ています。",
   "generatedBy": "/develop-v2",
   "tests": [],
   "attention": [],
   "acceptance": [
     {
       "id": "AC1",
-      "text": "`diff_hunk` を持ち `start_line` の無い単一行コメント（outdated でない）のスレッドを渡したとき、返る `lines` の先頭 N 行の本文が、`diff_hunk` の `@@` ヘッダ行を除いた末尾 4 行（コメント行 + 直前 3 行）と等しい",
+      "text": "`diff_hunk` を持ち `start_line` の無い単一行コメント（outdated でない）のスレッドを渡したとき、返る「コードの N 行」の本文が、`diff_hunk` の `@@` ヘッダ行を除いた末尾 4 行（コメント行 + 直前 3 行）と等しい",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the last 4 diff_hunk lines above a single-line thread」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the last 4 diff_hunk lines above a single-line thread」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the last 4 diff_hunk lines above a single-line thread」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC2",
-      "text": "`is_outdated = true`・`line = nil`・`original_line` を持ち、`start_line`・`original_start_line` の無いコメントのスレッドを渡したとき、返る `lines` の先頭 N 行の本文が AC1 と同じ規則で `diff_hunk` から取った行と等しい",
+      "text": "`is_outdated = true`・`line = nil`・`original_line` を持ち、`start_line`・`original_start_line` の無いコメントのスレッドを渡したとき、返る「コードの N 行」の本文が AC1 と同じ規則で `diff_hunk` から取った行と等しい",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows diff_hunk code for an outdated single-line thread」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows diff_hunk code for an outdated single-line thread」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows diff_hunk code for an outdated single-line thread」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC3",
-      "text": "`start_line = 10`・`line = 12`・`side = \"RIGHT\"` の複数行コメント（outdated でない）のスレッドを渡したとき、返る `lines` の先頭 N 行の本文が、`diff_hunk` のうち新ファイル側の行番号 10〜12 の行（その間にある `-` 行も含む）とその直前の最大 3 行と等しい",
+      "text": "`start_line = 10`・`line = 12`・`side = \"RIGHT\"` の複数行コメント（outdated でない）のスレッドを渡したとき、返る「コードの N 行」の本文が、`diff_hunk` のうち新ファイル側の行番号 10〜12 の行（その間にある `-` 行も含む）とその直前の最大 3 行と等しい",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the commented range plus 3 preceding lines for a multi-line thread」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the commented range plus 3 preceding lines for a multi-line thread」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the commented range plus 3 preceding lines for a multi-line thread」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC4",
-      "text": "`is_outdated = true`・`line = nil`・`start_line = nil`・`original_start_line = 10`・`original_line = 12` のコメントのスレッドを渡したとき、返る `lines` の先頭 N 行の本文が AC3 と同じ規則で取った行と等しい",
+      "text": "`is_outdated = true`・`line = nil`・`start_line = nil`・`original_start_line = 10`・`original_line = 12` のコメントのスレッドを渡したとき、返る「コードの N 行」の本文が AC3 と同じ規則で取った行と等しい",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the commented range plus 3 preceding lines for an outdated multi-line thread」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the commented range plus 3 preceding lines for an outdated multi-line thread」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the commented range plus 3 preceding lines for an outdated multi-line thread」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC5",
-      "text": "`@@` ヘッダを除いた `diff_hunk` が AC1・AC3 の規則で表示する行数より短いとき、返る `lines` の先頭 N 行の本文が `diff_hunk` の `@@` ヘッダ以外の全行と等しい",
+      "text": "`@@` ヘッダを除いた `diff_hunk` が AC1・AC3 の規則で表示する行数より短いとき、返る「コードの N 行」の本文が `diff_hunk` の `@@` ヘッダ以外の全行と等しい",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the whole diff_hunk when it is shorter than the window」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the whole diff_hunk when it is shorter than the window」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the whole diff_hunk when it is shorter than the window」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC6",
-      "text": "`diff_hunk` から取ったコードの本文が `+` で始まる行（0 始まりで i 行目、行番号の列と `│ ` を合わせた長さを p バイト）について、`hl_ranges` に `{ line = i, col_start = p, col_end = -1, hl = \"DiffAdd\" }` が入る",
+      "text": "`diff_hunk` から取ったコードの本文が `+` で始まる行（返る `lines` の 0 始まりで i 行目、行番号の列と `│ ` を合わせた長さを p バイト）について、`hl_ranges` に `{ line = i, col_start = p, col_end = -1, hl = \"DiffAdd\" }` が入る",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread highlights added diff_hunk lines with DiffAdd」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread highlights added diff_hunk lines with DiffAdd」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread highlights added diff_hunk lines with DiffAdd」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC7",
@@ -65,7 +65,7 @@
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread highlights removed diff_hunk lines with DiffDelete」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread highlights removed diff_hunk lines with DiffDelete」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread highlights removed diff_hunk lines with DiffDelete」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC8",
@@ -73,15 +73,15 @@
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread does not highlight context lines of diff_hunk」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread does not highlight context lines of diff_hunk」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread does not highlight context lines of diff_hunk」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC9",
-      "text": "`diff_hunk` が無く `context` を持つコメント（ローカルレビュー）のスレッドを渡したとき、返る `lines` の先頭 N 行の本文が `context` を改行で分けた行と等しい",
+      "text": "`diff_hunk` が無く `context` を持つコメント（ローカルレビュー）のスレッドを渡したとき、返る「コードの N 行」の本文が `context` を改行で分けた行と等しい",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the saved context of a local comment」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the saved context of a local comment」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the saved context of a local comment」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC10",
@@ -89,7 +89,7 @@
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread does not apply diff highlights to a local context」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread does not apply diff highlights to a local context」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread does not apply diff highlights to a local context」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC11",
@@ -97,23 +97,23 @@
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread is unchanged when the thread has no usable code」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread is unchanged when the thread has no usable code」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread is unchanged when the thread has no usable code」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC12",
-      "text": "コードを表示したとき、返る `lines` のうちコード部分（N+3 行）より後ろが、`format_reply_comments_for_display(entry.comments, ...)` の `lines` と等しい",
+      "text": "コードを表示したとき、返る `lines` のうちコード部分（N+4 行）より後ろが、`format_reply_comments_for_display(entry.comments, ...)` の `lines` と等しい",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the thread unchanged below the code」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the thread unchanged below the code」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the thread unchanged below the code」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC13",
-      "text": "コードを表示したとき、返る `comment_ranges`・`avatar_positions` の行番号と、スレッド部分の `hl_ranges` の `line` が、`format_reply_comments_for_display(entry.comments, ...)` の値に N+3 を足した値と等しい",
+      "text": "コードを表示したとき、返る `comment_ranges`・`avatar_positions` の行番号と、スレッド部分の `hl_ranges` の `line` が、`format_reply_comments_for_display(entry.comments, ...)` の値に N+4 を足した値と等しい",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shifts comment_ranges, avatar_positions and hl_ranges below the code」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shifts comment_ranges, avatar_positions and hl_ranges below the code」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shifts comment_ranges, avatar_positions and hl_ranges below the code」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC14",
@@ -121,7 +121,7 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「o in the thread pane opens the comment under the cursor when code is shown above the thread」",
       "result": "met",
-      "evidence": "`tests/fude/comment_browser_spec.lua`「o in the thread pane opens the comment under the cursor when code is shown above the thread」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/comment_browser_spec.lua`「o in the thread pane opens the comment under the cursor when code is shown above the thread」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC15",
@@ -129,7 +129,7 @@
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread returns the issue comments display unchanged」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread returns the issue comments display unchanged」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread returns the issue comments display unchanged」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC16",
@@ -137,39 +137,39 @@
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread returns the draft preview unchanged」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread returns the draft preview unchanged」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread returns the draft preview unchanged」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC17",
-      "text": "実際の GitHub の PR で outdated のコメントがあるスレッドを `:FudeReviewListComments` で選んだとき、右上ペインの先頭にコメント対象のコードが行番号・`+`/`-` の背景色・シンタックスハイライト付きで表示され、区切り線の下にスレッドが続く",
+      "text": "実際の GitHub の PR で outdated のコメントがあるスレッドを `:FudeReviewListComments` で選んだとき、右上ペインの先頭にファイルパスと、コメント対象のコードが行番号・`+`/`-` の背景色・シンタックスハイライト付きで表示され、区切り線の下にスレッドが続く",
       "verify": "manual",
-      "how": "outdated のレビューコメントがある PR のブランチで `:FudeReviewStart` → `:FudeReviewListComments` → `[outdated]` の行を選ぶ → 右上ペインの先頭に行番号付きの色付きのコードと区切り線、その下にコメントが見える",
-      "result": "unverified",
-      "evidence": ""
+      "how": "outdated のレビューコメントがある PR のブランチで `:FudeReviewStart` → `:FudeReviewListComments` → `[outdated]` の行を選ぶ → 右上ペインの先頭にファイルパス、行番号付きの色付きのコードと区切り線、その下にコメントが見える",
+      "result": "met",
+      "evidence": "ユーザーが手元の Neovim で確認（2026-11-29、「lgtmでしたー」）"
     },
     {
       "id": "AC18",
-      "text": "`separator_width = 30` でコードを表示したとき、返る `lines` の N+1〜N+3 行目（1 始まり）が `{ \"\", build_comment_separator(30), \"\" }` と等しい",
+      "text": "`separator_width = 30` でコードを表示したとき、返る `lines` の N+2〜N+4 行目（1 始まり）が `{ \"\", build_comment_separator(30), \"\" }` と等しい",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread separates the code from the thread with the comment separator」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread separates the code from the thread with the comment separator」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread separates the code from the thread with the comment separator」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC19",
-      "text": "`diff_hunk` が `\"@@ -8,3 +8,3 @@ function M.f()\\n local a = 1\\n-local b = 2\\n+local b = 3\\n return a + b\"` で `line = 10` の単一行コメントのスレッドを渡したとき、返る `lines` の先頭 4 行が `{ \" 8  8 │  local a = 1\", \" 9    │ -local b = 2\", \"    9 │ +local b = 3\", \"10 10 │  return a + b\" }` と等しい",
+      "text": "`diff_hunk` が `\"@@ -8,3 +8,3 @@ function M.f()\\n local a = 1\\n-local b = 2\\n+local b = 3\\n return a + b\"` で `line = 10` の単一行コメントのスレッドを渡したとき、返る `lines` の 2〜5 行目が `{ \" 8  8 │  local a = 1\", \" 9    │ -local b = 2\", \"    9 │ +local b = 3\", \"10 10 │  return a + b\" }` と等しい",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread numbers diff_hunk lines with old and new line numbers」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread numbers diff_hunk lines with old and new line numbers」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread numbers diff_hunk lines with old and new line numbers」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC20",
-      "text": "`context = \"foo\\nbar\"`・`start_line = 41`・`line = 42` のローカルコメントのスレッドを渡したとき、返る `lines` の先頭 2 行が `{ \"41 │ foo\", \"42 │ bar\" }` と等しい",
+      "text": "`context = \"foo\\nbar\"`・`start_line = 41`・`line = 42` のローカルコメントのスレッドを渡したとき、返る `lines` の 2〜3 行目が `{ \"41 │ foo\", \"42 │ bar\" }` と等しい",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread numbers a local context from the comment start line」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread numbers a local context from the comment start line」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread numbers a local context from the comment start line」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC21",
@@ -177,7 +177,7 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「thread pane applies treesitter syntax highlights to the code above the thread」",
       "result": "met",
-      "evidence": "`tests/fude/comment_browser_spec.lua`「thread pane applies treesitter syntax highlights to the code above the thread」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/comment_browser_spec.lua`「thread pane applies treesitter syntax highlights to the code above the thread」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC22",
@@ -185,23 +185,39 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「thread pane shows the code without syntax highlights when no parser is available」",
       "result": "met",
-      "evidence": "`tests/fude/comment_browser_spec.lua`「thread pane shows the code without syntax highlights when no parser is available」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/comment_browser_spec.lua`「thread pane shows the code without syntax highlights when no parser is available」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC23",
-      "text": "`diff_hunk` から取ったコードの各行（0 始まりで i 行目）について、`hl_ranges` に `{ line = i, col_start = 0, col_end = p, hl = \"LineNr\" }`（p は AC6 と同じ）が入る",
+      "text": "`diff_hunk` から取ったコードの各行（返る `lines` の 0 始まりで i 行目）について、`hl_ranges` に `{ line = i, col_start = 0, col_end = p, hl = \"LineNr\" }`（p は AC6 と同じ）が入る",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread highlights the old/new line number columns of diff_hunk code with LineNr」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread highlights the old/new line number columns of diff_hunk code with LineNr」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread highlights the old/new line number columns of diff_hunk code with LineNr」（通過。2 周目にレビュー役が確認）"
     },
     {
       "id": "AC24",
-      "text": "`context` から取ったコードの各行（0 始まりで i 行目、1 列の行番号と `│ ` を合わせた長さを q バイト）について、`hl_ranges` に `{ line = i, col_start = 0, col_end = q, hl = \"LineNr\" }` が入る",
+      "text": "`context` から取ったコードの各行（返る `lines` の 0 始まりで i 行目、1 列の行番号と `│ ` を合わせた長さを q バイト）について、`hl_ranges` に `{ line = i, col_start = 0, col_end = q, hl = \"LineNr\" }` が入る",
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread highlights the line number column of a local context with LineNr」",
       "result": "met",
-      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread highlights the line number column of a local context with LineNr」（通過。レビュー役が確認）"
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread highlights the line number column of a local context with LineNr」（通過。2 周目にレビュー役が確認）"
+    },
+    {
+      "id": "AC25",
+      "text": "`path = \"lua/foo.lua\"`・`start_line = 10`・`line = 12` の複数行コメントのスレッドを渡したとき、返る `lines` の 1 行目が `\"lua/foo.lua:L10-L12\"` と等しく、`hl_ranges` に `{ line = 0, col_start = 0, col_end = -1, hl = \"Directory\" }` が入る",
+      "verify": "auto",
+      "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the file path and line range above the code」",
+      "result": "met",
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the file path and line range above the code」（通過。2 周目にレビュー役が確認）"
+    },
+    {
+      "id": "AC26",
+      "text": "`path = \"lua/foo.lua\"`・`is_outdated = true`・`line = nil`・`original_line = 6` の単一行コメントのスレッドを渡したとき、返る `lines` の 1 行目が `\"lua/foo.lua:L6\"` と等しい",
+      "verify": "auto",
+      "how": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the original line of an outdated comment in the path line」",
+      "result": "met",
+      "evidence": "`tests/fude/ui_spec.lua`「format_comment_browser_thread shows the original line of an outdated comment in the path line」（通過。2 周目にレビュー役が確認）"
     }
   ],
   "prd": {
@@ -424,9 +440,118 @@
           "response": "直さない（任意）"
         }
       ]
+    },
+    {
+      "round": 2,
+      "date": "2026-11-29",
+      "tests": "pass",
+      "must": 1,
+      "should": 3,
+      "may": 3,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "findings": [
+        {
+          "id": "R2-1",
+          "severity": "MUST",
+          "text": "公開した ui/syntax.find_lang が vim API を呼ぶのに純粋関数の命名 find_* になっている（CLAUDE.md の規則違反）",
+          "response": "修正中"
+        },
+        {
+          "id": "R2-2",
+          "severity": "SHOULD",
+          "text": "削除行と追加行を 1 つの文字列として parse するので、削除行の閉じない構文で色がずれる",
+          "response": "直さない（2 周目以降の SHOULD）"
+        },
+        {
+          "id": "R2-3",
+          "severity": "SHOULD",
+          "text": "outdated になった単一行のローカルコメントで、コードの行番号の列が空になる",
+          "response": "直さない（2 周目以降の SHOULD）"
+        },
+        {
+          "id": "R2-4",
+          "severity": "SHOULD",
+          "text": "doc/fude.txt のパスの行の説明（コメントした時点のコミットの行）がローカルレビューに当てはまらない",
+          "response": "直さない（2 周目以降の SHOULD）"
+        },
+        {
+          "id": "R2-5",
+          "severity": "MAY",
+          "text": "両側にまたがる範囲で、パスの行が終了行しか出さない",
+          "response": "直さない"
+        },
+        {
+          "id": "R2-6",
+          "severity": "MAY",
+          "text": "ファイル単位のコメントに diff_hunk があると末尾 4 行が出る",
+          "response": "直さない"
+        },
+        {
+          "id": "R2-7",
+          "severity": "MAY",
+          "text": "#set! priority 90 以下の capture が DiffAdd/DiffDelete 以下の優先度になる",
+          "response": "直さない"
+        }
+      ]
     }
   ],
-  "unresolved": [],
+  "unresolved": [
+    {
+      "id": "R1-6",
+      "severity": "MAY",
+      "text": "長い複数行コメントでコードがペインを埋める",
+      "reason": "MAY は任意"
+    },
+    {
+      "id": "R1-7",
+      "severity": "MAY",
+      "text": "カーソル移動のたびに filetype.match と language.add が走る",
+      "reason": "MAY は任意"
+    },
+    {
+      "id": "R1-4",
+      "severity": "SHOULD",
+      "text": "treesitter を使わない regex の markdown syntax がコード行にかかる（a * b * c が斜体、4 桁インデントがコードブロック色）",
+      "reason": "D-007。treesitter の範囲は絞った。残りは 1 周目の SHOULD の一部"
+    },
+    {
+      "id": "R2-2",
+      "severity": "SHOULD",
+      "text": "削除行と追加行を 1 つの文字列として parse するので、削除行の閉じない構文（-local s = [[ など）で以降の色がずれる",
+      "reason": "2 周目以降の SHOULD は直さない"
+    },
+    {
+      "id": "R2-3",
+      "severity": "SHOULD",
+      "text": "outdated になった単一行のローカルコメントで、コードの行番号の列が空になる（パスの行は L50 と出る）",
+      "reason": "2 周目以降の SHOULD は直さない"
+    },
+    {
+      "id": "R2-4",
+      "severity": "SHOULD",
+      "text": "doc/fude.txt のパスの行の説明がローカルレビューに当てはまらない",
+      "reason": "2 周目以降の SHOULD は直さない"
+    },
+    {
+      "id": "R2-5",
+      "severity": "MAY",
+      "text": "旧側から新側にまたがる範囲で、パスの行が終了行（:L16）しか出さない",
+      "reason": "MAY"
+    },
+    {
+      "id": "R2-6",
+      "severity": "MAY",
+      "text": "ファイル単位のコメントに diff_hunk があると末尾 4 行が出る（GitHub が返すかは未確認）",
+      "reason": "MAY"
+    },
+    {
+      "id": "R2-7",
+      "severity": "MAY",
+      "text": "#set! priority 90 以下の capture が Diff の背景以下の優先度になる",
+      "reason": "MAY"
+    }
+  ],
   "tasks": [
     {
       "id": "T1",
