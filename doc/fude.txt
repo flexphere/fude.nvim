@@ -680,6 +680,13 @@ File opening position                                 *fude-file-position*
         label (see `resolved` options).
     Right upper: thread display for the selected comment. A review
       body is headed `@author (date): [approved]` etc.
+      A review thread starts with the code it comments on, outdated or
+      not: the commented lines and up to 3 lines before them from the
+      comment's diff hunk (old and new line numbers, added/removed
+      lines in `DiffAdd`/`DiffDelete`), or the saved lines of a local
+      review comment (new line numbers). The code is syntax
+      highlighted when a treesitter parser for the file's language is
+      available. A separator line divides it from the comments.
     Right lower: input area for reply/edit/new comment.
       For review comments, defaults to Reply mode.
       For PR-level comments, defaults to New PR Comment mode.
