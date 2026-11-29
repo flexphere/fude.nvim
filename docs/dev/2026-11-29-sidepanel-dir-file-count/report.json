@@ -8,7 +8,18 @@
   "commits": 3,
   "summary": "実装とドキュメントの更新を終え、draftのPR #346を作りました。レビュー役のレビューを進めています。",
   "generatedBy": "/develop-v2",
-  "tests": [],
+  "tests": [
+    {
+      "command": "make all",
+      "result": "pass",
+      "detail": "lint・format-check・テスト（成功2924件、失敗0）・check-state-deps・check-purity・check-docs・check-doc-lang すべて通過"
+    },
+    {
+      "command": "CI（PR #346）",
+      "result": "pass",
+      "detail": "Neovim stable / v0.10.4 / v0.11.7 のテスト、Luacheck、StyLua、Docs Cross-Check などすべて通過"
+    }
+  ],
   "attention": [
     {
       "kind": "PRD 変更",
@@ -22,71 +33,71 @@
       "text": "tree表示で、展開しているdirectoryの行は、名前のうしろに配下の変更file数（`a (2)`）を出す",
       "verify": "auto",
       "how": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree renders the file count after an expanded directory name」",
-      "result": "",
-      "evidence": ""
+      "result": "met",
+      "evidence": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree renders the file count after an expanded directory name」（通過。機能を壊すと落ちることをレビュー役が確認）"
     },
     {
       "id": "AC2",
       "text": "tree表示で、折りたたんだdirectoryの行も、名前のうしろに配下の変更file数を出す",
       "verify": "auto",
       "how": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree renders the file count after a collapsed directory name」",
-      "result": "",
-      "evidence": ""
+      "result": "met",
+      "evidence": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree renders the file count after a collapsed directory name」（通過。機能を壊すと落ちることをレビュー役が確認）"
     },
     {
       "id": "AC3",
       "text": "件数は、子directoryの中のfileも含めた配下すべての変更file数になる",
       "verify": "auto",
       "how": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree counts files in nested directories」",
-      "result": "",
-      "evidence": ""
+      "result": "met",
+      "evidence": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree counts files in nested directories」（通過。機能を壊すと落ちることをレビュー役が確認）"
     },
     {
       "id": "AC4",
       "text": "1つしか子を持たないdirectoryの連なりをまとめた行（`lua/fude`）では、件数を1つだけ出す",
       "verify": "auto",
       "how": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree renders one count after a collapsed singleton chain」",
-      "result": "",
-      "evidence": ""
+      "result": "met",
+      "evidence": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree renders one count after a collapsed singleton chain」（通過。機能を壊すと落ちることをレビュー役が確認）"
     },
     {
       "id": "AC5",
       "text": "件数の部分だけを`Comment`で描き、名前は`Directory`のままにする",
       "verify": "auto",
       "how": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree highlights the directory file count with Comment」",
-      "result": "",
-      "evidence": ""
+      "result": "met",
+      "evidence": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree highlights the directory file count with Comment」（通過。機能を壊すと落ちることをレビュー役が確認）"
     },
     {
       "id": "AC6",
       "text": "幅に収まらないときは名前を`…`で切り詰め、件数は幅の中に残す（名前を4セル残せない幅では件数を省く。AC10）",
       "verify": "auto",
       "how": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree keeps the file count when a long directory name is truncated」",
-      "result": "",
-      "evidence": ""
+      "result": "met",
+      "evidence": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree keeps the file count when a long directory name is truncated」（通過。機能を壊すと落ちることをレビュー役が確認）"
     },
     {
       "id": "AC7",
       "text": "flat表示のfile行は件数を足す前と同じ文字列になる",
       "verify": "auto",
       "how": "`tests/fude/sidepanel_spec.lua`「format_files_section does not render a file count」",
-      "result": "",
-      "evidence": ""
+      "result": "met",
+      "evidence": "`tests/fude/sidepanel_spec.lua`「format_files_section does not render a file count」（通過。機能を壊すと落ちることをレビュー役が確認）"
     },
     {
       "id": "AC8",
       "text": "side panelをtree表示で開くとdirectory行に件数が出て、`<CR>`で折りたたんだあとも残る",
       "verify": "auto",
       "how": "`tests/fude/sidepanel_spec.lua`「sidepanel tree mode keeps the directory file count after collapsing」",
-      "result": "",
-      "evidence": ""
+      "result": "met",
+      "evidence": "`tests/fude/sidepanel_spec.lua`「sidepanel tree mode keeps the directory file count after collapsing」（通過。機能を壊すと落ちることをレビュー役が確認）"
     },
     {
       "id": "AC9",
       "text": "実際のNeovimで、件数が名前と違う色で見える",
       "verify": "manual",
       "how": "PRかローカルの変更でreviewを始め、side panelを開いて`t`でtree表示にする → directory名のうしろの`(3)`が`Comment`の色（多くのcolorschemeで灰色）で見える",
-      "result": "",
+      "result": "unverified",
       "evidence": ""
     },
     {
@@ -94,8 +105,8 @@
       "text": "名前4セルと件数の両方が入らない幅や深さでは、名前の一部を残し、件数は丸ごと省く",
       "verify": "auto",
       "how": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree drops the whole file count instead of the directory name on narrow rows」",
-      "result": "",
-      "evidence": ""
+      "result": "met",
+      "evidence": "`tests/fude/sidepanel_spec.lua`「format_files_section_tree drops the whole file count instead of the directory name on narrow rows」（通過。機能を壊すと落ちることをレビュー役が確認）"
     }
   ],
   "prd": {
@@ -322,9 +333,58 @@
           "response": "直した（既存テストは+/-が出ないことだけを照らす形にした）"
         }
       ]
+    },
+    {
+      "round": 2,
+      "date": "2026-11-30",
+      "tests": "pass",
+      "must": 0,
+      "should": 0,
+      "may": 3,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "findings": [
+        {
+          "id": "R2-1",
+          "severity": "MAY",
+          "text": "indentを先に決めてから件数を判定するため、indentを縮めれば件数が入る行でも件数が省かれる（lua/fude/ui/sidepanel.lua:246-250）",
+          "response": "直さない（2周目のMAY。AC6・AC10が許す範囲）"
+        },
+        {
+          "id": "R2-2",
+          "severity": "MAY",
+          "text": "実際にpanelを開くAC8のテストが、同種のテストのあるsidepanel_integration_spec.luaではなくsidepanel_spec.luaにある",
+          "response": "直さない（2周目のMAY。PRDのAC8が置き場所を指定している）"
+        },
+        {
+          "id": "R2-3",
+          "severity": "MAY",
+          "text": "README.md・doc/fude.txtの「名前の先頭を残す余地が無いとき」が、実装の「名前に4セル残らないとき」より緩い",
+          "response": "直さない（2周目のMAY）"
+        }
+      ]
     }
   ],
-  "unresolved": [],
+  "unresolved": [
+    {
+      "id": "R2-1",
+      "severity": "MAY",
+      "text": "indentを先に決めてから件数を判定するため、indentを縮めれば件数が入る行でも件数が省かれる（lua/fude/ui/sidepanel.lua:246-250）",
+      "reason": "2周目以降のMAYは直さない決まり"
+    },
+    {
+      "id": "R2-2",
+      "severity": "MAY",
+      "text": "実際にpanelを開くAC8のテストが、同種のテストのあるsidepanel_integration_spec.luaではなくsidepanel_spec.luaにある",
+      "reason": "2周目以降のMAYは直さない決まり"
+    },
+    {
+      "id": "R2-3",
+      "severity": "MAY",
+      "text": "README.md・doc/fude.txtの「名前の先頭を残す余地が無いとき」が、実装の「名前に4セル残らないとき」より緩い",
+      "reason": "2周目以降のMAYは直さない決まり"
+    }
+  ],
   "tasks": [
     {
       "id": "T1",
