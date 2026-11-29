@@ -1,0 +1,60 @@
+{
+  "slug": "sidepanel-dir-file-count",
+  "title": "side panelのtree表示でdir名のうしろにfile件数を出す",
+  "branch": "feat/sidepanel-dir-file-count",
+  "worktree": "/Users/kyu08/code/fude.nvim-dev-sidepanel-dir-file-count",
+  "phase": "done",
+  "phase_history": [
+    {
+      "phase": "hearing",
+      "at": "2026-11-29T23:20:00+09:00"
+    },
+    {
+      "phase": "prd_approval",
+      "at": "2026-11-29T23:35:38+09:00"
+    },
+    {
+      "phase": "implementing",
+      "at": "2026-11-29T23:40:21+09:00"
+    },
+    {
+      "phase": "reviewing",
+      "at": "2026-11-29T23:46:20+09:00"
+    },
+    {
+      "phase": "pr",
+      "at": "2026-11-29T23:55:37+09:00"
+    },
+    {
+      "phase": "reporting",
+      "at": "2026-11-29T23:56:14+09:00"
+    },
+    {
+      "phase": "done",
+      "at": "2026-11-29T23:56:18+09:00"
+    }
+  ],
+  "hearing": {
+    "questions_asked": 3,
+    "prd_drafts": 1,
+    "ac_checks": 2,
+    "ac_check_findings": 4
+  },
+  "agents": {
+    "reviewer": "a3043c7cfadf6e497",
+    "judge": "a85f1aab1c08c6d25"
+  },
+  "review_outcomes": [
+    {
+      "revision": 1,
+      "ended": "must0",
+      "rounds": 2
+    }
+  ],
+  "pr": {
+    "number": 346,
+    "url": "https://github.com/flexphere/fude.nvim/pull/346"
+  },
+  "revision": 1,
+  "report_url": "https://claude.ai/artifact/NSdxkzLg5aX5N7Q4dvQ8zm"
+}
