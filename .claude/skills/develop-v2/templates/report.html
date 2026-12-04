@@ -389,9 +389,11 @@ footer { font-size: 12px; color: var(--ink-2); font-family: var(--mono); }
       { label: "コマンド", render: r => r.command || "—", cls: "mono" },
       { label: "スコープ", render: r => r.scope || "—", cls: "mono" },
       { label: "結果", render: r => {
-        const x = RUN[r.result] || [r.result || "—", "b-mid"];
-        const v = r.result === "violation" && r.violation ? r.violation : null;
-        const what = v ? (AKIND[v.kind] || v.kind || "") : "";
+        // Alloy では守りを外した版の反例は expect 1 で ok になり、violation は本当の破れ（expectation ならモデルが甘い）なので警告の色にする
+        const v = r.result === "violation" && r.violation && typeof r.violation === "object" ? r.violation : null;
+        const x = v ? [RUN.violation[0], v.kind === "expectation" ? "b-mid" : "b-ng"] : RUN[r.result] || [r.result || "—", "b-mid"];
+        // すべてのコマンドを走らせた（command が *）実行でも、どのコマンドが破れたかが分かるように添える
+        const what = v ? [AKIND[v.kind] || v.kind, v.command].filter(Boolean).join("・") : "";
         return badge(x[0] + (what ? "（" + what + "）" : ""), x[1]);
       } },
       { label: "時間", cls: "mono", render: r => typeof r.seconds === "number" ? r.seconds + " 秒" : "—" },

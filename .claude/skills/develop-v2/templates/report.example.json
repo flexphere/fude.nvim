@@ -125,9 +125,9 @@
       { "config": "ExportJobs_liveness.cfg", "result": "violation", "violation": { "kind": "temporal", "name": null, "steps": 7 }, "states": { "generated": 48213, "distinct": 9604 }, "seconds": 58.6, "constants": { "Users": 2, "MaxRows": 3 } },
       { "config": "ExportJobs_no_timeout_flag.cfg", "result": "violation", "violation": { "kind": "invariant", "name": "NoRowAfterTimeout", "steps": 4 }, "states": { "generated": 1544, "distinct": 402 }, "seconds": 2.9, "constants": { "Users": 2, "MaxRows": 3 } },
       { "tool": "alloy", "command": "UniqueFilePerJob", "scope": "for 4", "result": "ok", "seconds": 1.8 },
-      { "tool": "alloy", "command": "UniqueFilePerJob_unguarded", "scope": "for 4", "result": "violation", "violation": { "kind": "counterexample", "command": "UniqueFilePerJob_unguarded" }, "seconds": 0.9 },
+      { "tool": "alloy", "command": "UniqueFilePerJob_unguarded", "scope": "for 4", "result": "ok", "seconds": 0.9 },
       { "tool": "alloy", "command": "FilterKeysResolve", "scope": "for 5 but 3 Company", "result": "ok", "seconds": 3.4 },
-      { "tool": "alloy", "command": "FilterKeysResolve_unguarded", "scope": "for 5 but 3 Company", "result": "ok", "seconds": 3.1 }
+      { "tool": "alloy", "command": "FilterKeysResolve_unguarded", "scope": "for 5 but 3 Company", "result": "violation", "violation": { "kind": "expectation", "command": "FilterKeysResolve_unguarded" }, "seconds": 3.1 }
     ],
     "properties": [
       {
