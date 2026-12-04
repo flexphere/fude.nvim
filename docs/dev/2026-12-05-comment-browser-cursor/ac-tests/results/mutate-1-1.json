@@ -1,0 +1,91 @@
+{
+  "mode": "mutate",
+  "at": "2026-12-05T08:26:38+09:00",
+  "results": [
+    {
+      "ac": "AC1",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t32\t\n\u001b[31mFailed : \u001b[0m\t6\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC2",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC3",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t36\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC4",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC5",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t37\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC6",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t37\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC7",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t36\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC8",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t36\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC9",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t36\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC10",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC11",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t36\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC12",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t36\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC13",
+      "mutation": "killed",
+      "detail": "exit 1: |\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t28\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC14",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t36\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC15",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t37\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC16",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t33\t\n\u001b[31mFailed : \u001b[0m\t5\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC17",
+      "mutation": "killed",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t37\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    }
+  ]
+}
