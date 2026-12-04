@@ -1,6 +1,6 @@
 --- a/.claude/skills/develop-v2/scripts/run-alloy.py
 +++ b/.claude/skills/develop-v2/scripts/run-alloy.py
-@@ -314,6 +314,7 @@
+@@ -347,6 +347,7 @@
              raise Failure("docker が見つかりません（PATH に docker がありません）")
          if a.jar:
              jar = pathlib.Path(a.jar).resolve()

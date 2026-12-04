@@ -1,6 +1,6 @@
 --- a/.claude/skills/develop-v2/scripts/run-alloy.py
 +++ b/.claude/skills/develop-v2/scripts/run-alloy.py
-@@ -272,7 +272,7 @@
+@@ -305,7 +305,7 @@
              elif kind == "run" and not solved:
                  bad = "no_instance"
          else:

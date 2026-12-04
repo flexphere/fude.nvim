@@ -60,176 +60,242 @@
       "text": "`receipt.json` の `check` がすべて `solution` を持たず、`run` がすべて `solution` を持つとき、`run-alloy.py` の出力の JSON が `\"result\": \"ok\"` を持ち、終了コードが 0 になる",
       "verify": "auto",
       "how": "テスト `test_all_checks_hold_reports_ok`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_all_checks_hold_reports_ok（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC2",
       "text": "AC1 のとき、出力の JSON の `commands` が `receipt.json` のコマンドごとに 1 件ずつ、`name`・`type` と、`check` なら `\"result\": \"holds\"`、`run` なら `\"result\": \"instance\"` を持つ",
       "verify": "auto",
       "how": "テスト `test_commands_list_each_outcome`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_commands_list_each_outcome（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC3",
       "text": "`expects` が -1 の `check` が `solution` を持つとき、出力の JSON が `\"result\": \"violation\"`、`violation.kind` が `\"counterexample\"`、`violation.command` がその `check` の `name` を持ち、終了コードが 1 になる",
       "verify": "auto",
       "how": "テスト `test_counterexample_reports_violation`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_counterexample_reports_violation（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC4",
       "text": "AC3 のとき、出力の JSON の `violation.instance` が、その `check` の `solution` の最初の `instances` の最初の要素（`receipt.json` の値そのまま）になる",
       "verify": "auto",
       "how": "テスト `test_counterexample_includes_instance`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_counterexample_includes_instance（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC5",
       "text": "`expects` が -1 の `run` が `solution` を持たないとき、出力の JSON が `\"result\": \"violation\"`、`violation.kind` が `\"no_instance\"`、`violation.command` がその `run` の `name` を持ち、終了コードが 1 になる",
       "verify": "auto",
       "how": "テスト `test_run_without_instance_reports_no_instance`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_run_without_instance_reports_no_instance（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC6",
       "text": "`expects` が 1 の `check` が `solution` を持ち、ほかのコマンドが AC1 の条件を満たすとき、出力の JSON が `\"result\": \"ok\"` を持ち、`commands` のその `check` が `\"result\": \"counterexample\"` と `\"expected\": true` を持ち、終了コードが 0 になる",
       "verify": "auto",
       "how": "テスト `test_expected_counterexample_is_ok`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_expected_counterexample_is_ok（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC7",
       "text": "`expects` が 1 の `check` が `solution` を持たないとき、出力の JSON が `\"result\": \"violation\"`、`violation.kind` が `\"expectation\"`、`violation.command` がその `check` の `name` を持ち、終了コードが 1 になる",
       "verify": "auto",
       "how": "テスト `test_unmet_expectation_reports_violation`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_unmet_expectation_reports_violation（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC8",
       "text": "`expects` を持たない `check`（`expect 0` と書いたもの）が `solution` を持つとき、出力の JSON が `\"result\": \"violation\"`、`violation.kind` が `\"expectation\"`、`violation.command` がその `check` の `name` を持ち、終了コードが 1 になる",
       "verify": "auto",
       "how": "テスト `test_expect_zero_with_solution_reports_violation`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_expect_zero_with_solution_reports_violation（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC9",
       "text": "`<dir>/Spec.als` を渡したとき、偽の `docker` が受け取る引数が、`run`・`--rm`・`--name <名前>`・`<dir>` の読み取り専用の mount・jar の読み取り専用の mount・`<dir>` の外のホストの一時ディレクトリの書き込める mount・イメージ `eclipse-temurin:21-jre`・`java`・`-jar`・`exec`・`-f`・`-q`・`-t json`・`-o <その書き込める mount の中のパス>`・`-c *`・`Spec.als` を含む",
       "verify": "auto",
       "how": "テスト `test_docker_args_run_all_commands`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_docker_args_run_all_commands（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC10",
       "text": "`--command Foo` を渡したとき、偽の `docker` が受け取る引数に `-c Foo` が含まれ、`-c *` が含まれない",
       "verify": "auto",
       "how": "テスト `test_command_option_selects_command`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_command_option_selects_command（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC11",
       "text": "Alloy が `--timeout <秒>` を過ぎても終わらないとき、出力の JSON が `\"result\": \"timeout\"` を持ち、終了コードが 2 になり、偽の `docker` が、`run` に渡したのと同じ名前で `kill <名前>` を受け取る",
       "verify": "auto",
       "how": "テスト `test_timeout_reports_timeout_and_kills`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_timeout_reports_timeout_and_kills（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC12",
       "text": "`docker` が `PATH` に無いとき、出力の JSON が `\"result\": \"error\"` と空でない文字列の `error` を持ち、終了コードが 2 になる",
       "verify": "auto",
       "how": "テスト `test_missing_docker_reports_error`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_missing_docker_reports_error（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC13",
       "text": "`receipt.json` が書かれずに `docker` が終わったとき（構文エラー、Docker のデーモンが止まっているなど）、出力の JSON が `\"result\": \"error\"` と、`docker` の標準エラーの最後の空でない行を含む `detail` を持ち、終了コードが 2 になる（テストの偽の `docker` は、標準出力に 1 行、標準エラーに 3 行を書き、終了コード 1 で終わる）",
       "verify": "auto",
       "how": "テスト `test_missing_receipt_reports_error_with_detail`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_missing_receipt_reports_error_with_detail（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC14",
       "text": "jar がキャッシュに無く、ダウンロードした jar の SHA-256 が決めた値と違うとき、終了コードが 2 になり、キャッシュのディレクトリに jar が残らない",
       "verify": "auto",
       "how": "テスト `test_checksum_mismatch_removes_download`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_checksum_mismatch_removes_download（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC15",
       "text": "`--jar <path>` を渡したとき、ダウンロードせず（偽の `curl` が呼ばれず）、偽の `docker` が受け取る mount に `<path>` が含まれる",
       "verify": "auto",
       "how": "テスト `test_jar_option_skips_download`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_jar_option_skips_download（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC24",
       "text": "`expects` が -1 の `check` が `solution` を持つとき、偽の `docker` が 2 回目に `-t text` を含み `-t json` を含まない引数で呼ばれ、その標準出力に書いた本文が出力の JSON の `violation.text` になる",
       "verify": "auto",
       "how": "テスト `test_counterexample_includes_text`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_counterexample_includes_text（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC25",
       "text": "違反が `no_instance` のとき、偽の `docker` の `run` が 1 回だけ呼ばれ、出力の JSON の `violation.text` が null になる",
       "verify": "auto",
       "how": "テスト `test_no_instance_runs_docker_once`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_no_instance_runs_docker_once（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC26",
       "text": "AC24 の 2 回目の `docker` が終了コード 1 で終わったとき、出力の JSON の `violation.text` が null で、`result` が `\"violation\"`、`violation.kind` が `\"counterexample\"`、終了コードが 1 になる",
       "verify": "auto",
       "how": "テスト `test_text_failure_keeps_result`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_text_failure_keeps_result（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC16",
       "text": "性質 3 つ（1 つ目は `tool: \"tla\"`・`result: \"holds\"`・`guard.result: \"violated\"`、2 つ目は `tool` 無し・`result: \"holds\"`・`guard.result: \"holds\"`、3 つ目は `tool: \"alloy\"`・`result: \"violated\"`・`guard` 無し）を持つ `verification`（`used: true`）を含む `report.json` から `build-metrics.py` で作った `metrics.json` の `verification.tools` が `{\"tla\": 2, \"alloy\": 1}` になる（`tool` の無い性質は `tla` に数える）",
       "verify": "auto",
       "how": "テスト `test_build_metrics_counts_verification_tools`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_build_metrics_counts_verification_tools（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC17",
       "text": "AC16 の `metrics.json` を `docs/dev/` の下に置いて `aggregate-metrics.py --root <そのルート>` を走らせたとき、開発ごとの表の「設計の検証」の列が、`性質 3（Alloy 1）・破れた 1・守り外し 1/3` になる",
       "verify": "auto",
       "how": "テスト `test_aggregate_metrics_shows_alloy_count`",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "test_aggregate_metrics_shows_alloy_count（通過、mutate killed。レビュー役 1 周目）"
     },
     {
       "id": "AC18",
       "text": "下の対応表の値をすべて含む `verification`（`used: true`、TLA+ と Alloy の性質と実行を含む）を持つ `templates/report.example.json` から `build-report.py` で作ったページの「設計の検証」の節に、性質ごと・実行ごとの行が対応表どおりに表示される",
       "verify": "manual",
-      "how": "`python3 -I .claude/skills/develop-v2/templates/build-report.py .claude/skills/develop-v2/templates/report.example.json <scratchpad>/report.html` → ブラウザで開く → 「設計の検証」の節の各行に対応表どおりの文言が見える"
+      "how": "`python3 -I .claude/skills/develop-v2/templates/build-report.py .claude/skills/develop-v2/templates/report.example.json <scratchpad>/report.html` → ブラウザで開く → 「設計の検証」の節の各行に対応表どおりの文言が見える",
+      "result": "unverified"
     },
     {
       "id": "AC19",
       "text": "`verification` を `{\"used\": false, \"reason\": \"<理由>\"}` にした JSON で作ったページの「設計の検証」の節に、「TLA+・Alloy による検証はしていません」と `<理由>` が表示される",
       "verify": "manual",
-      "how": "例の JSON の `verification` をその値に変えたものを scratchpad に作り、ページを作ってブラウザで開く → 節にその文言と理由が見える"
+      "how": "例の JSON の `verification` をその値に変えたものを scratchpad に作り、ページを作ってブラウザで開く → 節にその文言と理由が見える",
+      "result": "unverified"
     },
     {
       "id": "AC20",
       "text": "jar のキャッシュが空の状態で、`templates/alloy-example/ThreadRoot.als`（スレッドの根の決め方の例のモデル）を実際の Docker で走らせたとき、出力が `\"result\": \"ok\"` で終了コードが 0 になり、`commands` に `\"expected\": true` の `\"counterexample\"` の `check`（守りを外した版）が 1 つ以上ある",
       "verify": "manual",
-      "how": "`export XDG_CACHE_HOME=<scratchpad の空のディレクトリ>` → `python3 -I .claude/skills/develop-v2/scripts/run-alloy.py .claude/skills/develop-v2/templates/alloy-example/ThreadRoot.als; echo $?` → JSON に `\"result\": \"ok\"` と `\"expected\": true` の `check`、最後の行に `0`"
+      "how": "`export XDG_CACHE_HOME=<scratchpad の空のディレクトリ>` → `python3 -I .claude/skills/develop-v2/scripts/run-alloy.py .claude/skills/develop-v2/templates/alloy-example/ThreadRoot.als; echo $?` → JSON に `\"result\": \"ok\"` と `\"expected\": true` の `check`、最後の行に `0`",
+      "result": "unverified"
     },
     {
       "id": "AC21",
       "text": "例のモデルの守りを外した版の `check` を 1 つ `--command` で選び、`expect 1` を外したコピーを scratchpad に作って実際の Docker で走らせたとき、出力が `\"result\": \"violation\"` と `violation.kind` が `\"counterexample\"` と、`in_reply_to` と `Deleted` の値を含む `violation.text` を持ち、終了コードが 1 になる",
       "verify": "manual",
-      "how": "例のモデルを scratchpad にコピーして、守りを外した版の `check` の `expect 1` を消す → `python3 -I .claude/skills/develop-v2/scripts/run-alloy.py <コピー> --command <その check の名前>; echo $?` → JSON に `\"result\": \"violation\"`・`\"kind\": \"counterexample\"`・`in_reply_to` と `Deleted` を含む `\"text\"`、最後の行に `1`"
+      "how": "例のモデルを scratchpad にコピーして、守りを外した版の `check` の `expect 1` を消す → `python3 -I .claude/skills/develop-v2/scripts/run-alloy.py <コピー> --command <その check の名前>; echo $?` → JSON に `\"result\": \"violation\"`・`\"kind\": \"counterexample\"`・`in_reply_to` と `Deleted` を含む `\"text\"`、最後の行に `1`",
+      "result": "unverified"
     },
     {
       "id": "AC22",
       "text": "AC20 を走らせたあと、`$XDG_CACHE_HOME/develop-v2/alloy-6.2.0.jar` ができていて、その SHA-256 が制約に書いた値になる",
       "verify": "manual",
-      "how": "AC20 のあとに `shasum -a 256 \"$XDG_CACHE_HOME/develop-v2/alloy-6.2.0.jar\"` → 制約の値と同じ"
+      "how": "AC20 のあとに `shasum -a 256 \"$XDG_CACHE_HOME/develop-v2/alloy-6.2.0.jar\"` → 制約の値と同じ",
+      "result": "unverified"
     },
     {
       "id": "AC23",
       "text": "`SKILL.md`・`templates/model-prompt.md`・`templates/prd.md`・`templates/implement-prompt.md` を読んだとき、下の「手順のチェックリスト」の項目がすべて書かれている",
       "verify": "manual",
-      "how": "4 つのファイルを開き、チェックリストの項目ごとに書かれている箇所を探す → すべての項目に該当する箇所がある"
+      "how": "4 つのファイルを開き、チェックリストの項目ごとに書かれている箇所を探す → すべての項目に該当する箇所がある",
+      "result": "unverified"
     }
   ],
   "decisions": [
@@ -487,10 +553,121 @@
       "impact": "SKILL.md、model-prompt.md",
       "revisit": "1 つの開発の複数の .als に同じ名前の性質が出たとき",
       "refs": "AC23"
+    },
+    {
+      "id": "D-014",
+      "title": "ダウンロードの時間の数え方（MAY）は直さない",
+      "at": "2026-12-05 02:20",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "MAY の指摘で、時間切れの上限がダウンロードの分だけずれるにとどまる",
+      "by": "作業する側",
+      "prdChange": false,
+      "background": "レビュー 1 周目の MAY: jar のダウンロードの時間が 2 回目の持ち時間からだけ引かれる。",
+      "options": [
+        "測り始めを jar の用意の後にする（テスト無し）",
+        "今のまま"
+      ],
+      "decided": "今のまま",
+      "reason": "成功するダウンロードは SHA-256 が実際の jar に固定されていてテストで再現できず、テスト無しの変更になる。MAY は任意。",
+      "impact": "run-alloy.py",
+      "revisit": "ダウンロードの時間で時間切れが実際に起きたとき",
+      "refs": ""
     }
   ],
-  "reviews": [],
-  "unresolved": [],
+  "reviews": [
+    {
+      "round": 1,
+      "revision": 1,
+      "must": 0,
+      "should": 12,
+      "may": 3,
+      "findings": [
+        {
+          "severity": "SHOULD",
+          "summary": "expect 0 の違反で -t text の終了コード 1 のとき本文が null になる（run-alloy.py add_text）",
+          "response": "直した"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "時間切れの docker kill がコンテナのできる前だと空振りする",
+          "response": "直した"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "jar のダウンロード中の Ctrl-C で JSON が出ない",
+          "response": "直した"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "一時ディレクトリが仕様のディレクトリの中だと止まる",
+          "response": "直した"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "Alloy の実行の violation がページで警告の色にならない",
+          "response": "直した"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "例の JSON の守りを外した版の Alloy の実行の結果が逆",
+          "response": "直した"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "-c * の実行でどのコマンドが破れたかが出ず scope が 1 つしか書けない",
+          "response": "直した"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "反例の本文を取る実行が任意に読める",
+          "response": "直した"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "本文が付くのは最初の違反だけなのに「違反ごとに」訳すと求めている",
+          "response": "直した"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "コマンドごとに走らせると結果のファイルが上書きされる",
+          "response": "直した"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "モデル役への指示の矛盾（書く場所と scratchpad、open するモジュール）",
+          "response": "直した"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "aggregate-metrics.py の docstring が古い",
+          "response": "直した"
+        },
+        {
+          "severity": "MAY",
+          "summary": "時間の上限の数え方が揃っていない",
+          "response": "一部直した（scope の正規表現の件はテスト付きで直した。ダウンロードの時間の件は、実際の jar の SHA-256 に固定されていて成功するダウンロードをテストで再現できないため、MAY として今のまま置いた）"
+        },
+        {
+          "severity": "MAY",
+          "summary": "scope の正規表現がコメントの for を拾いうる",
+          "response": "直した"
+        },
+        {
+          "severity": "MAY",
+          "summary": "Alloy の手がかりが広い",
+          "response": "直した"
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "severity": "既存",
+      "summary": "run-tlc.py にも、コンテナができる前の時間切れで docker kill が空振りする問題と、ダウンロード中の Ctrl-C で traceback が出る問題がある（run-alloy.py では直した）",
+      "reason": "この開発の範囲（Alloy）の外の既存のスクリプト。別の開発で直すのがよい"
+    }
+  ],
   "tasks": [
     {
       "id": "T1",

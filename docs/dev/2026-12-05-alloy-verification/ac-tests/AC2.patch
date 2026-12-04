@@ -1,6 +1,6 @@
 --- a/.claude/skills/develop-v2/scripts/run-alloy.py
 +++ b/.claude/skills/develop-v2/scripts/run-alloy.py
-@@ -259,7 +259,7 @@
+@@ -292,7 +292,7 @@
              raise Failure(f"receipt.json のコマンド {name} の type を読めません: {kind!r}")
          solved = has_solution(cmd)
          if kind == "check":

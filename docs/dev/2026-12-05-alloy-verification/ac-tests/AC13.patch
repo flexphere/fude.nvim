@@ -1,6 +1,6 @@
 --- a/.claude/skills/develop-v2/scripts/run-alloy.py
 +++ b/.claude/skills/develop-v2/scripts/run-alloy.py
-@@ -338,7 +338,7 @@
+@@ -369,7 +369,7 @@
                      f"Alloy が receipt.json を書きませんでした（docker の終了コード {rc}。"
                      "構文エラーか、Docker が動いていない可能性があります）"
                  )

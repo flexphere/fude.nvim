@@ -1,11 +1,11 @@
 --- a/.claude/skills/develop-v2/scripts/run-alloy.py
 +++ b/.claude/skills/develop-v2/scripts/run-alloy.py
-@@ -164,7 +164,7 @@
+@@ -165,7 +165,7 @@
          stdout, stderr = proc.communicate(timeout=timeout)
      except (subprocess.TimeoutExpired, KeyboardInterrupt) as e:
          try:
--            subprocess.run([docker, "kill", name], capture_output=True, timeout=KILL_TIMEOUT)
-+            subprocess.run([docker, "kill", name + "-x"], capture_output=True, timeout=KILL_TIMEOUT)
+-            killed = subprocess.run([docker, "kill", name], capture_output=True, timeout=KILL_TIMEOUT).returncode == 0
++            killed = subprocess.run([docker, "kill", name + "-x"], capture_output=True, timeout=KILL_TIMEOUT).returncode == 0
          except subprocess.TimeoutExpired:
-             pass
-         try:
+             killed = False
+         if not killed:

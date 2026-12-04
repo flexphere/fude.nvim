@@ -1,6 +1,6 @@
 --- a/.claude/skills/develop-v2/scripts/run-alloy.py
 +++ b/.claude/skills/develop-v2/scripts/run-alloy.py
-@@ -280,7 +280,7 @@
+@@ -313,7 +313,7 @@
              violation = {"kind": bad, "command": name, "instance": first_instance(cmd), "text": None}
      out["commands"] = results
      out["violation"] = violation

@@ -15,6 +15,7 @@
   （時間切れの試験）。`kill <名前>` は、眠っている `run` のプロセスを止める。
 - 引数に `-t text` を含む `run`（反例の本文を取る 2 回目）では `receipt.json` を書かず、`FAKE_TEXT_OUT` の
   ファイルの中身を標準出力へ、`FAKE_TEXT_ERR` を標準エラーへ書き、`FAKE_TEXT_RC` の終了コードで終わる。
+- `FAKE_KILL_MISSES` があると、`kill` は何も止めずに終了コード 1 で終わる（コンテナがまだできていない）。
 - jar のキャッシュは `XDG_CACHE_HOME` を一時ディレクトリにして分ける。
 
 `receipt.json` の形は、実際の Alloy 6.2.0 の `exec -f -q -t json` が書いたものを写したもの。
@@ -24,6 +25,7 @@ import json
 import os
 import pathlib
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -48,6 +50,14 @@ _tlc = _load_tlc_tests()
 mounts = _tlc.mounts
 real = _tlc.real
 FAKE_CURL = _tlc.FAKE_CURL
+
+# 引数を記録し、眠り続ける curl（ダウンロード中の Ctrl-C の試験）。
+SLOW_CURL = r'''#!{python} -I
+import json, os, sys, time
+with open(os.environ["FAKE_CURL_LOG"], "a", encoding="utf-8") as f:
+    f.write(json.dumps(sys.argv[1:]) + "\n")
+time.sleep(30)
+'''
 
 FAKE_DOCKER = r'''#!{python} -I
 import json, os, pathlib, signal, sys, time
@@ -118,6 +128,10 @@ if args and args[0] == "run":
     sys.stderr.flush()
     sys.exit(int(os.environ.get("FAKE_DOCKER_RC") or 0))
 if args and args[0] == "kill":
+    if os.environ.get("FAKE_KILL_MISSES"):
+        # コンテナがまだできていない（イメージの pull 中など）: 何も止めずに失敗する。
+        sys.stderr.write("Error response from daemon: No such container: " + args[-1] + "\n")
+        sys.exit(1)
     if pidfile.exists():
         try:
             os.kill(int(pidfile.read_text()), signal.SIGKILL)
@@ -174,7 +188,7 @@ skolem $SameRootSameKey_unguarded_c2={Comment$1}
 _UNSET = object()
 
 
-def command(name, kind, scope="for 4", expects=-1, instances=_UNSET):
+def command(name, kind, scope="for 4", expects=-1, instances=_UNSET, source=None):
     """receipt.json の 1 コマンド。expects=None は欄そのものが無い（`expect 0`）。instances は解の instances。"""
     c = {
         "bitwidth": 4,
@@ -183,7 +197,8 @@ def command(name, kind, scope="for 4", expects=-1, instances=_UNSET):
         "minprefix": -1,
         "name": name,
         "overall": 4,
-        "source": f"{kind} {name} {scope}" if kind == "check" else f"run {{}} {scope}",
+        "source": source
+        or (f"{kind} {name} {scope}" if kind == "check" else f"run {{}} {scope}"),
         "type": kind,
     }
     if expects is not None:
@@ -621,6 +636,90 @@ class RunAlloy(unittest.TestCase):
         self.assertEqual(len(self.docker_runs()), 2, f"docker run の呼び出し: {self.docker_runs()}")
         self.assertIn("text", out["violation"])
         self.assertIsNone(out["violation"]["text"])
+
+    # --- レビュー 1 周目の指摘 -------------------------------------------------------------
+
+    def test_expectation_text_kept_on_exit_1(self):
+        # `expect 0` の check に解があると、Alloy の -t text は本文を出したうえで終了コード 1 で終わる。
+        self.fake_docker(
+            receipt(
+                command("RootIsTop", "check"),
+                command("NeverBroken", "check", expects=None, instances=[COUNTEREXAMPLE_INSTANCE]),
+            )
+        )
+        self.fake_text(TEXT_SOLUTION, stderr="NeverBroken: satisfied against expectation\n", rc=1)
+        code, out, r = self.run_alloy()
+        self.assert_violation(out, r, code, "expectation", "NeverBroken")
+        self.assertEqual(out["violation"].get("text"), TEXT_SOLUTION)
+
+    def test_timeout_before_container_exists_removes_it(self):
+        # コンテナができる前（pull 中）の時間切れでは docker kill が空振りする。
+        self.fake_docker(ok_receipt(), sleep=30)
+        self.env["FAKE_KILL_MISSES"] = "1"
+        started = time.monotonic()
+        code, out, r = self.run_alloy("--timeout", "1", timeout=25)
+        self.assertLess(time.monotonic() - started, 20)
+        self.assert_json(out, r)
+        self.assertEqual(out["result"], "timeout", out)
+        self.assertEqual(code, 2)
+        args = self.docker_run_args()
+        name = args[args.index("--name") + 1]
+        calls = self.calls(self.docker_log)
+        self.assertIn(["kill", name], calls)
+        self.assertIn(["rm", "-f", name], calls)
+
+    def test_interrupt_during_download_reports_error(self):
+        self.fake_docker(ok_receipt())
+        self.fake("curl", SLOW_CURL)
+        argv = [sys.executable, "-I", str(RUN_ALLOY), str(self.spec)]
+        proc = subprocess.Popen(
+            argv, cwd=self.tmp, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        )
+        try:
+            deadline = time.monotonic() + 15
+            while not self.calls(self.curl_log) and time.monotonic() < deadline:
+                time.sleep(0.05)
+            self.assertTrue(self.calls(self.curl_log), "curl が呼ばれていません")
+            proc.send_signal(signal.SIGINT)
+            stdout, stderr = proc.communicate(timeout=20)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.communicate()
+        self.assertNotIn("Traceback", stderr)
+        try:
+            out = json.loads(stdout)
+        except ValueError:
+            self.fail(f"標準出力が JSON 1 つではありません: {stdout!r} / {stderr!r}")
+        self.assertEqual(out["result"], "error", out)
+        self.assertTrue((out.get("error") or "").strip())
+        self.assertEqual(proc.returncode, 2)
+        left = [p for p in self.cache.rglob("*") if p.is_file()]
+        self.assertEqual(left, [], f"キャッシュに残ったファイル: {left}")
+
+    def test_tmpdir_inside_spec_dir_uses_outside_dir(self):
+        self.env["TMPDIR"] = str(self.spec_dir)
+        self.fake_docker(ok_receipt())
+        code, out, r = self.run_alloy()
+        self.assert_json(out, r)
+        self.assertEqual(out["result"], "ok", out)
+        self.assertEqual(code, 0)
+        spec_root = real(self.spec_dir)
+        writable = [src for src, _, ro in mounts(self.docker_run_args()) if not ro]
+        self.assertTrue(writable)
+        for src in writable:
+            self.assertFalse(
+                real(src) == spec_root or real(src).startswith(spec_root + os.sep),
+                f"書き込める mount が仕様のディレクトリの中にあります: {src}",
+            )
+        self.assertEqual(sorted(p.name for p in self.spec_dir.iterdir()), ["Spec.als"])
+
+    def test_scope_ignores_for_inside_block(self):
+        source = "check {\n  all c: Comment | c = c -- holds for every comment\n} for 4 but 3 Comment"
+        self.fake_docker(receipt(command("check$1", "check", source=source)))
+        code, out, r = self.run_alloy()
+        self.assert_json(out, r)
+        self.assertEqual(self.by_name(out)["check$1"]["scope"], "for 4 but 3 Comment")
 
 
 if __name__ == "__main__":

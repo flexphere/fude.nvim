@@ -1,6 +1,6 @@
 --- a/.claude/skills/develop-v2/scripts/run-alloy.py
 +++ b/.claude/skills/develop-v2/scripts/run-alloy.py
-@@ -311,7 +311,7 @@
+@@ -344,7 +344,7 @@
              raise Failure(f"仕様のファイルがありません: {a.spec}")
          docker = shutil.which("docker")
          if not docker:

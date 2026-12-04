@@ -1,6 +1,6 @@
 --- a/.claude/skills/develop-v2/scripts/run-alloy.py
 +++ b/.claude/skills/develop-v2/scripts/run-alloy.py
-@@ -211,7 +211,7 @@
+@@ -222,7 +222,7 @@
          out["detail"] = "反例の本文（-t text）が空でした\n" + tail(stderr)
          out["detail"] = out["detail"].rstrip()
          return
@@ -8,4 +8,4 @@
 +    violation["text"] = stderr
  
  
- def tail(text, n=DETAIL_LINES):
+ def is_under(path, root):

@@ -63,6 +63,7 @@ DOWNLOAD_TIMEOUT = 300
 KILL_TIMEOUT = 30
 DETAIL_LINES = 20
 SCOPE_RE = re.compile(r"\bfor\b.*$", re.S)
+COMMENT_RE = re.compile(r"/\*.*?\*/|--[^\n]*|//[^\n]*", re.S)
 
 
 class Failure(Exception):
@@ -164,14 +165,22 @@ def run_container(docker, name, args, timeout):
         stdout, stderr = proc.communicate(timeout=timeout)
     except (subprocess.TimeoutExpired, KeyboardInterrupt) as e:
         try:
-            subprocess.run([docker, "kill", name], capture_output=True, timeout=KILL_TIMEOUT)
+            killed = subprocess.run([docker, "kill", name], capture_output=True, timeout=KILL_TIMEOUT).returncode == 0
         except subprocess.TimeoutExpired:
-            pass
+            killed = False
+        if not killed:
+            # コンテナがまだできていない（イメージの pull 中など）: docker run のプロセスを止め、
+            # 後からできたコンテナを下の rm -f で消す。
+            proc.kill()
         try:
             stdout, stderr = proc.communicate(timeout=KILL_TIMEOUT)
         except subprocess.TimeoutExpired:
             proc.kill()
             stdout, stderr = proc.communicate()
+        try:
+            subprocess.run([docker, "rm", "-f", name], capture_output=True, timeout=KILL_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            pass
         if isinstance(e, KeyboardInterrupt):
             raise Failure("中断されました（コンテナを止めました）")
         raise Timeout(stdout or "", stderr or "")
@@ -202,7 +211,9 @@ def add_text(out, docker, spec, jar, out_dir, remaining):
         if last:
             out["detail"] += "\n" + last
         return
-    if rc != 0:
+    # `expect 0` の違反（解あり）では、Alloy は本文を出したうえで「satisfied against expectation」で
+    # 終了コード 1 になる。そのときは本文を採る。
+    if rc != 0 and not (violation["kind"] == "expectation" and stdout.strip()):
         out["detail"] = (
             f"反例の本文（-t text）を取れませんでした（docker の終了コード {rc}）\n" + (tail(stderr) or tail(stdout))
         ).rstrip()
@@ -212,6 +223,25 @@ def add_text(out, docker, spec, jar, out_dir, remaining):
         out["detail"] = out["detail"].rstrip()
         return
     violation["text"] = stdout
+
+
+def is_under(path, root):
+    return path == root or root in path.parents
+
+
+def make_out_dir(spec_dir):
+    """Alloy の出力を書かせるホストの一時ディレクトリを、仕様のディレクトリの外に作る。
+    既定の一時ディレクトリ（TMPDIR）が仕様のディレクトリの中なら、キャッシュのディレクトリに作る。"""
+    spec_dir = spec_dir.resolve()
+    for base in (None, cache_dir()):
+        if base is not None:
+            base.mkdir(parents=True, exist_ok=True)
+            base = str(base)
+        candidate = pathlib.Path(tempfile.mkdtemp(prefix="run-alloy-", dir=base)).resolve()
+        if not is_under(candidate, spec_dir):
+            return candidate
+        shutil.rmtree(candidate, ignore_errors=True)
+    raise Failure(f"出力の一時ディレクトリを仕様のディレクトリ（{spec_dir}）の外に作れません（TMPDIR と XDG_CACHE_HOME）")
 
 
 def tail(text, n=DETAIL_LINES):
@@ -239,7 +269,10 @@ def has_solution(cmd):
 def parse_scope(source):
     if not isinstance(source, str):
         return None
-    m = SCOPE_RE.search(source)
+    # コマンドのブロック（`{ ... }`）やコメントの中の `for` を拾わない。
+    body = COMMENT_RE.sub(" ", source)
+    body = body[body.rfind("}") + 1:]
+    m = SCOPE_RE.search(body)
     return m.group(0).strip() if m else None
 
 
@@ -319,9 +352,7 @@ def run(argv):
         else:
             jar = ensure_jar()
 
-        out_dir = pathlib.Path(tempfile.mkdtemp(prefix="run-alloy-")).resolve()
-        if out_dir == spec.parent or spec.parent in out_dir.parents:
-            raise Failure(f"出力の一時ディレクトリが仕様のディレクトリの中にできました: {out_dir}")
+        out_dir = make_out_dir(spec.parent)
         name = new_name()
         args = build_docker_args(name, spec, jar, out_dir, a.command)
         try:
@@ -350,6 +381,9 @@ def run(argv):
     except Failure as e:
         out["result"] = "error"
         out["error"] = str(e)
+    except KeyboardInterrupt:
+        out["result"] = "error"
+        out["error"] = "中断されました"
     except Exception as e:  # noqa: BLE001 — 書けないキャッシュ、走らない docker など。1（違反あり）と読ませない
         out["result"] = "error"
         out["error"] = f"{type(e).__name__}: {e}"
