@@ -528,3 +528,238 @@ describe("comment browser open helpers", function()
 		assert.are.same({}, browser_mod.find_thread_comments(nil, issues))
 	end)
 end)
+
+describe("comment browser position", function()
+	local function comment(id, path, line, created_at, in_reply_to_id)
+		return {
+			id = id,
+			in_reply_to_id = in_reply_to_id,
+			path = path,
+			line = line,
+			body = "c" .. id,
+			user = { login = "me" },
+			created_at = created_at,
+		}
+	end
+
+	local function set_comments(comments)
+		config.state.comments = comments
+		config.state.comment_map = data.build_comment_map(comments)
+	end
+
+	local function start_session()
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 42
+		config.state.github_user = "me"
+		-- Rows, newest first: thread 3, thread 2, thread 1
+		set_comments({
+			comment(1, "a.lua", 10, "2026-01-01"),
+			comment(2, "a.lua", 20, "2026-01-02"),
+			comment(3, "b.lua", 5, "2026-01-03"),
+		})
+	end
+
+	before_each(function()
+		config.setup({ drafts = { enabled = false } })
+		start_session()
+		helpers.mock(require("fude.diff"), "get_repo_root", function()
+			return "/repo"
+		end)
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			cb({})
+		end)
+		helpers.mock(vim, "notify", function() end)
+	end)
+
+	after_each(function()
+		browser_mod.close()
+		helpers.cleanup()
+	end)
+
+	local function select_row(row)
+		local browser = config.state.comment_browser
+		vim.api.nvim_set_current_win(browser.left_win)
+		vim.api.nvim_win_set_cursor(browser.left_win, { row, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = browser.left_buf })
+	end
+
+	--- Selected row and the root comment id of its thread
+	local function selected()
+		local browser = config.state.comment_browser
+		local row = vim.api.nvim_win_get_cursor(browser.left_win)[1]
+		assert.are.equal(row, browser.current_entry_idx)
+		return row, browser.entries[row].comments[1].id
+	end
+
+	it("keeps the selected thread when a reply moves it to the top on refresh", function()
+		browser_mod.open()
+		select_row(2)
+		local row, id = selected()
+		assert.are.same({ 2, 2 }, { row, id })
+		local comments = vim.deepcopy(config.state.comments)
+		table.insert(comments, comment(4, "a.lua", 20, "2026-01-04", 2))
+		set_comments(comments)
+		press(config.state.comment_browser.left_buf, "R")
+		row, id = selected()
+		assert.are.same({ 1, 2 }, { row, id })
+		local body = table.concat(vim.api.nvim_buf_get_lines(config.state.comment_browser.upper_buf, 0, -1, false), "\n")
+		assert.is_truthy(body:find("c4", 1, true))
+	end)
+
+	it("stays on the same row number, clamped to the list, when the thread is gone on refresh", function()
+		browser_mod.open()
+		select_row(3)
+		set_comments({ comment(2, "a.lua", 20, "2026-01-02"), comment(3, "b.lua", 5, "2026-01-03") })
+		press(config.state.comment_browser.left_buf, "R")
+		local row, id = selected()
+		assert.are.same({ 2, 2 }, { row, id })
+	end)
+
+	it("reopens on the thread selected when the browser was closed", function()
+		browser_mod.open()
+		select_row(2)
+		browser_mod.close()
+		browser_mod.open()
+		local row, id = selected()
+		assert.are.same({ 2, 2 }, { row, id })
+		browser_mod.close()
+		-- A reply made while closed moves the thread to the top
+		local comments = vim.deepcopy(config.state.comments)
+		table.insert(comments, comment(4, "a.lua", 20, "2026-01-04", 2))
+		set_comments(comments)
+		browser_mod.open()
+		row, id = selected()
+		assert.are.same({ 1, 2 }, { row, id })
+	end)
+
+	it("reopens on the same row number when the remembered thread is gone", function()
+		browser_mod.open()
+		select_row(3)
+		browser_mod.close()
+		set_comments({ comment(2, "a.lua", 20, "2026-01-02"), comment(3, "b.lua", 5, "2026-01-03") })
+		browser_mod.open()
+		local row, id = selected()
+		assert.are.same({ 2, 2 }, { row, id })
+		browser_mod.close()
+		set_comments({ comment(2, "a.lua", 20, "2026-01-02"), comment(3, "b.lua", 5, "2026-01-03") })
+		browser_mod.open()
+		select_row(1)
+		browser_mod.close()
+		set_comments({ comment(2, "a.lua", 20, "2026-01-02") })
+		browser_mod.open()
+		row, id = selected()
+		assert.are.same({ 1, 2 }, { row, id })
+	end)
+
+	it("keeps the thread selected when the refresh data arrives, not when R was pressed", function()
+		browser_mod.open()
+		local pending
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			pending = cb
+		end)
+		press(config.state.comment_browser.left_buf, "R")
+		-- Moved to thread 1 while the request was in flight; a reply then moves it to the top
+		select_row(3)
+		local comments = vim.deepcopy(config.state.comments)
+		table.insert(comments, comment(4, "a.lua", 10, "2026-01-04", 1))
+		set_comments(comments)
+		pending({})
+		local row, id = selected()
+		assert.are.same({ 1, 1 }, { row, id })
+		assert.are.same({ key = "review:1", index = 1 }, config.state.comment_browser_position)
+	end)
+
+	it("does not remember rows from a refresh that arrives after the browser closed or the session stopped", function()
+		browser_mod.open()
+		select_row(2)
+		local pending
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			pending = cb
+		end)
+		press(config.state.comment_browser.left_buf, "R")
+		browser_mod.close()
+		set_comments({ comment(3, "b.lua", 5, "2026-01-03") })
+		pending({})
+		assert.are.same({ key = "review:2", index = 2 }, config.state.comment_browser_position)
+
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			cb({})
+		end)
+		start_session()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			pending = cb
+		end)
+		press(browser.left_buf, "R")
+		config.reset_state()
+		start_session()
+		pending({})
+		assert.is_nil(config.state.comment_browser_position)
+		-- The new session's state does not hold the old browser; close it here
+		config.state.comment_browser = browser
+	end)
+
+	it("forgets the position when the review session stops", function()
+		browser_mod.open()
+		select_row(2)
+		browser_mod.close()
+		config.reset_state()
+		start_session()
+		browser_mod.open()
+		local row, id = selected()
+		assert.are.same({ 1, 3 }, { row, id })
+	end)
+
+	it("does not remember rows of a browser left open across :FudeReviewStop in the new session", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		config.reset_state()
+		start_session()
+		vim.api.nvim_set_current_win(browser.left_win)
+		vim.api.nvim_win_set_cursor(browser.left_win, { 2, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = browser.left_buf })
+		assert.are.equal(2, browser.current_entry_idx)
+		assert.is_nil(config.state.comment_browser_position)
+		-- The new session's state does not hold the old browser; close it here
+		config.state.comment_browser = browser
+	end)
+end)
+
+describe("comment browser position helpers", function()
+	it("find_entry_key names a review thread by its root, the PR-level row, and a draft row", function()
+		assert.are.equal("review:5", browser_mod.find_entry_key({ type = "review", comments = { { id = 5 } } }))
+		-- Root deleted: the earliest reply still names the root
+		assert.are.equal(
+			"review:5",
+			browser_mod.find_entry_key({ type = "review", comments = { { id = 7, in_reply_to_id = 5 } } })
+		)
+		assert.are.equal(
+			"review:5",
+			browser_mod.find_entry_key({ type = "review", comments = { { id = 5, in_reply_to_id = vim.NIL } } })
+		)
+		assert.are.equal("issue", browser_mod.find_entry_key({ type = "issue", comments = { { id = 1 } } }))
+		assert.are.equal("draft:k", browser_mod.find_entry_key({ type = "draft", kind = "line", draft_key = "k" }))
+		-- A PR-level draft becomes the PR-level row once posted
+		assert.are.equal("issue", browser_mod.find_entry_key({ type = "draft", kind = "issue", draft_key = "k" }))
+		assert.is_nil(browser_mod.find_entry_key({ type = "draft" }))
+		assert.is_nil(browser_mod.find_entry_key({ type = "review", comments = {} }))
+		assert.is_nil(browser_mod.find_entry_key(nil))
+	end)
+
+	it("find_entry_index finds the keyed row, else clamps the fallback row number", function()
+		local entries = {
+			{ type = "issue", comments = {} },
+			{ type = "review", comments = { { id = 1 } } },
+			{ type = "review", comments = { { id = 2 } } },
+		}
+		assert.are.equal(3, browser_mod.find_entry_index(entries, "review:2", 1))
+		assert.are.equal(1, browser_mod.find_entry_index(entries, "issue", 3))
+		assert.are.equal(2, browser_mod.find_entry_index(entries, "review:9", 2))
+		assert.are.equal(3, browser_mod.find_entry_index(entries, "review:9", 7))
+		assert.are.equal(1, browser_mod.find_entry_index(entries, nil, nil))
+		assert.are.equal(1, browser_mod.find_entry_index(entries, nil, 0))
+		assert.is_nil(browser_mod.find_entry_index({}, "issue", 1))
+	end)
+end)

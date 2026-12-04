@@ -1890,6 +1890,13 @@ describe("merge_draft_entries", function()
 		assert.are.equal("new", out[1].body)
 	end)
 
+	it("keeps the draft key on a synthesized draft row", function()
+		local out = data.merge_draft_entries({}, {
+			{ key = "o/r:#1:line:b.lua:7:7", kind = "line", path = "b.lua", start_line = 7, body = "new", saved_at = "t" },
+		}, "/repo", fmt)
+		assert.are.equal("o/r:#1:line:b.lua:7:7", out[1].draft_key)
+	end)
+
 	it("synthesizes a draft row for a new issue draft", function()
 		local out = data.merge_draft_entries({}, {
 			{ kind = "issue", body = "prc", saved_at = "t" },
