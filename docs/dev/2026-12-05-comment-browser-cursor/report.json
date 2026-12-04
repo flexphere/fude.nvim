@@ -185,7 +185,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position pending のコメントを編集した後もスレッドを選んだままにする」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     }
   ],
   "verification": {
