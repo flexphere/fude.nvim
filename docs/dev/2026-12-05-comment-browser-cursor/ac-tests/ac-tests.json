@@ -101,5 +101,25 @@
     "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
     "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser cursor keeps the PR-level row selected after posting a PR comment\\s*$",
     "patch": "AC17.patch"
+  },
+  {
+    "ac": "AC18",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser cursor keeps a pending thread selected after the pending review is recreated\\s*$",
+    "patch": "AC18.patch"
+  },
+  {
+    "ac": "AC19",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser cursor does not jump to an existing thread at the same place when the selected thread is gone\\s*$",
+    "patch": "AC19.patch",
+    "existing": true
+  },
+  {
+    "ac": "AC20",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser cursor does not pick a new draft row at the same place when the selected thread is gone\\s*$",
+    "patch": "AC20.patch",
+    "existing": true
   }
 ]

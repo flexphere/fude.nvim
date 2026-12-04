@@ -27,6 +27,7 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
 - **保存する位置** `positions[st] = { key, index }`（`positions` は `lua/fude/ui/comment_browser.lua` のモジュールの中の弱い参照の表、`st` はブラウザを開いたときの `config.state`（捕まえた表））。選択が変わるたび（開いたとき、左ペインの CursorMoved、作り直し）に書く。テストからは `M._saved_position(st)` で読む。
 - **開くとき**: 保存した位置のキーで引き当て、無ければ保存した `index` を収めた行、保存が無ければ 1 行目。
 - **作り直し（`refresh()`）のコールバック**: `config.state.comment_browser ~= browser`（閉じた・別のブラウザが開いた）なら何もしない（空の一覧で `close_browser()` を呼ぶことも含めて）。戻すキーと行番号は、R を押した時点ではなく **コールバックの時点** の選択から読む。
+- **作り直されたスレッドの引き当て**: キーで見つからず、届く直前に選んでいた行がレビューのスレッドのとき、その `path`・`start_line or line`・`line` が同じで、かつキーが作り直しの前の一覧（コールバックの時点の `browser.entries`）に無い、レビューのスレッドの行（`type = "review"`）が新しい一覧にちょうど 1 つあれば、その行を選ぶ（pending レビューの編集・削除で `sync_pending_review` が pending コメントを作り直し、id が変わる場合など）。それ以外は元の行番号に落ちる。純粋関数 `M.find_recreated_entry_index(old_entries, new_entries, hint)`。
 - **最後の依頼だけを表示**: ブラウザごとに依頼の番号（`browser.refresh_seq`）を持ち、`refresh()` を呼ぶたびに 1 つ進めてコールバックに渡す。コールバックの時点で番号が `browser.refresh_seq` と違う（後に新しい依頼がある）結果は、一覧も選択も保存した位置も変えずに捨てる（空の一覧で閉じることもしない）。`refresh()` は `R`、返信・編集・新規 PR コメントの成功、削除の成功から呼ばれる。
 
 ## 受け入れ基準
@@ -44,6 +45,9 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
 | AC14 | 一覧 [k1] で `R` を 2 回押し、1 回目の結果（一覧 [k2, k1]）が 2 回目の結果より先に届いたとき、1 回目の結果が届いた直後（2 回目の結果が届く前）の一覧は [k1] のままである（性質 `ShowsLatest`） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor discards an older refresh result that lands before a newer one」 | | |
 | AC15 | 行が 2 つの一覧 [k1, k2] で k1 を選んで `R` を押し、取得中に k2 へカーソルを動かした後に結果（一覧 [k2, k1]）が届いたとき、k2（1 行目）が選ばれている（届く直前の選択を追う。性質 `KeepSelection`） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor follows the selection at callback time when the cursor moves during a refresh」 | | |
 | AC16 | スレッド B を選んで自分のコメントを編集し、編集の成功のあとの作り直しで B の行番号が変わったとき、B が選ばれている | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor keeps the edited thread selected after the list is rebuilt」 | | |
+| AC18 | pending のスレッド P と送信済みのスレッド A の一覧 [A, P] で P を選んで編集し、作り直しで P の根の id が変わり一覧が [P', A] になったとき、P'（1 行目）が選ばれている | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor keeps a pending thread selected after the pending review is recreated」 | | |
+| AC19 | 一覧 [A, B, X] で B を選んで `R` を押し、作り直した一覧 [X, A] で B が消え、X が B と同じ path・行範囲に作り直しの前からあるスレッドのとき、X（1 行目）ではなく 2 行目（元の行番号）が選ばれている（既存の挙動） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor does not jump to an existing thread at the same place when the selected thread is gone」 | | |
+| AC20 | 一覧 [A, B] で B（`a.lua` の 20 行）を選んで `R` を押し、作り直した一覧で B が消え、`a.lua` の 20 行に新しい line の下書きの行 D が現れて一覧が [D, A] になったとき、D（1 行目）ではなく 2 行目（元の行番号）が選ばれている（既存の挙動） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor does not pick a new draft row at the same place when the selected thread is gone」 | | |
 | AC17 | PR 全体のコメントの行を選んで新規 PR コメントを送信し、送信の成功のあとの作り直しでその行が一覧の先頭に移ったとき、PR 全体のコメントの行（1 行目）が選ばれている | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor keeps the PR-level row selected after posting a PR comment」 | | |
 | AC8 | ブラウザ B1 を開いたまま `config.reset_state()` の後に B2 を開き、B1 の作り直しの結果が空の一覧で届いたとき、B2 は開いたままである（性質 `NoForeignChange`） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor ignores an empty refresh result of a browser that is no longer current」 | | |
 | AC9 | 一覧 [k2] で B1 を開いて `R` を押し、取得中に B1 を閉じて、一覧 [k1] で B2 を開いた（k1 が選ばれる）後に、B1 の結果（B1 が作り直せば k2 を選ぶ一覧）が届いたとき、保存した位置のキーは k1（B2 で選ばれている行のキー）である（性質 `SavedIsShown`） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor keeps the saved position when a closed browser's refresh lands」 | | |
@@ -60,7 +64,7 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
 | 性質 | 道具 | 説明 | 結果 | 守りを外した版の結果 | 基準 |
 |---|---|---|---|---|---|
 | `SelInRange` | TLA+ | ブラウザの選択は、いつも一覧の中の行を指す | 成り立つ | 守りを外した版なし | AC5, AC6 |
-| `KeepSelection` | TLA+ | 開いたままのブラウザで結果が使われたとき、届く直前に選んでいた行のキーが新しい一覧にあればその行が、無ければ min(元の行番号, 行数) が選ばれる | 成り立つ | 破れる（`BrowserCursor_g2_unguarded.cfg`、5 手） | AC15（AC1, AC2, AC5, AC16, AC17 も） |
+| `KeepSelection` | TLA+ | 開いたままのブラウザで結果が使われたとき、届く直前に選んでいた行のキーが新しい一覧にあればその行が、無ければ作り直されたスレッドが 1 つに決まればその行が、それ以外は min(元の行番号, 行数) が選ばれる（作り直されたスレッドの引き当ては TLA+ ではキーの抽象のまま扱い、Alloy の `RecreatedPicksNew` で確かめる） | 成り立つ | 破れる（`BrowserCursor_g2_unguarded.cfg`、5 手） | AC15（AC1, AC2, AC5, AC16, AC17 も） |
 | `ShowsLatest` | TLA+ | 届いた結果のうち、そのブラウザで最後に頼んだもの以外は、一覧・選択・保存した位置を変えない | 成り立つ | 破れる（`BrowserCursor_g4_unguarded.cfg`、6 手） | AC7, AC14 |
 | `DroppedChangesNothing` | TLA+ | 捨てた結果は一覧・選択・位置・ブラウザの開閉を何も変えない | 成り立つ | 守りを外した版なし | AC7, AC14 |
 | `ReopenRestores` | TLA+ | 開くと、同じセッションで前に選んでいた行、無ければ近い行、セッションが新しければ 1 行目が選ばれる | 成り立つ | 守りを外した版なし | AC3, AC4, AC6 |
@@ -70,6 +74,12 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
 | `KeyUnique` | Alloy | ある時点の一覧の中で、違う行は違うキーを持つ | 成り立つ | 反例が出る（`KeyUnique_g1_unguarded`・`KeyUnique_g3_unguarded`、`for 4`） | AC11, AC13 |
 | `KeyStable` | Alloy | 作り直しの前後で、同じスレッド（根が消えたスレッドも）・同じ下書き・issue の行は同じキーを持つ | 成り立つ | 反例が出る（`KeyStable_g2_unguarded`、`for 4`） | AC12 |
 | `KeyFaithful` | Alloy | 作り直しの前後で、キーが同じ行は同じスレッド・同じ下書き | 成り立つ | 守りを外した版なし | AC12 |
+| `RecreatedPicksNew` | Alloy | 作り直されたスレッドの引き当てで選ぶ行は高々 1 つで、作り直しの前の一覧に無かったキーの行 | 成り立つ | 反例が出る（`RecreatedPicksNew_unguarded`・`RecreatedPicksNew_one_unguarded`、`for 4`） | AC18, AC19 |
+| `ExistingThreadNotPicked` | Alloy | 選んでいたスレッドが消え、同じ path・行範囲に前からある別のスレッドは選ばれない | 成り立つ | 反例が出る（`ExistingThreadNotPicked_unguarded`、`for 4`） | AC19 |
+| `RecreatedFound` | Alloy | 作り直されたスレッドがほかの候補なしにあれば、それが選ばれる | 成り立つ | 守りを外した版なし | AC18 |
+| `PickedIsReview` | Alloy | 作り直されたスレッドの引き当てで選ばれる行はいつもレビューのスレッドの行 | 成り立つ | 反例が出る（`PickedIsReview_unguarded`、`for 4`） | AC20 |
+| `PickedIsSameThread`（参考） | Alloy | 選ばれる行はいつも、選んでいたのと同じスレッド | 破れた（制約） | 守りを外した版なし | スコープ外 |
+| `OtherThreadOnlyWhenNotAtSamePlace`（参考） | Alloy | 別のスレッドが選ばれるのは、選んでいたスレッドが同じ path・行範囲で新しい一覧に無く、前の一覧に無いキーのレビューの行が同じ場所にちょうど 1 つあるときだけ | 成り立つ | 守りを外した版なし | スコープ外 |
 
 - G4 を外してもほかの性質は成り立つ（`BrowserCursor_g4_unguarded_all.cfg`）。G4 が支えるのは `ShowsLatest` だけ。
 - `SavedWhenClosed` は、G1b と「捕まえた表に書く」の両方が守る。G1b だけを外しても、捕まえた表に書く限り破れない。今の `config.state` に書く実装でも、G1b があれば破れない（`BrowserCursor_writecurrent.cfg`）。そのため AC10 の基準のパッチは、G1b を外し、かつ今の `config.state` に書くものにする。
@@ -112,6 +122,18 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
 - **KeyUnique（`KeyUnique_g3_unguarded`、`for 4`）**
   - 形: issue の行と、drafts のキーが文字列 "issue" の下書きの行がある。接頭辞が無いと両方 "issue" になる（実際の drafts のキーは `:` を含むのでこの値は出ないが、接頭辞は書式に頼らない守り）。
   - 扱い: この形をテストの入力にする（AC13）。
+- **ExistingThreadNotPicked（`ExistingThreadNotPicked_unguarded`、`for 4`）**
+  - 形: 選んでいたスレッド B が消え、前から一覧にあるスレッド X（同じキー）が B と同じ path・行範囲にある。「キーが前の一覧に無い」を外すと X が選ばれる。
+  - 扱い: この形をテストの入力にする（AC19）。
+- **PickedIsReview（`PickedIsReview_unguarded`、`for 4`）**
+  - 形: 選んでいたスレッドが消え、同じ path・行に新しい line の下書きの行だけがある。`type` の条件を外すと下書きの行が選ばれる。
+  - 扱い: この形をテストの入力にする（AC20）。
+- **RecreatedPicksNew（`RecreatedPicksNew_one_unguarded`、`for 4`）**
+  - 形: 同じ path・行範囲の 2 つのスレッドが両方とも新しい根で作り直された。新しいキーの候補が 2 つになり、「ちょうど 1 つ」を外すと 1 つに決まらない（設計では元の行番号に落ちる）。
+  - 扱い: `find_recreated_entry_index` の単体テストの入力にする。
+- **PickedIsSameThread（参考、守りを残した設計で破れる）**
+  - 形: 選んでいたスレッドが消え、前からあった別のスレッドが新しい根で作り直されて同じ path・行範囲に来ると、それが選ばれる。
+  - 扱い: 意図した妥協としてスコープ外に書いた（範囲は `OtherThreadOnlyWhenNotAtSamePlace` で確かめた）。
 - **KeyStable（`KeyStable_g2_unguarded`、`for 4`）**
   - 形: 根 C3 は前後とも消えている。前の一覧には C3 への返信 C1 だけ、後の一覧には C3 への返信 C2 だけ。スレッドのキーは前後とも C3 だが、`comments[1].id` は C1 から C2 に変わる。
   - 扱い: この形をテストの入力にする（AC12）。
@@ -123,11 +145,14 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
 - 下書きの行が送信されてスレッドになったとき、そのスレッドを追うこと（無くなった行として扱い、AC5 の行に置く）。
 - 既存の挙動: `:FudeReviewStop` は開いている comment browser を閉じない。古いセッションのブラウザで `q` を押すと、`close_browser()` は今の `config.state.comment_browser` を閉じる。今回は変えない。
 
+- 選んでいたスレッドのキーも、同じ path・行範囲の行も新しい一覧に無く（スレッドが消えた、または作り直されて行範囲が変わった）、その path・行範囲に作り直しの前の一覧に無いキーのレビューのスレッドがちょうど 1 つあるとき、そのスレッドが選ばれること（新しく現れたスレッドも、前からあった別のスレッドが作り直されてそこに来たものも、作り直しと見分けられない。Alloy の `OtherThreadOnlyWhenNotAtSamePlace` がこの範囲に限られることを確かめた）。
+- CLAUDE.md（Architecture の説明・State Dependencies の表）の更新。ユーザー本人の承認が要るため、この開発では行わず、足す文面を報告に載せる。
+
 ## 制約
 - 保存する位置は `lua/fude/ui/comment_browser.lua` のモジュールの中の表（キーはブラウザを開いたときの `config.state` の表、弱い参照）に持つ。`config.reset_state()` で `config.state` が作り直されると、新しいセッションからは見えない（`:FudeReviewStop` で忘れる）。`config.state` にフィールドを足さないので、CLAUDE.md の State Dependencies の表は変えない。
 - 行の同一性の判定（キーの組み立て・行の引き当て）は純粋関数にし（`build_*` / `find_*` の命名）、テストを書く。
 - 一覧の並び（`last_ts` の新しい順）、表示の文言、キーマップは変えない。
-- CLAUDE.md の Quality Rules（`make all`、テスト、`stylua`、README・`doc/fude.txt`・CLAUDE.md の Architecture の更新）に従う。
+- CLAUDE.md の Quality Rules（`make all`、テスト、`stylua`、README・`doc/fude.txt`・CLAUDE.md の Architecture の更新）に従う（CLAUDE.md の Architecture の更新を除く。スコープ外を参照）。
 
 ## 確認方法
 - 固定のテスト: `make all`
@@ -143,3 +168,7 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
 |---|---|---|
 | 2026-12-05 | AC5 の基準の文の末尾に「（既存の挙動）」を足した | D-008 |
 | 2026-12-05 | 保存する位置を `config.state.comment_browser_position` からモジュールの中の弱い参照の表（キーは開いたときの `config.state`）に移した（制約・設計・AC10） | D-010 |
+| 2026-12-05 | 作り直されたスレッドの引き当てを足した（pending レビューの作り直し・id の無い合成コメント）。AC18・AC19 を追加 | D-011 |
+| 2026-12-05 | CLAUDE.md の更新をスコープ外にした | D-012 |
+| 2026-12-05 | AC19 を既存の挙動と明記 | D-013 |
+| 2026-12-05 | 作り直されたスレッドの候補をレビューの行に絞った。残る場合をスコープ外に。AC20 を追加 | D-014 |

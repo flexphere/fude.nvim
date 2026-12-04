@@ -1,6 +1,6 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -492,7 +492,7 @@
+@@ -532,7 +532,7 @@
  	-- (the nearest row when it is gone), else the first one
  	if #entries > 0 then
  		local saved = positions[state]

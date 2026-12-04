@@ -1,0 +1,225 @@
+{
+  "module": "RowKey",
+  "at": "2026-12-04T23:39:28+00:00",
+  "result": "violation",
+  "commands": [
+    {
+      "name": "RecreatedPicksNew_one_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but 8 Str, 8 Row"
+    }
+  ],
+  "violation": {
+    "kind": "counterexample",
+    "command": "RecreatedPicksNew_one_unguarded",
+    "instance": {
+      "values": {
+        "0": {},
+        "1": {},
+        "2": {},
+        "3": {},
+        "Age/Ord$0": {
+          "Next": [
+            [
+              "Comment$0",
+              "Comment$1"
+            ],
+            [
+              "Comment$1",
+              "Comment$2"
+            ],
+            [
+              "Comment$2",
+              "Comment$3"
+            ]
+          ],
+          "First": [
+            [
+              "Comment$0"
+            ]
+          ]
+        },
+        "Comment$0": {
+          "id": [
+            [
+              "Str$2"
+            ]
+          ],
+          "in_reply_to": []
+        },
+        "Comment$1": {
+          "id": [
+            [
+              "IssueStr$0"
+            ]
+          ],
+          "in_reply_to": []
+        },
+        "Comment$2": {
+          "id": [
+            [
+              "Str$1"
+            ]
+          ],
+          "in_reply_to": []
+        },
+        "Comment$3": {
+          "id": [
+            [
+              "Str$0"
+            ]
+          ],
+          "in_reply_to": []
+        },
+        "Draft$0": {
+          "path": [
+            [
+              "Path$3"
+            ]
+          ],
+          "dk": [
+            [
+              "Str$2"
+            ]
+          ],
+          "start": [
+            [
+              "Line$0"
+            ]
+          ],
+          "finish": [
+            [
+              "Line$1"
+            ]
+          ]
+        },
+        "Draft$1": {
+          "path": [
+            [
+              "Path$2"
+            ]
+          ],
+          "dk": [
+            [
+              "Str$0"
+            ]
+          ],
+          "start": [
+            [
+              "Line$0"
+            ]
+          ],
+          "finish": [
+            [
+              "Line$0"
+            ]
+          ]
+        },
+        "Draft$2": {
+          "path": [
+            [
+              "Path$1"
+            ]
+          ],
+          "dk": [
+            [
+              "IssueStr$0"
+            ]
+          ],
+          "start": [
+            [
+              "Line$0"
+            ]
+          ],
+          "finish": [
+            [
+              "Line$0"
+            ]
+          ]
+        },
+        "Draft$3": {
+          "path": [
+            [
+              "Path$1"
+            ]
+          ],
+          "dk": [
+            [
+              "Str$1"
+            ]
+          ],
+          "start": [
+            [
+              "Line$1"
+            ]
+          ],
+          "finish": [
+            [
+              "Line$0"
+            ]
+          ]
+        },
+        "IssueStr$0": {},
+        "Line$2": {},
+        "Line$3": {},
+        "New$0": {},
+        "Old$0": {},
+        "Path$0": {},
+        "Path$1": {},
+        "Path$2": {},
+        "Path$3": {},
+        "Row$0": {
+          "hpath": [],
+          "hline": [],
+          "root": [],
+          "hstart": [],
+          "thread": []
+        },
+        "Row$1": {
+          "hpath": [],
+          "hline": [],
+          "root": [],
+          "hstart": [],
+          "thread": []
+        },
+        "Row$2": {
+          "hpath": [],
+          "hline": [],
+          "root": [],
+          "hstart": [],
+          "thread": []
+        },
+        "Row$3": {
+          "hpath": [],
+          "hline": [],
+          "root": [],
+          "hstart": [],
+          "thread": []
+        },
+        "Row$4": {},
+        "Row$5": {},
+        "Row$6": {
+          "d": []
+        },
+        "Row$7": {
+          "d": []
+        },
+        "Sel$0": {
+          "row": [
+            [
+              "RRow$3"
+            ]
+          ]
+        },
+        "Thread$2": {},
+        "Thread$3": {},
+        "Yes$0": {}
+      }
+    },
+    "text": "---Trace---\n------State 0 (loop)-------\nuniv={IssueStr$0, Str$0, Str$1, Str$2, Path$0, Path$1, Path$2, Path$3, Line$0, Line$1, Thread$0, Thread$1, Comment$0, Comment$1, Comment$2, Comment$3, Draft$0, Draft$1, Draft$2, Draft$3, Yes$0, Old$0, New$0, RRow$0, RRow$1, RRow$2, RRow$3, IRow$0, IRow$1, DRow$0, DRow$1, Sel$0, Age/Ord$0, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nInt={-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nseq/Int={0, 1, 2, 3}\nString={}\nnone={}\nthis/IssueStr={IssueStr$0}\nthis/Str={IssueStr$0, Str$0, Str$1, Str$2}\nthis/Path={Path$0, Path$1, Path$2, Path$3}\nthis/Line={Line$0, Line$1}\nthis/Thread={Thread$0, Thread$1}\nthis/Comment={Comment$0, Comment$1, Comment$2, Comment$3}\nthis/Comment<:id={Comment$0->Str$2, Comment$1->IssueStr$0, Comment$2->Str$1, Comment$3->Str$0}\nthis/Comment<:in_reply_to={}\nthis/Draft={Draft$0, Draft$1, Draft$2, Draft$3}\nthis/Draft<:dk={Draft$0->Str$2, Draft$1->Str$0, Draft$2->IssueStr$0, Draft$3->Str$1}\nthis/Draft<:path={Draft$0->Path$3, Draft$1->Path$2, Draft$2->Path$1, Draft$3->Path$1}\nthis/Draft<:start={Draft$0->Line$0, Draft$1->Line$0, Draft$2->Line$0, Draft$3->Line$1}\nthis/Draft<:finish={Draft$0->Line$1, Draft$1->Line$0, Draft$2->Line$0, Draft$3->Line$0}\nthis/Yes={Yes$0}\nthis/Old={Old$0}\nthis/New={New$0}\nthis/Snap={Old$0, New$0}\nthis/Snap<:present={Old$0->Comment$0, Old$0->Comment$2, New$0->Comment$1, New$0->Comment$3}\nthis/Snap<:drows={Old$0->Draft$3, New$0->Draft$3}\nthis/Snap<:hasIssue={Old$0->Yes$0, New$0->Yes$0}\nthis/RRow={RRow$0, RRow$1, RRow$2, RRow$3}\nthis/RRow<:root={RRow$0->Comment$3, RRow$1->Comment$2, RRow$2->Comment$1, RRow$3->Comment$0}\nthis/RRow<:thread={RRow$0->Thread$1, RRow$1->Thread$1, RRow$2->Thread$0, RRow$3->Thread$0}\nthis/RRow<:hpath={RRow$0->Path$0, RRow$1->Path$0, RRow$2->Path$0, RRow$3->Path$0}\nthis/RRow<:hstart={RRow$0->Line$0, RRow$1->Line$0, RRow$2->Line$0, RRow$3->Line$0}\nthis/RRow<:hline={RRow$0->Line$1, RRow$1->Line$1, RRow$2->Line$1, RRow$3->Line$1}\nthis/DRow={DRow$0, DRow$1}\nthis/DRow<:d={DRow$0->Draft$3, DRow$1->Draft$3}\nthis/IRow={IRow$0, IRow$1}\nthis/Row={RRow$0, RRow$1, RRow$2, RRow$3, IRow$0, IRow$1, DRow$0, DRow$1}\nthis/Row<:at={RRow$0->New$0, RRow$1->Old$0, RRow$2->New$0, RRow$3->Old$0, IRow$0->Old$0, IRow$1->New$0, DRow$0->Old$0, DRow$1->New$0}\nthis/Sel={Sel$0}\nthis/Sel<:row={Sel$0->RRow$3}\nAge/Ord={Age/Ord$0}\nAge/Ord<:First={Age/Ord$0->Comment$0}\nAge/Ord<:Next={Age/Ord$0->Comment$0->Comment$1, Age/Ord$0->Comment$1->Comment$2, Age/Ord$0->Comment$2->Comment$3}\n\n"
+  },
+  "seconds": 1.5,
+  "detail": null,
+  "error": null
+}

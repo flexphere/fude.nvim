@@ -51,6 +51,30 @@
         "change": "保存する位置をモジュールの中の弱い参照の表に移した",
         "reason": "D-010",
         "field": "制約"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "作り直されたスレッドの引き当てを追加、AC18・AC19",
+        "reason": "D-011",
+        "field": "AC18"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "CLAUDE.md の更新をスコープ外にした",
+        "reason": "D-012",
+        "field": "スコープ外"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "AC19 を既存の挙動と明記",
+        "reason": "D-013",
+        "field": "AC19"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "候補をレビューの行に絞り、AC20 を追加",
+        "reason": "D-014",
+        "field": "AC20"
       }
     ],
     "verification": [
@@ -255,9 +279,238 @@
       "revisit": "ユーザー本人が CLAUDE.md の編集を承認したとき（config.state に戻し、表に行を足す）",
       "refs": "AC3, AC4, AC9, AC10",
       "prdChange": true
+    },
+    {
+      "at": "2026-12-05 09:00",
+      "phase": "レビュー",
+      "severity": "中",
+      "by": "判断役",
+      "prdChange": true,
+      "id": "D-011",
+      "title": "作り直されたスレッドを位置（path・行範囲）で引き当てる 2 段目を足す（レビューのスレッドだけ）",
+      "severityReason": "既定の使い方（pending レビュー）で目的が破れる問題を直す。外せば戻せる",
+      "background": "R1-1: pending コメントの編集・削除で pending レビューが作り直され id が変わり、別のスレッドが選ばれる。R1-3（issue 下書き）、R1-4（id の無い根）も同じ形",
+      "options": [
+        "2 段目の引き当て（位置が同じで作り直しで新しく現れた行が 1 つのとき）",
+        "pending の編集・削除の経路の中だけで直す",
+        "pending のキーを位置から作る"
+      ],
+      "decided": "2 段目の引き当て（レビューのスレッドだけ。issue の下書きは対象外）",
+      "reason": "作り直しの経路ごとの特別処理を増やさず、KeyUnique を崩さない。『前の一覧に無いキー』の条件で、消えたスレッドの位置にある別のスレッドへ飛ばない。issue 下書きは承認済みのスコープ外",
+      "impact": "comment_browser.lua に find_recreated_entry_index、AC18・AC19、Alloy の RecreatedPicksNew",
+      "revisit": "pending の作り直しで path や行範囲が変わる場合が見つかったとき",
+      "refs": "R1-1, R1-3, R1-4, AC18, AC19"
+    },
+    {
+      "at": "2026-12-05 09:00",
+      "phase": "レビュー",
+      "severity": "中",
+      "by": "判断役",
+      "prdChange": true,
+      "id": "D-012",
+      "title": "CLAUDE.md の Architecture の更新はこの開発では行わない（スコープ外）",
+      "severityReason": "リポジトリの規則（Quality Rule 5）の一部を満たさないまま終わる",
+      "background": "R1-2: CLAUDE.md の Architecture 節が更新されていない。D-010 のとおり CLAUDE.md はエージェント経由の承認では編集しない",
+      "options": [
+        "直さず、スコープ外に書き、足す文面を報告に載せる",
+        "ユーザー本人の承認まで止める"
+      ],
+      "decided": "直さず、スコープ外に書き、足す文面を報告に載せる",
+      "reason": "D-010 と一貫。目的は達成でき、結果は手元に収まる",
+      "impact": "PRD のスコープ外・制約、報告の見てほしいこと",
+      "revisit": "ユーザー本人が CLAUDE.md の編集を承認したとき",
+      "refs": "R1-2"
+    },
+    {
+      "id": "D-013",
+      "title": "AC19 を既存の挙動とする",
+      "at": "2026-12-05 09:20",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "文言と基準の扱いだけ",
+      "by": "判断役",
+      "background": "AC19 のテストが実装の前から通った（キーで見つからないと元の行番号に落ちる今の挙動）",
+      "options": [
+        "既存の挙動と明記し existing: true",
+        "テストを AC18 と組み合わせて先に落ちるようにする"
+      ],
+      "decided": "既存の挙動と明記し existing: true",
+      "reason": "AC5 と同じ判断。2 段目の引き当てが壊さないかを見張る回帰の基準で、条件を外すパッチで killed を確かめる",
+      "impact": "PRD の AC19、ac-tests.json",
+      "revisit": "条件を外すパッチが AC19 で killed にならなくなったとき",
+      "refs": "AC19",
+      "prdChange": true
+    },
+    {
+      "id": "D-014",
+      "title": "作り直されたスレッドの候補をレビューのスレッドの行に絞る",
+      "at": "2026-12-05 09:40",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "条件 1 つと PRD の文言の変更",
+      "by": "判断役",
+      "background": "Alloy の検査で、選んでいたスレッドが消えて同じ場所に新しい下書きの行が現れると、その下書きの行が選ばれる反例（PickedIsSameThread）が出た",
+      "options": [
+        "候補をレビューの行に絞り、残る場合をスコープ外に",
+        "今のまま",
+        "手がかりに本文・作成者を足す"
+      ],
+      "decided": "候補をレビューの行に絞り、残る場合をスコープ外に",
+      "reason": "下書きの行の選択は作り直しではない。本文は編集で変わり、作成者は区別に役立たない",
+      "impact": "find_recreated_entry_index、PRD の設計・スコープ外、AC20",
+      "revisit": "同じ行の別のスレッドに飛んだという報告があったとき",
+      "refs": "AC20",
+      "prdChange": true
+    },
+    {
+      "id": "D-015",
+      "title": "AC20 を受け入れ基準に足し、既存の挙動とする",
+      "at": "2026-12-05 09:40",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "基準の追加だけ",
+      "by": "作業する側",
+      "background": "D-014 で判断役はテストを足し、基準にするかは任せた。今のコードは元の行番号に落ちるので、実装の前から通る",
+      "options": [
+        "基準 AC20 にして existing: true",
+        "基準にせず単体テストだけ"
+      ],
+      "decided": "基準 AC20 にして existing: true",
+      "reason": "type の条件を外すパッチで killed を確かめられる。D-013 と同じ扱い",
+      "impact": "PRD、ac-tests.json",
+      "revisit": "なし",
+      "refs": "AC20",
+      "prdChange": true
+    },
+    {
+      "id": "D-016",
+      "title": "スコープ外の『別のスレッドが選ばれる場合』を Alloy で確かめた範囲に直す",
+      "at": "2026-12-05 09:55",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "許容の文の正確さだけ",
+      "by": "作業する側",
+      "background": "Alloy の再検査で、別のスレッドが選ばれるのは『消えたスレッドと同時に新しいスレッドが現れる』場合より広い（作り直されて行範囲が変わる、前からあった別のスレッドが作り直されて来る）と分かった",
+      "options": [
+        "スコープ外の文を確かめた範囲に直す",
+        "D-014 の文のまま"
+      ],
+      "decided": "確かめた範囲に直す",
+      "reason": "D-014 の許容の意図（作り直しと見分けられない場合）は同じで、文を事実に合わせるだけ",
+      "impact": "PRD のスコープ外",
+      "revisit": "同じ行の別のスレッドに飛んだという報告があったとき",
+      "refs": "D-014, OtherThreadOnlyWhenNotAtSamePlace",
+      "prdChange": true
     }
   ],
-  "reviews": [],
+  "reviews": [
+    {
+      "round": 1,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 2,
+      "should": 2,
+      "may": 0,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC13",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC14",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC15",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC16",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC17",
+          "mutation": "killed"
+        }
+      ],
+      "findings": [
+        {
+          "id": "R1-1",
+          "severity": "MUST",
+          "text": "pending コメントを編集・削除すると、sync_pending_review がレビューを作り直して id が変わり、別のスレッドが選ばれる",
+          "response": "直す（D-011: 作り直されたスレッドの引き当て、AC18・AC19）"
+        },
+        {
+          "id": "R1-2",
+          "severity": "MUST",
+          "text": "CLAUDE.md の Architecture 節が更新されていない",
+          "response": "直さない（D-012: CLAUDE.md の更新はスコープ外。足す文面を報告に載せる）"
+        },
+        {
+          "id": "R1-3",
+          "severity": "SHOULD",
+          "text": "issue 下書きの行から PR コメントを送ると、別の行が選ばれる",
+          "response": "直さない（D-011: PRD のスコープ外で許容済み）"
+        },
+        {
+          "id": "R1-4",
+          "severity": "SHOULD",
+          "text": "id の無い根のスレッドは選択を保てない",
+          "response": "直す（D-011 の 2 段目の引き当てで拾う）"
+        }
+      ]
+    }
+  ],
   "unresolved": [],
   "tasks": [
     {
@@ -271,6 +524,12 @@
       "title": "ドキュメント（README・doc/fude.txt・CLAUDE.md）",
       "status": "完了（CLAUDE.md の Architecture は D-010 により未更新）",
       "owner": "impl-2"
+    },
+    {
+      "id": "T3",
+      "title": "レビュー 1 周目の指摘: 作り直されたスレッドの引き当て（AC18・AC19）",
+      "status": "2 段目（実装）",
+      "owner": "impl-1"
     }
   ],
   "revision": 1,
@@ -822,6 +1081,61 @@
           "MaxBrowsers": 3,
           "MaxReq": 3
         }
+      },
+      {
+        "tool": "alloy",
+        "command": "*",
+        "scope": "for 4 but 8 Str, 8 Row",
+        "result": "violation",
+        "seconds": 2.2,
+        "violation": {
+          "kind": "counterexample",
+          "command": "PickedIsSameThread"
+        }
+      },
+      {
+        "tool": "alloy",
+        "command": "*",
+        "scope": "for 4 but 8 Str, 8 Row",
+        "result": "violation",
+        "seconds": 2.2,
+        "violation": {
+          "kind": "counterexample",
+          "command": "PickedIsSameThread"
+        }
+      },
+      {
+        "tool": "alloy",
+        "command": "*",
+        "scope": "for 4 but 8 Str, 8 Row",
+        "result": "violation",
+        "seconds": 2.4,
+        "violation": {
+          "kind": "counterexample",
+          "command": "PickedIsSameThread"
+        }
+      },
+      {
+        "tool": "alloy",
+        "command": "OtherThreadOnlyWhenVanished",
+        "scope": "for 4 but 8 Str, 8 Row",
+        "result": "violation",
+        "seconds": 1.7,
+        "violation": {
+          "kind": "counterexample",
+          "command": "OtherThreadOnlyWhenVanished"
+        }
+      },
+      {
+        "tool": "alloy",
+        "command": "*",
+        "scope": "for 4 but 8 Str, 8 Row",
+        "result": "violation",
+        "seconds": 4.3,
+        "violation": {
+          "kind": "counterexample",
+          "command": "PickedIsSameThread"
+        }
       }
     ],
     "properties": [
@@ -945,6 +1259,67 @@
         "text": "作り直しの前後で、キーが同じ行は同じスレッド・同じ下書き",
         "result": "holds",
         "ac": "AC12"
+      },
+      {
+        "name": "RecreatedPicksNew",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "作り直されたスレッドの引き当てで選ぶ行は高々 1 つで、前の一覧に無かったキーの行",
+        "result": "holds",
+        "ac": "AC18",
+        "guard": {
+          "command": "RecreatedPicksNew_unguarded",
+          "result": "violated"
+        }
+      },
+      {
+        "name": "ExistingThreadNotPicked",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "選んでいたスレッドが消え、同じ場所に前からある別のスレッドは選ばれない",
+        "result": "holds",
+        "ac": "AC19",
+        "guard": {
+          "command": "ExistingThreadNotPicked_unguarded",
+          "result": "violated"
+        }
+      },
+      {
+        "name": "RecreatedFound",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "作り直されたスレッドがほかの候補なしにあれば、それが選ばれる",
+        "result": "holds",
+        "ac": "AC18"
+      },
+      {
+        "name": "PickedIsReview",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "作り直されたスレッドの引き当てで選ばれる行はいつもレビューのスレッドの行",
+        "result": "holds",
+        "ac": "AC20",
+        "guard": {
+          "command": "PickedIsReview_unguarded",
+          "result": "violated"
+        }
+      },
+      {
+        "name": "PickedIsSameThread",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "（参考）選ばれる行はいつも選んでいたのと同じスレッド",
+        "result": "violated",
+        "ac": "スコープ外",
+        "handling": "制約"
+      },
+      {
+        "name": "OtherThreadOnlyWhenNotAtSamePlace",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "（参考）別のスレッドが選ばれるのは、選んでいたスレッドが同じ場所で新しい一覧に無く、新しいキーのレビューの行が同じ場所に 1 つだけあるときだけ",
+        "result": "holds",
+        "ac": "スコープ外"
       }
     ]
   }

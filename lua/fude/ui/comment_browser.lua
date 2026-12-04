@@ -129,6 +129,46 @@ function M.find_entry_index(entries, key, fallback_index)
 	return math.max(1, math.min(index, #entries))
 end
 
+--- The row of `new_entries` that is the selected review thread `hint`
+--- recreated under a new key (a pending review recreated by
+--- sync_pending_review gives its comments new IDs; a comment without an ID
+--- has no stable key): the only review row at the same path and line range
+--- whose key is absent from `old_entries`. nil when there is none or more than
+--- one, or when `hint` is not a review thread. Pure.
+--- @param old_entries table[] the list shown before the rebuild
+--- @param new_entries table[] the rebuilt list
+--- @param hint table|nil the row selected before the rebuild
+--- @return number|nil 1-based row
+function M.find_recreated_entry_index(old_entries, new_entries, hint)
+	if type(hint) ~= "table" or hint.type ~= "review" or hint.path == nil or type(hint.line) ~= "number" then
+		return nil
+	end
+	local old_keys = {}
+	for _, entry in ipairs(old_entries or {}) do
+		local key = M.build_entry_key(entry)
+		if key then
+			old_keys[key] = true
+		end
+	end
+	local first = hint.start_line or hint.line
+	local found
+	for i, entry in ipairs(new_entries or {}) do
+		if
+			entry.type == "review"
+			and entry.path == hint.path
+			and entry.line == hint.line
+			and (entry.start_line or entry.line) == first
+			and not old_keys[M.build_entry_key(entry)]
+		then
+			if found then
+				return nil
+			end
+			found = i
+		end
+	end
+	return found
+end
+
 --- Row last selected in the comment browser per review session: the
 --- `config.state` table a browser was opened in -> { key, index }. Weak keys,
 --- so `config.reset_state()` (a new state table) forgets it.
@@ -577,6 +617,7 @@ local function create_browser(entries, issue_comments)
 			end
 
 			-- The row selected now (the cursor may have moved since the request)
+			local old_entries = entries
 			local selected_idx = browser.current_entry_idx
 			local selected_key = M.build_entry_key(entries[selected_idx])
 
@@ -617,8 +658,10 @@ local function create_browser(entries, issue_comments)
 				})
 			end
 
-			-- Follow the selected thread to its new row (the nearest row when it is gone)
-			local new_idx = M.find_entry_index(new_entries, selected_key, selected_idx)
+			-- Follow the selected thread to its new row: by key, else the thread
+			-- recreated under a new key, else the nearest row
+			local recreated_idx = M.find_recreated_entry_index(old_entries, new_entries, old_entries[selected_idx])
+			local new_idx = M.find_entry_index(new_entries, selected_key, recreated_idx or selected_idx)
 			browser.current_entry_idx = new_idx
 			if vim.api.nvim_win_is_valid(left_win) then
 				pcall(vim.api.nvim_win_set_cursor, left_win, { new_idx, 0 })

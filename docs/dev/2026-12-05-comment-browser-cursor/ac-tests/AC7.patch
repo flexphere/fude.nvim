@@ -1,6 +1,6 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -552,9 +552,6 @@
+@@ -592,9 +592,6 @@
  				return
  			end
  			-- A newer refresh is in flight: only the latest request is shown

@@ -612,11 +612,12 @@ describe("comment browser cursor", function()
 		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = browser.left_buf })
 	end
 
-	--- Row ids of the list: the root id of a thread, "issue" for the PR-level row.
+	--- Row ids of the list: the root id of a thread, "issue" for the PR-level
+	--- row, "draft" for a draft row.
 	local function list_ids(browser)
 		local ids = {}
 		for _, e in ipairs(browser.entries) do
-			table.insert(ids, e.type == "issue" and "issue" or e.comments[1].id)
+			table.insert(ids, (e.type == "issue" or e.type == "draft") and e.type or e.comments[1].id)
 		end
 		return ids
 	end
@@ -635,7 +636,7 @@ describe("comment browser cursor", function()
 		local text = upper_text(browser)
 		assert.is_truthy(text:find("thread-" .. id, 1, true))
 		for _, other in ipairs(list_ids(browser)) do
-			if other ~= id and other ~= "issue" then
+			if type(other) == "number" and other ~= id then
 				assert.is_nil(text:find("thread-" .. other, 1, true))
 			end
 		end
@@ -790,6 +791,118 @@ describe("comment browser cursor", function()
 		deliver(wait_request(n + 1))
 		assert.are.same({ 3, 1, 2 }, list_ids(browser))
 		assert_selected(browser, 2, 3)
+	end)
+
+	--- A review comment on a.lua for the AC18 / AC19 lists.
+	local function comment(id, line, ts, extra)
+		return vim.tbl_extend("force", {
+			id = id,
+			path = "a.lua",
+			line = line,
+			body = "thread-" .. id,
+			user = { login = "me" },
+			created_at = ts,
+		}, extra or {})
+	end
+
+	local function set_comments(st, comments)
+		st.comments = comments
+		st.comment_map = data.build_comment_map(comments)
+	end
+
+	it("keeps a pending thread selected after the pending review is recreated", function()
+		start_session({})
+		config.state.pending_review_id = 7
+		-- A (submitted) is newer than the pending P, so the list is [A, P]
+		set_comments(config.state, {
+			comment(1, 10, "2026-01-05T00:00:00Z"),
+			comment(2, 20, "2026-01-04T00:00:00Z", { pull_request_review_id = 7 }),
+		})
+		config.state.pending_comments = {
+			["a.lua:20:20"] = { id = 2, path = "a.lua", start_line = 20, line = 20, body = "thread-2" },
+		}
+		local browser = open_browser()
+		assert.are.same({ 1, 2 }, list_ids(browser))
+		select_row(browser, 2)
+		assert_selected(browser, 2, 2)
+		helpers.mock(sync, "sync_pending_review", function(cb)
+			-- GitHub recreates the pending review: P comes back as P' with a new
+			-- id and timestamp, so the list becomes [P', A]
+			config.state.pending_review_id = 8
+			set_comments(config.state, {
+				comment(1, 10, "2026-01-05T00:00:00Z"),
+				comment(5, 20, "2026-02-01T00:00:00Z", { pull_request_review_id = 8 }),
+			})
+			config.state.pending_comments = {
+				["a.lua:20:20"] = { id = 5, path = "a.lua", start_line = 20, line = 20, body = "thread-5" },
+			}
+			cb(nil)
+		end)
+		local n = #requests
+		press(browser.upper_buf, "e")
+		assert.are.equal("edit", browser.mode)
+		vim.api.nvim_buf_set_lines(browser.lower_buf, 0, -1, false, { "edited" })
+		press(browser.lower_buf, "<CR>")
+		deliver(wait_request(n + 1))
+		assert.are.same({ 5, 1 }, list_ids(browser))
+		assert_selected(browser, 5, 1)
+	end)
+
+	it("does not jump to an existing thread at the same place when the selected thread is gone", function()
+		start_session({})
+		-- B and X are separate threads on the same line; the list is [A, B, X]
+		set_comments(config.state, {
+			comment(1, 10, "2026-01-05T00:00:00Z"),
+			comment(2, 20, "2026-01-04T00:00:00Z"),
+			comment(3, 20, "2026-01-03T00:00:00Z"),
+		})
+		local browser = open_browser()
+		assert.are.same({ 1, 2, 3 }, list_ids(browser))
+		select_row(browser, 2)
+		assert_selected(browser, 2, 2)
+		local req = refresh(browser)
+		-- B is gone and X got a newer reply: [X, A]
+		set_comments(config.state, {
+			comment(1, 10, "2026-01-05T00:00:00Z"),
+			comment(3, 20, "2026-01-03T00:00:00Z"),
+			comment(4, 20, "2026-02-01T00:00:00Z", { in_reply_to_id = 3, body = "x-reply" }),
+		})
+		deliver(req)
+		assert.are.same({ 3, 1 }, list_ids(browser))
+		assert_selected(browser, 1, 2)
+	end)
+
+	it("does not pick a new draft row at the same place when the selected thread is gone", function()
+		start_session({})
+		set_comments(config.state, {
+			comment(1, 10, "2026-01-05T00:00:00Z"),
+			comment(2, 20, "2026-01-04T00:00:00Z"),
+		})
+		local draft_rows = {}
+		helpers.mock(require("fude.drafts"), "list_drafts", function()
+			return draft_rows
+		end)
+		local browser = open_browser()
+		assert.are.same({ 1, 2 }, list_ids(browser))
+		select_row(browser, 2)
+		assert_selected(browser, 2, 2)
+		local req = refresh(browser)
+		-- B is gone and a new line draft D sits on its line: [D, A]
+		set_comments(config.state, { comment(1, 10, "2026-01-05T00:00:00Z") })
+		draft_rows = {
+			{
+				key = "o/r:#42:line:a.lua:20:20",
+				kind = "line",
+				body = "draft-body",
+				saved_at = "2026-02-01T00:00:00Z",
+				path = "a.lua",
+				start_line = 20,
+				end_line = 20,
+			},
+		}
+		deliver(req)
+		assert.are.same({ "draft", 1 }, list_ids(browser))
+		assert_selected(browser, 1, 2)
 	end)
 
 	it("keeps the PR-level row selected after posting a PR comment", function()
@@ -1091,5 +1204,52 @@ describe("find_entry_index", function()
 		assert.are.equal(3, browser_mod.find_entry_index(entries, "review:9", 7))
 		assert.are.equal(1, browser_mod.find_entry_index(entries, "review:9", 0))
 		assert.are.equal(1, browser_mod.find_entry_index(entries, "review:9", nil))
+	end)
+end)
+
+describe("find_recreated_entry_index", function()
+	local function row(key, line, start_line, path)
+		return { type = "review", thread_key = key, path = path or "a.lua", line = line, start_line = start_line }
+	end
+
+	it("picks the only new row at the selected thread's path and line range", function()
+		local old = { row(1, 10), row(2, 20) }
+		local new = { row(5, 20), row(1, 10) }
+		assert.are.equal(1, browser_mod.find_recreated_entry_index(old, new, old[2]))
+	end)
+
+	it("matches the whole line range of a multi-line thread", function()
+		local old = { row(2, 20, 15) }
+		assert.are.equal(2, browser_mod.find_recreated_entry_index(old, { row(5, 20), row(6, 20, 15) }, old[1]))
+		assert.is_nil(browser_mod.find_recreated_entry_index(old, { row(5, 20, 18) }, old[1]))
+		assert.is_nil(browser_mod.find_recreated_entry_index(old, { row(5, 20, 15, "b.lua") }, old[1]))
+	end)
+
+	it("skips rows whose key was already in the list before the rebuild", function()
+		local old = { row(1, 10), row(2, 20), row(3, 20) }
+		assert.is_nil(browser_mod.find_recreated_entry_index(old, { row(3, 20), row(1, 10) }, old[2]))
+	end)
+
+	it("returns nil when several new rows could be the recreated thread", function()
+		local old = { row(2, 20) }
+		assert.is_nil(browser_mod.find_recreated_entry_index(old, { row(5, 20), row(6, 20) }, old[1]))
+	end)
+
+	it("returns nil for a selected row that is not a review thread", function()
+		local new = { row(5, 20) }
+		assert.is_nil(browser_mod.find_recreated_entry_index({}, new, { type = "issue" }))
+		assert.is_nil(
+			browser_mod.find_recreated_entry_index({}, new, { type = "draft", draft_key = "k", path = "a.lua", line = 20 })
+		)
+		assert.is_nil(browser_mod.find_recreated_entry_index({}, new, nil))
+		-- a draft row in the new list is never taken for the thread
+		local old = { row(2, 20) }
+		assert.is_nil(
+			browser_mod.find_recreated_entry_index(
+				old,
+				{ { type = "draft", draft_key = "k", path = "a.lua", line = 20 } },
+				old[1]
+			)
+		)
 	end)
 end)

@@ -1,0 +1,16 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T08:37:08+09:00",
+  "results": [
+    {
+      "ac": "AC18",
+      "red": "fail",
+      "detail": "exit 1: ||\tfind_entry_index falls back to the given row when no row has the key\t\n\u001b[32mSuccess\u001b[0m\t||\tfind_entry_index clamps an out-of-range fallback to the list\t\n\t\n\u001b[32mSuccess: \u001b[0m\t39\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC19",
+      "red": "skipped",
+      "detail": "existing: true（走らせていない）"
+    }
+  ]
+}

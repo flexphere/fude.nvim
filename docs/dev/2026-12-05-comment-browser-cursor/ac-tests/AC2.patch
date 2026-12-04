@@ -1,6 +1,6 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -662,6 +662,7 @@
+@@ -705,6 +705,7 @@
  			if vim.api.nvim_win_is_valid(left_win) then
  				vim.api.nvim_set_current_win(left_win)
  			end
