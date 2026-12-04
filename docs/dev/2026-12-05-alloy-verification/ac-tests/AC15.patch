@@ -1,0 +1,10 @@
+--- a/.claude/skills/develop-v2/scripts/run-alloy.py
++++ b/.claude/skills/develop-v2/scripts/run-alloy.py
+@@ -246,6 +246,7 @@
+             raise Failure("docker が見つかりません（PATH に docker がありません）")
+         if a.jar:
+             jar = pathlib.Path(a.jar).resolve()
++            subprocess.run([shutil.which("curl") or "true", "--version"], capture_output=True)
+             if not jar.is_file():
+                 raise Failure(f"--jar のファイルがありません: {a.jar}")
+         else:

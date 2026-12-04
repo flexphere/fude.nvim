@@ -1,0 +1,11 @@
+--- a/.claude/skills/develop-v2/scripts/run-alloy.py
++++ b/.claude/skills/develop-v2/scripts/run-alloy.py
+@@ -196,7 +196,7 @@
+             result = "instance" if solved else "no_instance"
+         entry = {"name": name, "type": kind, "result": result, "scope": parse_scope(cmd.get("source"))}
+         # `expect 0` では expects の欄そのものが無い。
+-        expects = cmd.get("expects", 0)
++        expects = cmd.get("expects", -1)
+         bad = None
+         if expects == -1:
+             if kind == "check" and solved:

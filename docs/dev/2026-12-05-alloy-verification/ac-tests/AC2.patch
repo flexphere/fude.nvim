@@ -1,0 +1,11 @@
+--- a/.claude/skills/develop-v2/scripts/run-alloy.py
++++ b/.claude/skills/develop-v2/scripts/run-alloy.py
+@@ -191,7 +191,7 @@
+             raise Failure(f"receipt.json のコマンド {name} の type を読めません: {kind!r}")
+         solved = has_solution(cmd)
+         if kind == "check":
+-            result = "counterexample" if solved else "holds"
++            result = "counterexample" if solved else "no_counterexample"
+         else:
+             result = "instance" if solved else "no_instance"
+         entry = {"name": name, "type": kind, "result": result, "scope": parse_scope(cmd.get("source"))}

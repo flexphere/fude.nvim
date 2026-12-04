@@ -1,0 +1,11 @@
+--- a/.claude/skills/develop-v2/scripts/run-alloy.py
++++ b/.claude/skills/develop-v2/scripts/run-alloy.py
+@@ -212,7 +212,7 @@
+             violation = {"kind": bad, "command": name, "instance": first_instance(cmd)}
+     out["commands"] = results
+     out["violation"] = violation
+-    out["result"] = "violation" if violation else "ok"
++    out["result"] = "violation" if violation else "holds"
+ 
+ 
+ def run(argv):

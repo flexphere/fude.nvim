@@ -1,0 +1,11 @@
+--- a/.claude/skills/develop-v2/scripts/run-alloy.py
++++ b/.claude/skills/develop-v2/scripts/run-alloy.py
+@@ -205,7 +205,7 @@
+                 bad = "no_instance"
+         else:
+             entry["expected"] = solved == (expects == 1)
+-            if not entry["expected"]:
++            if not entry["expected"] or (kind == "check" and solved):
+                 bad = "expectation"
+         results.append(entry)
+         if bad and violation is None:

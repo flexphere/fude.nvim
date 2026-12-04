@@ -1,0 +1,11 @@
+--- a/.claude/skills/develop-v2/scripts/run-alloy.py
++++ b/.claude/skills/develop-v2/scripts/run-alloy.py
+@@ -201,8 +201,6 @@
+         if expects == -1:
+             if kind == "check" and solved:
+                 bad = "counterexample"
+-            elif kind == "run" and not solved:
+-                bad = "no_instance"
+         else:
+             entry["expected"] = solved == (expects == 1)
+             if not entry["expected"]:

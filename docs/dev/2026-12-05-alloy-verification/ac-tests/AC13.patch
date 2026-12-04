@@ -1,0 +1,11 @@
+--- a/.claude/skills/develop-v2/scripts/run-alloy.py
++++ b/.claude/skills/develop-v2/scripts/run-alloy.py
+@@ -285,7 +285,7 @@
+                     "構文エラーか、Docker が動いていない可能性があります）"
+                 )
+                 out["detail"] = (
+-                    tail(stderr or "") or tail(stdout or "") or f"docker の終了コード {proc.returncode}（出力なし）"
++                    tail(stdout or "") or tail(stderr or "") or f"docker の終了コード {proc.returncode}（出力なし）"
+                 )
+             else:
+                 try:

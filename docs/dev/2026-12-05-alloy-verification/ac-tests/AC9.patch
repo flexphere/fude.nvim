@@ -1,0 +1,11 @@
+--- a/.claude/skills/develop-v2/scripts/run-alloy.py
++++ b/.claude/skills/develop-v2/scripts/run-alloy.py
+@@ -122,7 +122,7 @@
+         "--name",
+         name,
+         "-v",
+-        f"{spec_dir}:{CONTAINER_SPEC}:ro",
++        f"{spec_dir}:{CONTAINER_SPEC}",
+         "-v",
+         f"{jar}:{CONTAINER_JAR}:ro",
+         "-v",

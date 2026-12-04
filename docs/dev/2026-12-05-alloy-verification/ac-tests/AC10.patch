@@ -1,0 +1,11 @@
+--- a/.claude/skills/develop-v2/scripts/run-alloy.py
++++ b/.claude/skills/develop-v2/scripts/run-alloy.py
+@@ -141,7 +141,7 @@
+         "-o",
+         CONTAINER_OUT,
+         "-c",
+-        command or "*",
++        "*",
+         spec.name,
+     ]
+ 
