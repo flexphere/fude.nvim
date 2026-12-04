@@ -2154,6 +2154,18 @@ describe("data.find_adjacent_comment_location", function()
 		assert.is_nil(find("a.lua", 1, "next", comment_map, {}))
 	end)
 
+	it("treats the current file's comments past its line count as being on its last line", function()
+		local map = { ["a.lua"] = { [5] = { { id = 1 } }, [30] = { { id = 2 } } }, ["c.lua"] = comment_map["c.lua"] }
+		local function find_clamped(line, direction)
+			local target = data.find_adjacent_comment_location(files, map, "a.lua", line, direction, 10)
+			return { target.path, target.line }
+		end
+		assert.are.same({ "a.lua", 10 }, find_clamped(5, "next"))
+		-- On the last line the comment past the end is passed, not hit again.
+		assert.are.same({ "c.lua", 3 }, find_clamped(10, "next"))
+		assert.are.same({ "a.lua", 5 }, find_clamped(10, "prev"))
+	end)
+
 	it("returns the changed-file entry of the target", function()
 		local target = data.find_adjacent_comment_location(files, comment_map, "a.lua", 20, "next")
 		assert.are.equal(files[3], target.file)
@@ -2317,6 +2329,46 @@ describe("next_comment_across_files / prev_comment_across_files", function()
 
 		assert.are.equal(source_win, opened_in)
 		pcall(vim.api.nvim_win_close, preview_win, true)
+	end)
+
+	it("moves on to the next file from the last line when a comment sits past the end", function()
+		-- a.lua has 4 lines; its comment at line 9 is reached on line 4.
+		config.state.comment_map["a.lua"] = { [9] = { { id = 1 } } }
+		vim.api.nvim_set_current_buf(bufs["a.lua"])
+		vim.api.nvim_win_set_cursor(0, { 1, 0 })
+
+		comments.next_comment_across_files()
+		assert.is_nil(opened)
+		assert.are.same({ 4, 0 }, vim.api.nvim_win_get_cursor(0))
+
+		comments.next_comment_across_files()
+		assert.are.equal("/repo/b.lua", opened)
+	end)
+
+	it("warns instead of opening the file in a window holding another special buffer", function()
+		vim.api.nvim_set_current_buf(bufs["a.lua"])
+		vim.api.nvim_win_set_cursor(0, { 2, 0 })
+		vim.cmd("vsplit")
+		local panel_win = vim.api.nvim_get_current_win()
+		vim.api.nvim_win_set_buf(panel_win, helpers.create_buf({ "panel" }))
+		vim.cmd("vsplit")
+		local view_win = vim.api.nvim_get_current_win()
+		vim.api.nvim_win_set_buf(view_win, helpers.create_buf({ "all diffs" }))
+		vim.api.nvim_set_current_win(panel_win)
+		helpers.mock(require("fude.ui.sidepanel"), "find_target_window", function()
+			return view_win
+		end)
+		local notification
+		helpers.mock(vim, "notify", function(msg)
+			notification = msg
+		end)
+
+		comments.next_comment_across_files()
+
+		assert.is_nil(opened)
+		assert.are.equal("fude.nvim: No source window available", notification)
+		pcall(vim.api.nvim_win_close, view_win, true)
+		pcall(vim.api.nvim_win_close, panel_win, true)
 	end)
 
 	it("reports an :edit failure instead of raising it", function()

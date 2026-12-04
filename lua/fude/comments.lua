@@ -650,6 +650,8 @@ end
 --- virtualText mode it opens the comment viewer when `auto_view_comment` is on.
 --- @param line number
 local function show_comment_line(line)
+	-- The comment map can be ahead of the file on disk (outdated positions).
+	line = math.min(line, vim.api.nvim_buf_line_count(0))
 	vim.api.nvim_win_set_cursor(0, { line, 0 })
 	local style = config.get_comment_style()
 	if style ~= "inline" and config.opts.auto_view_comment then
@@ -731,7 +733,14 @@ local function goto_comment_across_files(direction)
 	then
 		local panel = state.sidepanel
 		local target_win = require("fude.ui.sidepanel").find_target_window(panel and panel.win)
-		if not target_win or target_win == current_win or vim.api.nvim_win_get_config(target_win).relative ~= "" then
+		-- find_target_window's last fallback is any other window, which may hold
+		-- another special buffer (an all-diffs view, the comment browser in a split).
+		if
+			not target_win
+			or target_win == current_win
+			or vim.api.nvim_win_get_config(target_win).relative ~= ""
+			or vim.bo[vim.api.nvim_win_get_buf(target_win)].buftype ~= ""
+		then
 			vim.notify("fude.nvim: No source window available", vim.log.levels.WARN)
 			return
 		end
@@ -744,8 +753,14 @@ local function goto_comment_across_files(direction)
 	end
 	local name = vim.api.nvim_buf_get_name(0)
 	local current_path = name ~= "" and diff.make_relative(vim.fn.fnamemodify(name, ":p"), repo_root) or nil
-	local target =
-		data.find_adjacent_comment_location(nav_files, state.comment_map, current_path, vim.fn.line("."), direction)
+	local target = data.find_adjacent_comment_location(
+		nav_files,
+		state.comment_map,
+		current_path,
+		vim.fn.line("."),
+		direction,
+		vim.api.nvim_buf_line_count(0)
+	)
 	if not target then
 		return
 	end
@@ -769,9 +784,7 @@ local function goto_comment_across_files(direction)
 		end
 		require("fude.ui.sidepanel").reveal_file(target.path)
 	end
-	-- The comment map can be ahead of the file on disk (outdated positions).
-	local line = math.min(target.line, vim.api.nvim_buf_line_count(0))
-	show_comment_line(line)
+	show_comment_line(target.line)
 end
 
 --- Navigate to the next comment in the current file.
