@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "slug": "alloy-verification",
+  "title": "/develop-v2 で構造の制約が絡む開発を Alloy で設計検証する",
+  "date": "2026-12-05",
+  "branch": "feat/alloy-verification",
+  "pr": {
+    "number": 350,
+    "url": "https://github.com/flexphere/fude.nvim/pull/350"
+  },
+  "revision": 1,
+  "hearing": {
+    "questions_asked": 2,
+    "prd_drafts": 1,
+    "ac_checks": 2,
+    "ac_check_findings": 3,
+    "prd_changes_after_approval": 3
+  },
+  "implementation": {
+    "tasks": 4,
+    "commits": null,
+    "review_rounds": 2,
+    "must_by_round": [
+      0,
+      0
+    ],
+    "must_total": 0,
+    "rounds_after_copilot": 0,
+    "review_end": {
+      "capped_revisions": 0,
+      "capped_after_copilot": 0,
+      "long_after_copilot": 0,
+      "max_rounds": 2,
+      "late_must_rounds": 0
+    },
+    "acceptance": {
+      "total": 26,
+      "met": 20,
+      "partial": 0,
+      "unmet": 0,
+      "unverified": 6,
+      "manual": 6,
+      "auto_without_evidence": 0,
+      "red_fail": 20,
+      "red_skipped": 0,
+      "mutation_killed": 20,
+      "mutation_survived": 0,
+      "auto_without_mutation": 0
+    },
+    "tests_failed": 0
+  },
+  "decisions": {
+    "total": 14,
+    "by_judge": 3,
+    "high": 1,
+    "escalated_to_user": 0
+  },
+  "copilot": {
+    "comments": 0,
+    "fixed": 0,
+    "reply_only": 0,
+    "declined": 0,
+    "timed_out": false
+  },
+  "revisions": {
+    "count": 0,
+    "rework": 0,
+    "requirement_change": 0
+  },
+  "phase_hours": {
+    "hearing": 0.13,
+    "prd_approval": 0.06,
+    "implementing": 0.38,
+    "reviewing": 0.63,
+    "pr": 0.01,
+    "reporting": 0.0
+  },
+  "unresolved": 7,
+  "verification": null
+}

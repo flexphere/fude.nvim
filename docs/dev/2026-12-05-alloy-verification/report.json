@@ -4,9 +4,9 @@
   "date": "2026-12-05",
   "branch": "feat/alloy-verification",
   "base": "origin/main",
-  "status": "レビュー対応中",
+  "status": "完了",
   "generatedBy": "/develop-v2",
-  "summary": "レビューは 2 周目で MUST 0 件になりました。PR を ready for review にし、Copilot のレビューを待っています。",
+  "summary": "完成しました。レビューは 2 周で MUST 0 件、自動の受け入れ基準 20 件はすべて満たし、Copilot の指摘もありません。手動の基準 6 件の動作確認をお願いします。",
   "prd": {
     "approvedAt": "2026-12-05",
     "purpose": "順番に関係なく、ある時点のデータの形（親子の木、参照の解決、キーの名前空間、一意性、パスの包含）で壊れる設計を、PRD の承認前に Alloy でモデルにして検査する手順を /develop-v2 に任意で足す。TLA+ との線引きは性質ごと。",
@@ -766,6 +766,36 @@
   "tests": [],
   "attention": [
     {
+      "kind": "動作確認",
+      "text": "AC18: `python3 -I .claude/skills/develop-v2/templates/build-report.py .claude/skills/develop-v2/templates/report.example.json <scratchpad>/report.html` → ブラウザで開く → 「設計の検証」の節の各行に対応表どおりの文言が見える ※この環境ではブラウザで開けず、偽の DOM で表示を確かめただけです",
+      "ref": "AC18"
+    },
+    {
+      "kind": "動作確認",
+      "text": "AC19: 例の JSON の `verification` をその値に変えたものを scratchpad に作り、ページを作ってブラウザで開く → 節にその文言と理由が見える ※この環境ではブラウザで開けず、偽の DOM で表示を確かめただけです",
+      "ref": "AC19"
+    },
+    {
+      "kind": "動作確認",
+      "text": "AC20: `export XDG_CACHE_HOME=<scratchpad の空のディレクトリ>` → `python3 -I .claude/skills/develop-v2/scripts/run-alloy.py .claude/skills/develop-v2/templates/alloy-example/ThreadRoot.als; echo $?` → JSON に `\"result\": \"ok\"` と `\"expected\": true` の `check`、最後の行に `0` ※実装役が実際の Docker で通ることを確かめ済み（ok・終了コード 0 / violation と in_reply_to・Deleted を含む text / キャッシュの jar と SHA-256）",
+      "ref": "AC20"
+    },
+    {
+      "kind": "動作確認",
+      "text": "AC21: 例のモデルを scratchpad にコピーして、守りを外した版の `check` の `expect 1` を消す → `python3 -I .claude/skills/develop-v2/scripts/run-alloy.py <コピー> --command <その check の名前>; echo $?` → JSON に `\"result\": \"violation\"`・`\"kind\": \"counterexample\"`・`in_reply_to` と `Deleted` を含む `\"text\"`、最後の行に `1` ※実装役が実際の Docker で通ることを確かめ済み（ok・終了コード 0 / violation と in_reply_to・Deleted を含む text / キャッシュの jar と SHA-256）",
+      "ref": "AC21"
+    },
+    {
+      "kind": "動作確認",
+      "text": "AC22: AC20 のあとに `shasum -a 256 \"$XDG_CACHE_HOME/develop-v2/alloy-6.2.0.jar\"` → 制約の値と同じ ※実装役が実際の Docker で通ることを確かめ済み（ok・終了コード 0 / violation と in_reply_to・Deleted を含む text / キャッシュの jar と SHA-256）",
+      "ref": "AC22"
+    },
+    {
+      "kind": "動作確認",
+      "text": "AC23: 4 つのファイルを開き、チェックリストの項目ごとに書かれている箇所を探す → すべての項目に該当する箇所がある",
+      "ref": "AC23"
+    },
+    {
       "kind": "PRD 変更",
       "text": "承認後に PRD の「制約」を変えました（D-007）。tools を足すと、verification 全体を比べる既存のテスト 2 件（test_build_metrics_counts_verification・test_build_metrics_verification_unused）が必ず落ちるため、その期待値に tools を足して通します。既存の欄の値と集計の表示は変わりません。元に戻すなら、制約のその 1 文を消し、tools を metrics.json 以外に出すか既存のテストの比べ方を変えるかを選び直します（AC16 の書き換えが要ります）。",
       "ref": "D-007"
@@ -779,6 +809,11 @@
       "kind": "PRD 変更",
       "text": "承認後に PRD を変えました（D-011）。2 回目（-t text）の実行は、すべてのコマンドではなく違反のコマンドだけを -c で選びます（違反ではない反例が本文に混ざらないように）。AC24 にその確認を足しました。元に戻すなら、制約と AC24 の文面を戻し、2 回目の -c を 1 回目と同じにします。",
       "ref": "D-011"
+    },
+    {
+      "kind": "直さなかった指摘",
+      "text": "レビュー 2 周目の SHOULD 4 件（SIGTERM で後片付けされない、本文を取る 2 回目の例外で違反の結果が error に上書きされる、同じ名前のコマンドが 2 つあると本文を取り違えうる、引数の誤りで JSON が出ない）と MAY 2 件は、手順どおり直していません。直す場合は報告後の修正で依頼してください。run-tlc.py にも同じ形の既存の問題があります。",
+      "ref": "レビュー 2 周目"
     }
   ],
   "revision": 1,
@@ -787,5 +822,9 @@
     "number": 350,
     "url": "https://github.com/flexphere/fude.nvim/pull/350"
   },
-  "copilot": {}
+  "copilot": {
+    "status": "reviewed",
+    "comments": [],
+    "note": "Copilot は 2 回レビューし、どちらも指摘なし（Approval recommended）"
+  }
 }
