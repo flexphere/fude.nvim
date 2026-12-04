@@ -4,9 +4,9 @@
   "date": "2026-12-05",
   "branch": "feat/alloy-verification",
   "base": "origin/main",
-  "status": "実装中",
+  "status": "レビュー対応中",
   "generatedBy": "/develop-v2",
-  "summary": "PRD が承認されました（2026-12-05）。run-alloy.py と例のモデル、報告・指標、手順の変更を実装しています。",
+  "summary": "実装の 3 タスクが済み、draft の PR #350 を作りました。次は経緯を知らないレビュー役が差分を見て、MUST が 0 件になるまで直します。",
   "prd": {
     "approvedAt": "2026-12-05",
     "purpose": "順番に関係なく、ある時点のデータの形（親子の木、参照の解決、キーの名前空間、一意性、パスの包含）で壊れる設計を、PRD の承認前に Alloy でモデルにして検査する手順を /develop-v2 に任意で足す。TLA+ との線引きは性質ごと。",
@@ -537,6 +537,9 @@
   ],
   "revision": 1,
   "revisions": [],
-  "pr": {},
+  "pr": {
+    "number": 350,
+    "url": "https://github.com/flexphere/fude.nvim/pull/350"
+  },
   "copilot": {}
 }
