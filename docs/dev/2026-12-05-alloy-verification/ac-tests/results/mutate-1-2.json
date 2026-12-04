@@ -1,0 +1,106 @@
+{
+  "mode": "mutate",
+  "at": "2026-12-05T01:34:23+09:00",
+  "results": [
+    {
+      "ac": "AC1",
+      "mutation": "killed",
+      "detail": "exit 1: eck', 'result': 'holds', 'scope': 'for 4'}, {'name': 'run$3', 'type': 'run', 'result': 'instance', 'scope': 'for 3'}], 'violation': None, 'seconds': 0.2, 'detail': None, 'error': None}\n\n----------------------------------------------------------------------\nRan 23 tests in 6.890s\n\nFAILED (failures=6)"
+    },
+    {
+      "ac": "AC2",
+      "mutation": "killed",
+      "detail": "exit 1: come\n    self.assertEqual(cmds[name][\"result\"], \"holds\")\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 'no_counterexample' != 'holds'\n- no_counterexample\n+ holds\n\n\n----------------------------------------------------------------------\nRan 23 tests in 6.919s\n\nFAILED (failures=1)"
+    },
+    {
+      "ac": "AC3",
+      "mutation": "killed",
+      "detail": "exit 1: ntax error in /w/Spec.als at line 3 column 9:\\nThere are 1 possible tokens that can appear here:\\nedu.mit.csail.sdg.alloy4.ErrorSyntax: Syntax error at line 3 column 9', 'error': None}\n\n----------------------------------------------------------------------\nRan 23 tests in 6.947s\n\nFAILED (failures=3)"
+    },
+    {
+      "ac": "AC4",
+      "mutation": "killed",
+      "detail": "exit 1: ,\n+             '2': {},\n+             '3': {},\n+             'Comment$1': {'parent': [['Comment$0']], 'root': [['Comment$0']]},\n+             'Comment$2': {'parent': [], 'root': []}}}\n\n----------------------------------------------------------------------\nRan 23 tests in 6.943s\n\nFAILED (failures=1)"
+    },
+    {
+      "ac": "AC5",
+      "mutation": "killed",
+      "detail": "exit 1: 'result': 'holds', 'scope': 'for 4'}, {'name': 'Possible', 'type': 'run', 'result': 'no_instance', 'scope': 'for 3'}], 'violation': None, 'seconds': 0.2, 'detail': None, 'error': None}\n\n----------------------------------------------------------------------\nRan 23 tests in 6.925s\n\nFAILED (failures=2)"
+    },
+    {
+      "ac": "AC6",
+      "mutation": "killed",
+      "detail": "exit 1: ment$1': {'parent': [['Comment$0']], 'root': [['Comment$0']]}, 'Comment$2': {'parent': [], 'root': []}}}, 'text': None}, 'seconds': 0.2, 'detail': '反例の本文（-t text）が空でした', 'error': None}\n\n----------------------------------------------------------------------\nRan 23 tests in 6.973s\n\nFAILED (failures=1)"
+    },
+    {
+      "ac": "AC7",
+      "mutation": "killed",
+      "detail": "exit 1: r 4'}, {'name': 'SameRootSameKey_unguarded', 'type': 'check', 'result': 'holds', 'scope': 'for 4', 'expected': True}], 'violation': None, 'seconds': 0.2, 'detail': None, 'error': None}\n\n----------------------------------------------------------------------\nRan 23 tests in 6.928s\n\nFAILED (failures=1)"
+    },
+    {
+      "ac": "AC8",
+      "mutation": "killed",
+      "detail": "exit 1: omment$2': {'parent': [], 'root': []}}}, 'text': None}, 'seconds': 0.2, 'detail': '反例の本文（-t text）を取れませんでした（docker の終了コード 1）\\nNeverBroken: satisfied against expectation', 'error': None}\n\n----------------------------------------------------------------------\nRan 23 tests in 6.907s\n\nFAILED (failures=2)"
+    },
+    {
+      "ac": "AC9",
+      "mutation": "killed",
+      "detail": "exit 1: ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\nAssertionError: True is not false : 書き込める mount が仕様のディレクトリの中にあります: /private/var/folders/0l/rf6jm_ss66v8j5_m74yqnwf00000gn/T/tmpwggdebh_/model\n\n----------------------------------------------------------------------\nRan 23 tests in 6.919s\n\nFAILED (failures=2)"
+    },
+    {
+      "ac": "AC10",
+      "mutation": "killed",
+      "detail": "exit 1: , '/private/tmp/run-alloy-xbbzjl14:/out', '-w', '/spec', 'eclipse-temurin:21-jre', 'java', '-jar', '/opt/alloy.jar', 'exec', '-f', '-q', '-t', 'text', '-o', '-', '-c', '*', 'Spec.als']\n\n----------------------------------------------------------------------\nRan 23 tests in 6.944s\n\nFAILED (failures=2)"
+    },
+    {
+      "ac": "AC11",
+      "mutation": "killed",
+      "detail": "exit 1:     self.assertIn([\"kill\", name], kills)\n    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ['kill', 'run-alloy-7b31286a2e22'] not found in [['kill', 'run-alloy-7b31286a2e22-x']]\n\n----------------------------------------------------------------------\nRan 23 tests in 6.943s\n\nFAILED (failures=2)"
+    },
+    {
+      "ac": "AC12",
+      "mutation": "killed",
+      "detail": "exit 1: ts/test_run_alloy.py\", line 546, in test_missing_docker_reports_error\n    self.assertTrue(out[\"error\"].strip())\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '' is not true\n\n----------------------------------------------------------------------\nRan 23 tests in 6.951s\n\nFAILED (failures=1)"
+    },
+    {
+      "ac": "AC13",
+      "mutation": "killed",
+      "detail": "exit 1: NE, out[\"detail\"])\n    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 'edu.mit.csail.sdg.alloy4.ErrorSyntax: Syntax error at line 3 column 9' not found in 'Alloy 6.2.0'\n\n----------------------------------------------------------------------\nRan 23 tests in 6.955s\n\nFAILED (failures=1)"
+    },
+    {
+      "ac": "AC14",
+      "mutation": "killed",
+      "detail": "exit 1: de/skills/develop-v2/scripts/test_run_alloy.py\", line 567, in test_checksum_mismatch_removes_download\n    self.assertEqual(code, 2)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^\nAssertionError: 0 != 2\n\n----------------------------------------------------------------------\nRan 23 tests in 7.119s\n\nFAILED (failures=1)"
+    },
+    {
+      "ac": "AC15",
+      "mutation": "killed",
+      "detail": "exit 1: ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: [['--version']] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n['--version']\n\n- [['--version']]\n+ []\n\n----------------------------------------------------------------------\nRan 23 tests in 7.240s\n\nFAILED (failures=1)"
+    },
+    {
+      "ac": "AC24",
+      "mutation": "killed",
+      "detail": "exit 1: ply_to={Comment$1->Comment$0, Comment$2->Comment$0}\n+ this/Deleted={Comment$0}\n+ skolem $SameRootSameKey_unguarded_c1={Comment$2}\n+ skolem $SameRootSameKey_unguarded_c2={Comment$1}\n+ \n\n\n----------------------------------------------------------------------\nRan 23 tests in 6.942s\n\nFAILED (failures=2)"
+    },
+    {
+      "ac": "AC25",
+      "mutation": "killed",
+      "detail": "exit 1: ate/tmp/run-alloy-v_9hf32h:/out', '-w', '/spec', 'eclipse-temurin:21-jre', 'java', '-jar', '/opt/alloy.jar', 'exec', '-f', '-q', '-t', 'text', '-o', '-', '-c', 'Possible', 'Spec.als']]\n\n----------------------------------------------------------------------\nRan 23 tests in 7.003s\n\nFAILED (failures=1)"
+    },
+    {
+      "ac": "AC26",
+      "mutation": "killed",
+      "detail": "exit 1:  line 638, in test_text_failure_keeps_result\n    self.assertIsNone(out[\"violation\"][\"text\"])\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '---Trace---\\n' is not None\n\n----------------------------------------------------------------------\nRan 23 tests in 6.925s\n\nFAILED (failures=1)"
+    },
+    {
+      "ac": "AC16",
+      "mutation": "killed",
+      "detail": "exit 1: ^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'tla': 3, 'alloy': 0} != {'tla': 2, 'alloy': 1}\n- {'alloy': 0, 'tla': 3}\n?           ^         ^\n\n+ {'alloy': 1, 'tla': 2}\n?           ^         ^\n\n\n----------------------------------------------------------------------\nRan 6 tests in 0.199s\n\nFAILED (failures=2)"
+    },
+    {
+      "ac": "AC17",
+      "mutation": "killed",
+      "detail": "exit 1: loy 1）・破れた 1・守り外し 1/3']\n\nFirst differing element 0:\n'性質 3・破れた 1・守り外し 1/3'\n'性質 3（Alloy 1）・破れた 1・守り外し 1/3'\n\n- ['性質 3・破れた 1・守り外し 1/3']\n+ ['性質 3（Alloy 1）・破れた 1・守り外し 1/3']\n?       +++++++++\n\n\n----------------------------------------------------------------------\nRan 6 tests in 0.198s\n\nFAILED (failures=1)"
+    }
+  ]
+}

@@ -3,7 +3,7 @@
   "title": "/develop-v2 で構造の制約が絡む開発を Alloy で設計検証する",
   "branch": "feat/alloy-verification",
   "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-dev-alloy-verification",
-  "phase": "reviewing",
+  "phase": "pr",
   "_phase_values": "hearing | prd_approval | implementing | reviewing | pr | reporting | revising | done（scripts/set-phase.py で進める）",
   "phase_history": [
     {
@@ -21,6 +21,10 @@
     {
       "phase": "reviewing",
       "at": "2026-12-05T01:10:10+09:00"
+    },
+    {
+      "phase": "pr",
+      "at": "2026-12-05T01:47:56+09:00"
     }
   ],
   "hearing": {
@@ -34,7 +38,13 @@
     "judge": null,
     "_note": "SendMessage で続けて頼むための ID（セッションをまたぐと使えない）"
   },
-  "review_outcomes": [],
+  "review_outcomes": [
+    {
+      "revision": 1,
+      "ended": "must0",
+      "rounds": 2
+    }
+  ],
   "_review_outcomes_note": "レビューが終わるたびに {\"revision\": 1, \"ended\": \"must0\" | \"capped\", \"rounds\": 3} を足す（Copilot 対応のあとのレビューには \"after\": \"copilot\" も付ける）",
   "pr": {
     "number": 350,

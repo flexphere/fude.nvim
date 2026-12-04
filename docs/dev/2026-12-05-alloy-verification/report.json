@@ -6,7 +6,7 @@
   "base": "origin/main",
   "status": "レビュー対応中",
   "generatedBy": "/develop-v2",
-  "summary": "実装の 3 タスクが済み、draft の PR #350 を作りました。次は経緯を知らないレビュー役が差分を見て、MUST が 0 件になるまで直します。",
+  "summary": "レビューは 2 周目で MUST 0 件になりました。PR を ready for review にし、Copilot のレビューを待っています。",
   "prd": {
     "approvedAt": "2026-12-05",
     "purpose": "順番に関係なく、ある時点のデータの形（親子の木、参照の解決、キーの名前空間、一意性、パスの包含）で壊れる設計を、PRD の承認前に Alloy でモデルにして検査する手順を /develop-v2 に任意で足す。TLA+ との線引きは性質ごと。",
@@ -63,7 +63,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_all_checks_hold_reports_ok（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_all_checks_hold_reports_ok（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC2",
@@ -73,7 +73,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_commands_list_each_outcome（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_commands_list_each_outcome（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC3",
@@ -83,7 +83,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_counterexample_reports_violation（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_counterexample_reports_violation（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC4",
@@ -93,7 +93,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_counterexample_includes_instance（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_counterexample_includes_instance（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC5",
@@ -103,7 +103,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_run_without_instance_reports_no_instance（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_run_without_instance_reports_no_instance（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC6",
@@ -113,7 +113,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_expected_counterexample_is_ok（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_expected_counterexample_is_ok（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC7",
@@ -123,7 +123,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_unmet_expectation_reports_violation（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_unmet_expectation_reports_violation（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC8",
@@ -133,7 +133,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_expect_zero_with_solution_reports_violation（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_expect_zero_with_solution_reports_violation（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC9",
@@ -143,7 +143,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_docker_args_run_all_commands（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_docker_args_run_all_commands（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC10",
@@ -153,7 +153,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_command_option_selects_command（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_command_option_selects_command（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC11",
@@ -163,7 +163,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_timeout_reports_timeout_and_kills（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_timeout_reports_timeout_and_kills（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC12",
@@ -173,7 +173,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_missing_docker_reports_error（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_missing_docker_reports_error（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC13",
@@ -183,7 +183,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_missing_receipt_reports_error_with_detail（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_missing_receipt_reports_error_with_detail（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC14",
@@ -193,7 +193,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_checksum_mismatch_removes_download（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_checksum_mismatch_removes_download（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC15",
@@ -203,7 +203,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_jar_option_skips_download（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_jar_option_skips_download（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC24",
@@ -213,7 +213,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_counterexample_includes_text（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_counterexample_includes_text（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC25",
@@ -223,7 +223,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_no_instance_runs_docker_once（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_no_instance_runs_docker_once（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC26",
@@ -233,7 +233,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_text_failure_keeps_result（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_text_failure_keeps_result（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC16",
@@ -243,7 +243,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_build_metrics_counts_verification_tools（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_build_metrics_counts_verification_tools（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC17",
@@ -253,7 +253,7 @@
       "red": "fail",
       "mutation": "killed",
       "result": "met",
-      "evidence": "test_aggregate_metrics_shows_alloy_count（通過、mutate killed。レビュー役 1 周目）"
+      "evidence": "test_aggregate_metrics_shows_alloy_count（通過、mutate killed。レビュー役 1・2 周目）"
     },
     {
       "id": "AC18",
@@ -659,6 +659,45 @@
           "response": "直した"
         }
       ]
+    },
+    {
+      "round": 2,
+      "revision": 1,
+      "must": 0,
+      "should": 4,
+      "may": 2,
+      "findings": [
+        {
+          "severity": "SHOULD",
+          "summary": "SIGTERM で止められるとコンテナと一時ディレクトリが残り JSON も出ない（run-alloy.py:166。run-tlc.py も同じ）",
+          "response": "直さない（2 周目以降の SHOULD・MAY は記録して報告で示す）"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "2 回目（本文を取る実行）の例外で 1 回目の違反の結果が error に上書きされる（run-alloy.py:380）",
+          "response": "直さない（2 周目以降の SHOULD・MAY は記録して報告で示す）"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "同じ名前のコマンドが 2 つあると本文が別のコマンドのものになりうる（run-alloy.py:289）",
+          "response": "直さない（2 周目以降の SHOULD・MAY は記録して報告で示す）"
+        },
+        {
+          "severity": "SHOULD",
+          "summary": "引数の誤り（--timeout 10m など）では JSON が出ない（run-alloy.py:325。run-tlc.py も同じ）",
+          "response": "直さない（2 周目以降の SHOULD・MAY は記録して報告で示す）"
+        },
+        {
+          "severity": "MAY",
+          "summary": "解に instances が無いと理由なく本文が null になる",
+          "response": "直さない（2 周目以降の SHOULD・MAY は記録して報告で示す）"
+        },
+        {
+          "severity": "MAY",
+          "summary": "Ctrl-C を 2 回押すと docker rm -f に届かない",
+          "response": "直さない（2 周目以降の SHOULD・MAY は記録して報告で示す）"
+        }
+      ]
     }
   ],
   "unresolved": [
@@ -666,6 +705,36 @@
       "severity": "既存",
       "summary": "run-tlc.py にも、コンテナができる前の時間切れで docker kill が空振りする問題と、ダウンロード中の Ctrl-C で traceback が出る問題がある（run-alloy.py では直した）",
       "reason": "この開発の範囲（Alloy）の外の既存のスクリプト。別の開発で直すのがよい"
+    },
+    {
+      "severity": "SHOULD",
+      "summary": "SIGTERM で止められるとコンテナと一時ディレクトリが残り JSON も出ない（run-alloy.py:166。run-tlc.py も同じ）",
+      "reason": "レビュー 2 周目の指摘。手順により 2 周目以降は MUST だけを直す"
+    },
+    {
+      "severity": "SHOULD",
+      "summary": "2 回目（本文を取る実行）の例外で 1 回目の違反の結果が error に上書きされる（run-alloy.py:380）",
+      "reason": "レビュー 2 周目の指摘。手順により 2 周目以降は MUST だけを直す"
+    },
+    {
+      "severity": "SHOULD",
+      "summary": "同じ名前のコマンドが 2 つあると本文が別のコマンドのものになりうる（run-alloy.py:289）",
+      "reason": "レビュー 2 周目の指摘。手順により 2 周目以降は MUST だけを直す"
+    },
+    {
+      "severity": "SHOULD",
+      "summary": "引数の誤り（--timeout 10m など）では JSON が出ない（run-alloy.py:325。run-tlc.py も同じ）",
+      "reason": "レビュー 2 周目の指摘。手順により 2 周目以降は MUST だけを直す"
+    },
+    {
+      "severity": "MAY",
+      "summary": "解に instances が無いと理由なく本文が null になる",
+      "reason": "レビュー 2 周目の指摘。手順により 2 周目以降は MUST だけを直す"
+    },
+    {
+      "severity": "MAY",
+      "summary": "Ctrl-C を 2 回押すと docker rm -f に届かない",
+      "reason": "レビュー 2 周目の指摘。手順により 2 周目以降は MUST だけを直す"
     }
   ],
   "tasks": [
