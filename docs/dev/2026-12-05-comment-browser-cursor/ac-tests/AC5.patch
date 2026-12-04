@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -618,7 +618,7 @@
+ 			end
+ 
+ 			-- Follow the selected thread to its new row (the nearest row when it is gone)
+-			local new_idx = M.find_entry_index(new_entries, selected_key, selected_idx)
++			local new_idx = M.find_entry_index(new_entries, selected_key, 1)
+ 			browser.current_entry_idx = new_idx
+ 			if vim.api.nvim_win_is_valid(left_win) then
+ 				pcall(vim.api.nvim_win_set_cursor, left_win, { new_idx, 0 })

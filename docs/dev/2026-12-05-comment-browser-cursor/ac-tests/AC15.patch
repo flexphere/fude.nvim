@@ -1,0 +1,21 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -545,6 +545,8 @@
+ 	local function refresh()
+ 		browser.refresh_seq = browser.refresh_seq + 1
+ 		local seq = browser.refresh_seq
++		local selected_idx = browser.current_entry_idx
++		local selected_key = M.build_entry_key(entries[selected_idx])
+ 		fetch_issue_comments(function(new_issue_comments)
+ 			-- A browser that was closed or replaced (stop -> start, reopened)
+ 			-- touches nothing: close_browser() below would close the current one.
+@@ -576,9 +578,6 @@
+ 				return
+ 			end
+ 
+-			-- The row selected now (the cursor may have moved since the request)
+-			local selected_idx = browser.current_entry_idx
+-			local selected_key = M.build_entry_key(entries[selected_idx])
+ 
+ 			-- Rebuild left pane
+ 			browser.entries = new_entries

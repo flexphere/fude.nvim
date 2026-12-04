@@ -1,0 +1,19 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -473,6 +473,7 @@
+ 	-- selects it again and a reset session starts without one.
+ 	local function save_position(idx)
+ 		positions[state] = { key = M.build_entry_key(entries[idx]), index = idx }
++		M._last_position = positions[state]
+ 	end
+ 
+ 	-- WinClosed autocmd
+@@ -491,7 +492,7 @@
+ 	-- Show the row selected when the browser was last closed in this session
+ 	-- (the nearest row when it is gone), else the first one
+ 	if #entries > 0 then
+-		local saved = positions[state]
++		local saved = positions[state] or M._last_position
+ 		local idx = saved and M.find_entry_index(entries, saved.key, saved.index) or 1
+ 		browser.current_entry_idx = idx
+ 		pcall(vim.api.nvim_win_set_cursor, left_win, { idx, 0 })

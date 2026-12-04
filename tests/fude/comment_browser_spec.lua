@@ -528,3 +528,568 @@ describe("comment browser open helpers", function()
 		assert.are.same({}, browser_mod.find_thread_comments(nil, issues))
 	end)
 end)
+
+-- Acceptance tests of docs/dev/2026-12-05-comment-browser-cursor/prd.md.
+-- PR-level comment fetches are captured so a test decides when (and in which
+-- order) each open / refresh result lands.
+describe("comment browser cursor", function()
+	local sync = require("fude.comments.sync")
+	local requests, issues
+
+	--- Review threads whose root ids are `ids`, listed in that order (the
+	--- browser sorts newest first, so the first id gets the newest timestamp).
+	local function set_threads(st, ids)
+		local comments = {}
+		for i, id in ipairs(ids) do
+			table.insert(comments, {
+				id = id,
+				path = "a.lua",
+				line = id * 10,
+				body = "thread-" .. id,
+				user = { login = "me" },
+				created_at = string.format("2026-01-%02dT00:00:00Z", 20 - i),
+			})
+		end
+		st.comments = comments
+		st.comment_map = data.build_comment_map(comments)
+	end
+
+	local function start_session(ids)
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 42
+		config.state.github_user = "me"
+		set_threads(config.state, ids)
+	end
+
+	before_each(function()
+		config.setup({ drafts = { enabled = false } })
+		requests, issues = {}, {}
+		helpers.mock(require("fude.diff"), "get_repo_root", function()
+			return "/repo"
+		end)
+		helpers.mock(sync, "fetch_pr_level_comments", function(_, cb)
+			table.insert(requests, cb)
+		end)
+		helpers.mock(vim, "notify", function() end)
+	end)
+
+	after_each(function()
+		browser_mod.close()
+		helpers.cleanup()
+	end)
+
+	--- Let a captured fetch land with the given PR-level comments.
+	local function deliver(cb, issue_comments)
+		cb(issue_comments or issues)
+	end
+
+	local function open_browser()
+		local n = #requests
+		browser_mod.open()
+		assert.are.equal(n + 1, #requests)
+		deliver(requests[n + 1])
+		return config.state.comment_browser
+	end
+
+	local function refresh(browser)
+		local n = #requests
+		press(browser.left_buf, "R")
+		assert.are.equal(n + 1, #requests)
+		return requests[n + 1]
+	end
+
+	local function wait_request(n)
+		assert.is_true(helpers.wait_for(function()
+			return #requests >= n
+		end))
+		return requests[n]
+	end
+
+	local function select_row(browser, row)
+		vim.api.nvim_set_current_win(browser.left_win)
+		vim.api.nvim_win_set_cursor(browser.left_win, { row, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = browser.left_buf })
+	end
+
+	--- Row ids of the list: the root id of a thread, "issue" for the PR-level row.
+	local function list_ids(browser)
+		local ids = {}
+		for _, e in ipairs(browser.entries) do
+			table.insert(ids, e.type == "issue" and "issue" or e.comments[1].id)
+		end
+		return ids
+	end
+
+	local function upper_text(browser)
+		return table.concat(vim.api.nvim_buf_get_lines(browser.upper_buf, 0, -1, false), "\n")
+	end
+
+	--- The thread `id` is selected: the list cursor is on its row `row` and the
+	--- thread pane shows its comments and no other thread's.
+	local function assert_selected(browser, id, row)
+		assert.are.equal(row, vim.api.nvim_win_get_cursor(browser.left_win)[1])
+		local entry = browser.entries[row]
+		assert.are.equal("review", entry.type)
+		assert.are.equal(id, entry.comments[1].id)
+		local text = upper_text(browser)
+		assert.is_truthy(text:find("thread-" .. id, 1, true))
+		for _, other in ipairs(list_ids(browser)) do
+			if other ~= id and other ~= "issue" then
+				assert.is_nil(text:find("thread-" .. other, 1, true))
+			end
+		end
+	end
+
+	--- SavedIsShown: while the browser of the current session is open, the saved
+	--- position is the key of its selected row.
+	local function assert_saved_is_shown(browser, id)
+		assert.are.equal(browser, config.state.comment_browser)
+		local pos = browser_mod._saved_position(config.state)
+		assert.is_not_nil(pos)
+		assert.are.equal("review:" .. id, pos.key)
+		assert.are.equal(vim.api.nvim_win_get_cursor(browser.left_win)[1], pos.index)
+	end
+
+	--- What a dropped result must leave untouched (ShowsLatest / DroppedChangesNothing).
+	local function snapshot(browser)
+		return {
+			current = config.state.comment_browser == browser,
+			open = vim.api.nvim_win_is_valid(browser.left_win),
+			ids = list_ids(browser),
+			row = vim.api.nvim_win_get_cursor(browser.left_win)[1],
+			upper = upper_text(browser),
+			position = vim.deepcopy(browser_mod._saved_position(config.state)),
+		}
+	end
+
+	it("keeps the selected thread when R reorders the list", function()
+		start_session({ 1, 2, 3 })
+		local browser = open_browser()
+		select_row(browser, 2)
+		assert_selected(browser, 2, 2)
+		local req = refresh(browser)
+		set_threads(config.state, { 1, 3, 2 })
+		deliver(req)
+		assert.are.same({ 1, 3, 2 }, list_ids(browser))
+		assert_selected(browser, 2, 3)
+	end)
+
+	it("keeps the replied thread selected after it moves to the top", function()
+		start_session({ 1, 2 })
+		local browser = open_browser()
+		select_row(browser, 2)
+		assert_selected(browser, 2, 2)
+		helpers.mock(sync, "reply_to_comment", function(id, _, cb)
+			assert.are.equal(2, id)
+			table.insert(config.state.comments, {
+				id = 10,
+				in_reply_to_id = 2,
+				path = "a.lua",
+				line = 20,
+				body = "reply-body",
+				user = { login = "me" },
+				created_at = "2026-03-01T00:00:00Z",
+			})
+			config.state.comment_map = data.build_comment_map(config.state.comments)
+			cb(nil)
+		end)
+		local n = #requests
+		vim.api.nvim_buf_set_lines(browser.lower_buf, 0, -1, false, { "reply-body" })
+		press(browser.lower_buf, "<CR>")
+		deliver(wait_request(n + 1))
+		assert.are.same({ 2, 1 }, list_ids(browser))
+		assert_selected(browser, 2, 1)
+		assert.is_truthy(upper_text(browser):find("reply-body", 1, true))
+	end)
+
+	it("reopens on the thread selected when it was closed", function()
+		start_session({ 1, 2 })
+		local browser = open_browser()
+		select_row(browser, 2)
+		press(browser.left_buf, "q")
+		assert.is_nil(config.state.comment_browser)
+		browser = open_browser()
+		assert_selected(browser, 2, 2)
+	end)
+
+	it("starts on the first row after the review session is reset", function()
+		start_session({ 1, 2 })
+		local browser = open_browser()
+		select_row(browser, 2)
+		press(browser.left_buf, "q")
+		assert.is_nil(config.state.comment_browser)
+		-- the closed browser left its selection saved in the session
+		assert.are.equal("review:2", browser_mod._saved_position(config.state).key)
+		config.reset_state()
+		start_session({ 1, 2 })
+		browser = open_browser()
+		assert_selected(browser, 1, 1)
+	end)
+
+	it("falls back to the nearest row when the selected thread is gone after R", function()
+		-- (i) row 2 of 3 is gone, another thread came: row 2 of the new 3
+		start_session({ 1, 2, 3 })
+		local browser = open_browser()
+		select_row(browser, 2)
+		local req = refresh(browser)
+		set_threads(config.state, { 1, 3, 4 })
+		deliver(req)
+		assert.are.same({ 1, 3, 4 }, list_ids(browser))
+		assert_selected(browser, 3, 2)
+		-- (ii) row 3 of 3 is gone: row 2 of the new 2
+		set_threads(config.state, { 1, 2, 3 })
+		deliver(refresh(browser))
+		select_row(browser, 3)
+		assert_selected(browser, 3, 3)
+		req = refresh(browser)
+		set_threads(config.state, { 1, 2 })
+		deliver(req)
+		assert.are.same({ 1, 2 }, list_ids(browser))
+		assert_selected(browser, 2, 2)
+	end)
+
+	it("reopens on the nearest row when the saved thread is gone", function()
+		-- (i) row 2 of 3 is gone, another thread came: row 2 of the new 3
+		start_session({ 1, 2, 3 })
+		local browser = open_browser()
+		select_row(browser, 2)
+		press(browser.left_buf, "q")
+		set_threads(config.state, { 1, 3, 4 })
+		browser = open_browser()
+		assert.are.same({ 1, 3, 4 }, list_ids(browser))
+		assert_selected(browser, 3, 2)
+		-- (ii) row 3 of 3 is gone: row 2 of the new 2
+		press(browser.left_buf, "q")
+		set_threads(config.state, { 1, 2, 3 })
+		browser = open_browser()
+		select_row(browser, 3)
+		press(browser.left_buf, "q")
+		set_threads(config.state, { 1, 2 })
+		browser = open_browser()
+		assert.are.same({ 1, 2 }, list_ids(browser))
+		assert_selected(browser, 2, 2)
+	end)
+
+	it("keeps the edited thread selected after the list is rebuilt", function()
+		start_session({ 1, 2 })
+		local browser = open_browser()
+		select_row(browser, 2)
+		assert_selected(browser, 2, 2)
+		helpers.mock(sync, "edit_comment", function(id, _, cb)
+			assert.are.equal(2, id)
+			-- another thread arrives meanwhile, so the edited one moves down
+			set_threads(config.state, { 3, 1, 2 })
+			cb(nil)
+		end)
+		local n = #requests
+		press(browser.upper_buf, "e")
+		assert.are.equal("edit", browser.mode)
+		vim.api.nvim_buf_set_lines(browser.lower_buf, 0, -1, false, { "edited" })
+		press(browser.lower_buf, "<CR>")
+		deliver(wait_request(n + 1))
+		assert.are.same({ 3, 1, 2 }, list_ids(browser))
+		assert_selected(browser, 2, 3)
+	end)
+
+	it("keeps the PR-level row selected after posting a PR comment", function()
+		start_session({ 1, 2 })
+		issues = { { id = 90, body = "pr-level", user = { login = "me" }, created_at = "2025-12-01T00:00:00Z" } }
+		local browser = open_browser()
+		assert.are.same({ 1, 2, "issue" }, list_ids(browser))
+		select_row(browser, 3)
+		assert.are.equal("new_pr_comment", browser.mode)
+		helpers.mock(require("fude.gh"), "create_issue_comment", function(_, body, cb)
+			issues = vim.list_extend(vim.deepcopy(issues), {
+				{ id = 91, body = body, user = { login = "me" }, created_at = "2026-02-01T00:00:00Z" },
+			})
+			cb(nil, {})
+		end)
+		local n = #requests
+		vim.api.nvim_buf_set_lines(browser.lower_buf, 0, -1, false, { "new-pr-comment" })
+		press(browser.lower_buf, "<CR>")
+		deliver(wait_request(n + 1))
+		assert.are.same({ "issue", 1, 2 }, list_ids(browser))
+		assert.are.equal(1, vim.api.nvim_win_get_cursor(browser.left_win)[1])
+		assert.are.equal("issue", browser.entries[1].type)
+		assert.is_truthy(upper_text(browser):find("new-pr-comment", 1, true))
+		assert.is_nil(upper_text(browser):find("thread-", 1, true))
+	end)
+
+	-- ShowsLatest (BrowserCursor_g4_unguarded.cfg)
+	it("discards an older refresh result that lands after a newer one", function()
+		start_session({ 1 })
+		local browser = open_browser()
+		assert_selected(browser, 1, 1)
+		assert_saved_is_shown(browser, 1)
+		local req1 = refresh(browser)
+		local req2 = refresh(browser)
+		set_threads(config.state, { 2 })
+		deliver(req2)
+		assert.are.same({ 2 }, list_ids(browser))
+		assert_selected(browser, 2, 1)
+		assert_saved_is_shown(browser, 2)
+		local before = snapshot(browser)
+		set_threads(config.state, { 1, 2 })
+		deliver(req1)
+		assert.are.same(before, snapshot(browser))
+		assert.are.same({ 2 }, list_ids(browser))
+		assert_selected(browser, 2, 1)
+		assert_saved_is_shown(browser, 2)
+	end)
+
+	-- ShowsLatest (BrowserCursor_g4_unguarded.cfg)
+	it("discards an older refresh result that lands before a newer one", function()
+		start_session({ 1 })
+		local browser = open_browser()
+		local req1 = refresh(browser)
+		local req2 = refresh(browser)
+		local before = snapshot(browser)
+		set_threads(config.state, { 2, 1 })
+		deliver(req1)
+		assert.are.same(before, snapshot(browser))
+		assert.are.same({ 1 }, list_ids(browser))
+		assert_selected(browser, 1, 1)
+		assert_saved_is_shown(browser, 1)
+		deliver(req2)
+		assert.are.same({ 2, 1 }, list_ids(browser))
+		assert_selected(browser, 1, 2)
+		assert_saved_is_shown(browser, 1)
+		browser_mod.close()
+
+		-- The trace of the model: B1 opens, opening again replaces it with B2;
+		-- R twice in B2, and the first result lands first with an empty list.
+		config.reset_state()
+		start_session({ 1 })
+		open_browser()
+		local b2 = open_browser()
+		assert.are.same({ 1 }, list_ids(b2))
+		req1 = refresh(b2)
+		req2 = refresh(b2)
+		before = snapshot(b2)
+		set_threads(config.state, {})
+		deliver(req1, {})
+		assert.are.same(before, snapshot(b2))
+		assert.are.equal(b2, config.state.comment_browser)
+		assert_saved_is_shown(b2, 1)
+		set_threads(config.state, { 1 })
+		deliver(req2)
+		assert.are.equal(b2, config.state.comment_browser)
+		assert_selected(b2, 1, 1)
+		assert_saved_is_shown(b2, 1)
+	end)
+
+	-- KeepSelection (BrowserCursor_g2_unguarded.cfg)
+	it("follows the selection at callback time when the cursor moves during a refresh", function()
+		start_session({ 1, 2 })
+		local browser = open_browser()
+		assert_selected(browser, 1, 1)
+		assert_saved_is_shown(browser, 1)
+		local req = refresh(browser)
+		select_row(browser, 2)
+		assert_selected(browser, 2, 2)
+		assert_saved_is_shown(browser, 2)
+		set_threads(config.state, { 2, 1 })
+		deliver(req)
+		assert.are.same({ 2, 1 }, list_ids(browser))
+		assert_selected(browser, 2, 1)
+		assert_saved_is_shown(browser, 2)
+	end)
+
+	-- NoForeignChange (BrowserCursor_g1b_unguarded.cfg)
+	it("ignores an empty refresh result of a browser that is no longer current", function()
+		-- B1 stays open across config.reset_state(), then B2 opens
+		start_session({ 2 })
+		local b1 = open_browser()
+		local old_state = config.state
+		local req = refresh(b1)
+		config.reset_state()
+		start_session({ 1 })
+		local b2 = open_browser()
+		assert.are_not.equal(b1, b2)
+		assert_saved_is_shown(b2, 1)
+		set_threads(old_state, {})
+		deliver(req, {})
+		assert.are.equal(b2, config.state.comment_browser)
+		assert.is_true(vim.api.nvim_win_is_valid(b2.left_win))
+		assert_selected(b2, 1, 1)
+		assert_saved_is_shown(b2, 1)
+		browser_mod.close()
+		config.state = old_state
+		browser_mod.close()
+
+		-- The trace of the model: opening again closes B1 and opens B2, then a
+		-- reply sent from B1 succeeds and refreshes the closed B1 with an empty list.
+		config.reset_state()
+		start_session({ 2 })
+		b1 = open_browser()
+		local reply_cb
+		helpers.mock(sync, "reply_to_comment", function(_, _, cb)
+			reply_cb = cb
+		end)
+		vim.api.nvim_buf_set_lines(b1.lower_buf, 0, -1, false, { "reply" })
+		press(b1.lower_buf, "<CR>")
+		assert.is_not_nil(reply_cb)
+		b2 = open_browser()
+		assert.is_false(vim.api.nvim_win_is_valid(b1.left_win))
+		assert_saved_is_shown(b2, 2)
+		local n = #requests
+		reply_cb(nil)
+		req = wait_request(n + 1)
+		set_threads(config.state, {})
+		deliver(req, {})
+		assert.are.equal(b2, config.state.comment_browser)
+		assert.is_true(vim.api.nvim_win_is_valid(b2.left_win))
+		assert_selected(b2, 2, 1)
+		assert_saved_is_shown(b2, 2)
+	end)
+
+	-- SavedIsShown (BrowserCursor_g1b_unguarded_pos.cfg)
+	it("keeps the saved position when a closed browser's refresh lands", function()
+		start_session({ 2 })
+		local b1 = open_browser()
+		assert_saved_is_shown(b1, 2)
+		local req = refresh(b1)
+		press(b1.left_buf, "q")
+		assert.is_nil(config.state.comment_browser)
+		set_threads(config.state, { 1 })
+		local b2 = open_browser()
+		assert_selected(b2, 1, 1)
+		assert_saved_is_shown(b2, 1)
+		-- B1 would select k2 if it rebuilt from this list
+		set_threads(config.state, { 2 })
+		deliver(req)
+		assert.are.equal("review:1", browser_mod._saved_position(config.state).key)
+		assert_selected(b2, 1, 1)
+		assert_saved_is_shown(b2, 1)
+		browser_mod.close()
+
+		-- The trace of the model: opening again replaces B1 with B2 (no close in between)
+		config.reset_state()
+		start_session({ 1 })
+		b1 = open_browser()
+		req = refresh(b1)
+		b2 = open_browser()
+		assert_saved_is_shown(b2, 1)
+		set_threads(config.state, { 2 })
+		deliver(req)
+		assert.are.equal("review:1", browser_mod._saved_position(config.state).key)
+		assert_selected(b2, 1, 1)
+		assert_saved_is_shown(b2, 1)
+	end)
+
+	-- SavedWhenClosed (BrowserCursor_g1b_unguarded_writecurrent.cfg)
+	it("does not save a position into a new session from an old refresh", function()
+		start_session({ 1, 2 })
+		local browser = open_browser()
+		select_row(browser, 2)
+		assert_saved_is_shown(browser, 2)
+		local old_state = config.state
+		local req = refresh(browser)
+		config.reset_state()
+		start_session({ 1, 2 })
+		assert.is_nil(browser_mod._saved_position(config.state))
+		set_threads(old_state, { 2, 1 })
+		deliver(req)
+		assert.is_nil(browser_mod._saved_position(config.state))
+		config.state = old_state
+	end)
+end)
+
+-- Row keys (Alloy RowKey.als: KeyUnique / KeyStable counterexamples)
+describe("build_entry_key", function()
+	local function fmt(s)
+		return s
+	end
+
+	it("gives different keys to draft rows sharing a path and start line", function()
+		local rows = data.merge_draft_entries({}, {
+			{
+				key = "o/r:#42:line:a.lua:10:10",
+				kind = "line",
+				body = "short",
+				saved_at = "2026-01-02T00:00:00Z",
+				path = "a.lua",
+				start_line = 10,
+				end_line = 10,
+			},
+			{
+				key = "o/r:#42:line:a.lua:10:12",
+				kind = "line",
+				body = "range",
+				saved_at = "2026-01-01T00:00:00Z",
+				path = "a.lua",
+				start_line = 10,
+				end_line = 12,
+			},
+		}, "/repo", fmt)
+		assert.are.equal(2, #rows)
+		local k1, k2 = browser_mod.build_entry_key(rows[1]), browser_mod.build_entry_key(rows[2])
+		assert.is_string(k1)
+		assert.is_string(k2)
+		assert.are_not.equal(k1, k2)
+	end)
+
+	it("gives a deleted-root thread the same key before and after its replies change", function()
+		local function rows_of(comments)
+			return data.build_comment_browser_entries(data.build_comment_map(comments), {}, "/repo", fmt, nil, nil, comments)
+		end
+		local before = rows_of({
+			{ id = 2, in_reply_to_id = 1, path = "a.lua", line = 5, body = "c2", created_at = "2026-01-01T00:00:00Z" },
+		})
+		local after = rows_of({
+			{ id = 3, in_reply_to_id = 1, path = "a.lua", line = 5, body = "c3", created_at = "2026-01-02T00:00:00Z" },
+		})
+		assert.are.equal(1, #before)
+		assert.are.equal(1, #after)
+		assert.are.equal(2, before[1].comments[1].id)
+		assert.are.equal(3, after[1].comments[1].id)
+		local key = browser_mod.build_entry_key(before[1])
+		assert.is_string(key)
+		assert.are.equal(key, browser_mod.build_entry_key(after[1]))
+		assert.are.equal("review:1", key)
+	end)
+
+	it("gives different keys to an issue row and a draft row whose draft key is issue", function()
+		local issue_row = data.build_comment_browser_entries(
+			{},
+			{ { id = 9, body = "pr-level", created_at = "2026-01-01T00:00:00Z" } },
+			"/repo",
+			fmt
+		)[1]
+		assert.are.equal("issue", issue_row.type)
+		local draft_row = data.merge_draft_entries({}, {
+			{ key = "issue", kind = "issue", body = "draft", saved_at = "2026-01-02T00:00:00Z" },
+		}, "/repo", fmt)[1]
+		assert.are.equal("draft", draft_row.type)
+		local ki, kd = browser_mod.build_entry_key(issue_row), browser_mod.build_entry_key(draft_row)
+		assert.is_string(ki)
+		assert.is_string(kd)
+		assert.are_not.equal(ki, kd)
+	end)
+end)
+
+describe("find_entry_index", function()
+	local entries = {
+		{ type = "review", thread_key = 1 },
+		{ type = "issue" },
+		{ type = "draft", draft_key = "k" },
+	}
+
+	it("returns the row whose key matches", function()
+		assert.are.equal(1, browser_mod.find_entry_index(entries, "review:1", 3))
+		assert.are.equal(2, browser_mod.find_entry_index(entries, "issue", 1))
+		assert.are.equal(3, browser_mod.find_entry_index(entries, "draft:k", 1))
+	end)
+
+	it("falls back to the given row when no row has the key", function()
+		assert.are.equal(2, browser_mod.find_entry_index(entries, "review:9", 2))
+		assert.are.equal(2, browser_mod.find_entry_index(entries, nil, 2))
+	end)
+
+	it("clamps an out-of-range fallback to the list", function()
+		assert.are.equal(3, browser_mod.find_entry_index(entries, "review:9", 7))
+		assert.are.equal(1, browser_mod.find_entry_index(entries, "review:9", 0))
+		assert.are.equal(1, browser_mod.find_entry_index(entries, "review:9", nil))
+	end)
+end)

@@ -24,7 +24,7 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
   - `thread_key` は `comments/data.build_comment_browser_entries` がグループ分けに使うキー（`resolve_thread_key`: 根の ID。根が消えたときはその ID）を行に足したもの。
   - `draft_key` は `comments/data.merge_draft_entries` が `drafts.list_drafts()` の各要素の `key` を行に足したもの。
 - **行の引き当て** `M.find_entry_index(entries, key, fallback_index)`（純粋関数）: キーが同じ行の番号。無ければ `fallback_index` を `[1, #entries]` に収めた値。
-- **保存する位置** `config.state.comment_browser_position = { key, index }`。選択が変わるたび（開いたとき、左ペインの CursorMoved、作り直し）に、ブラウザを開いたときの `config.state`（捕まえた表）に書く。
+- **保存する位置** `positions[st] = { key, index }`（`positions` は `lua/fude/ui/comment_browser.lua` のモジュールの中の弱い参照の表、`st` はブラウザを開いたときの `config.state`（捕まえた表））。選択が変わるたび（開いたとき、左ペインの CursorMoved、作り直し）に書く。テストからは `M._saved_position(st)` で読む。
 - **開くとき**: 保存した位置のキーで引き当て、無ければ保存した `index` を収めた行、保存が無ければ 1 行目。
 - **作り直し（`refresh()`）のコールバック**: `config.state.comment_browser ~= browser`（閉じた・別のブラウザが開いた）なら何もしない（空の一覧で `close_browser()` を呼ぶことも含めて）。戻すキーと行番号は、R を押した時点ではなく **コールバックの時点** の選択から読む。
 - **最後の依頼だけを表示**: ブラウザごとに依頼の番号（`browser.refresh_seq`）を持ち、`refresh()` を呼ぶたびに 1 つ進めてコールバックに渡す。コールバックの時点で番号が `browser.refresh_seq` と違う（後に新しい依頼がある）結果は、一覧も選択も保存した位置も変えずに捨てる（空の一覧で閉じることもしない）。`refresh()` は `R`、返信・編集・新規 PR コメントの成功、削除の成功から呼ばれる。
@@ -38,7 +38,7 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
 | AC2 | スレッド B を選んで返信し、返信の成功で B が一覧の先頭に移ったとき、B（1 行目）が選ばれている | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor keeps the replied thread selected after it moves to the top」 | | |
 | AC3 | スレッド B を選んで閉じ、同じレビューのセッションで開き直したとき、B が選ばれている | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor reopens on the thread selected when it was closed」 | | |
 | AC4 | スレッド B を選んで閉じ、`:FudeReviewStop` の後（`config.reset_state()` の後）に開いたとき、1 行目が選ばれている | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor starts on the first row after the review session is reset」 | | |
-| AC5 | 行が 3 つの一覧で n 行目のスレッドを選んで `R` を押し、そのスレッドが作り直した一覧に無いとき、min(n, 新しい一覧の行数) 行目が選ばれている。確かめる入力は 2 つ: (i) 2 行目を選び、作り直した一覧も 3 行（2 行目のスレッドが消え、別のスレッドが 1 つ増えた）→ 2 行目、(ii) 3 行目を選び、作り直した一覧が 2 行（3 行目のスレッドが消えた）→ 2 行目 | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor falls back to the nearest row when the selected thread is gone after R」 | | |
+| AC5 | 行が 3 つの一覧で n 行目のスレッドを選んで `R` を押し、そのスレッドが作り直した一覧に無いとき、min(n, 新しい一覧の行数) 行目が選ばれている。確かめる入力は 2 つ: (i) 2 行目を選び、作り直した一覧も 3 行（2 行目のスレッドが消え、別のスレッドが 1 つ増えた）→ 2 行目、(ii) 3 行目を選び、作り直した一覧が 2 行（3 行目のスレッドが消えた）→ 2 行目（既存の挙動） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor falls back to the nearest row when the selected thread is gone after R」 | | |
 | AC6 | 行が 3 つの一覧で n 行目のスレッドを選んで閉じ、開き直したときにそのスレッドが一覧に無いとき、min(n, 一覧の行数) 行目が選ばれている。確かめる入力は 2 つ: (i) 2 行目を選んで閉じ、開き直した一覧が 3 行（そのスレッドが消え、別のスレッドが 1 つ増えた）→ 2 行目、(ii) 3 行目を選んで閉じ、開き直した一覧が 2 行（そのスレッドが消えた）→ 2 行目 | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor reopens on the nearest row when the saved thread is gone」 | | |
 | AC7 | スレッド k1 だけの一覧で k1 を選んで `R` を 2 回押し、2 回目の結果（一覧 [k2]）が先に届いて k2 が選ばれ、続いて 1 回目の結果（一覧 [k1, k2]）が届いたとき、一覧は [k2] のままで k2 が選ばれている（古い依頼の結果は捨てる。性質 `ShowsLatest`） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor discards an older refresh result that lands after a newer one」 | | |
 | AC14 | 一覧 [k1] で `R` を 2 回押し、1 回目の結果（一覧 [k2, k1]）が 2 回目の結果より先に届いたとき、1 回目の結果が届いた直後（2 回目の結果が届く前）の一覧は [k1] のままである（性質 `ShowsLatest`） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor discards an older refresh result that lands before a newer one」 | | |
@@ -47,7 +47,7 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
 | AC17 | PR 全体のコメントの行を選んで新規 PR コメントを送信し、送信の成功のあとの作り直しでその行が一覧の先頭に移ったとき、PR 全体のコメントの行（1 行目）が選ばれている | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor keeps the PR-level row selected after posting a PR comment」 | | |
 | AC8 | ブラウザ B1 を開いたまま `config.reset_state()` の後に B2 を開き、B1 の作り直しの結果が空の一覧で届いたとき、B2 は開いたままである（性質 `NoForeignChange`） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor ignores an empty refresh result of a browser that is no longer current」 | | |
 | AC9 | 一覧 [k2] で B1 を開いて `R` を押し、取得中に B1 を閉じて、一覧 [k1] で B2 を開いた（k1 が選ばれる）後に、B1 の結果（B1 が作り直せば k2 を選ぶ一覧）が届いたとき、保存した位置のキーは k1（B2 で選ばれている行のキー）である（性質 `SavedIsShown`） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor keeps the saved position when a closed browser's refresh lands」 | | |
-| AC10 | 作り直しの結果が届く前に `config.reset_state()` が起き、その後に結果が届いたとき、新しいセッションの `comment_browser_position` は nil のままである（性質 `SavedWhenClosed`） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor does not save a position into a new session from an old refresh」 | | |
+| AC10 | 作り直しの結果が届く前に `config.reset_state()` が起き、その後に結果が届いたとき、新しいセッションの保存した位置（`M._saved_position(config.state)`）は nil のままである（性質 `SavedWhenClosed`） | 自動 | `tests/fude/comment_browser_spec.lua`「comment browser cursor does not save a position into a new session from an old refresh」 | | |
 | AC11 | 同じ path・同じ開始行で終了行の違う line の下書き 2 つ（`a.lua` の 10-10 行と 10-12 行）から作った 2 つの下書きの行に、`build_entry_key` が違うキーを返す（性質 `KeyUnique`） | 自動 | `tests/fude/comment_browser_spec.lua`「build_entry_key gives different keys to draft rows sharing a path and start line」 | | |
 | AC12 | 根（id 1）が消えたスレッドで、作り直しの前は返信 id 2 だけ、後は返信 id 3 だけ（どちらも `in_reply_to_id = 1`）のとき、前後の行に `build_entry_key` が同じキーを返す（性質 `KeyStable`） | 自動 | `tests/fude/comment_browser_spec.lua`「build_entry_key gives a deleted-root thread the same key before and after its replies change」 | | |
 | AC13 | `draft_key = "issue"` の下書きの行と PR 全体のコメントの行に、`build_entry_key` が違うキーを返す（性質 `KeyUnique`） | 自動 | `tests/fude/comment_browser_spec.lua`「build_entry_key gives different keys to an issue row and a draft row whose draft key is issue」 | | |
@@ -55,7 +55,7 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
 ## 設計の検証
 仕様と出力は `docs/dev/2026-12-05-comment-browser-cursor/tla/`（TLA+、`BrowserCursor.tla`）・`docs/dev/2026-12-05-comment-browser-cursor/alloy/`（Alloy、`RowKey.als`）にある。TLA+ の定数は `Keys: 3, MaxSessions: 2, MaxBrowsers: 2, MaxReq: 2`（`BrowserCursor_large.cfg` の `Keys: 2, MaxBrowsers: 3, MaxReq: 3` でも成立。3・3・3 は最初の検査で 600 秒の時間切れ）。Alloy は `for 4 but exactly 2 Snap, 8 Str, 8 Row`。PRD の承認時の直し（最後の依頼だけを表示）を受けて TLA+ を検査し直した。下の表は直した設計の結果。
 
-守り（TLA+）: G1b = コールバックで `config.state.comment_browser ~= browser` なら何もしない、G2 = コールバックの時点の選択を使う、G4 = 依頼の番号が `browser.refresh_seq` と違う結果を捨てる。位置はいつもブラウザを開いたときの `config.state`（捕まえた表）に書く。守り（Alloy）: g1 = 下書きのキーに drafts のキーを使う、g2 = スレッドのキーに解決した根を使う、g3 = 種類ごとの接頭辞。
+守り（TLA+）: G1b = コールバックで `config.state.comment_browser ~= browser` なら何もしない、G2 = コールバックの時点の選択を使う、G4 = 依頼の番号が `browser.refresh_seq` と違う結果を捨てる。位置はいつもブラウザを開いたときの `config.state`（捕まえた表）をキーにして書く。守り（Alloy）: g1 = 下書きのキーに drafts のキーを使う、g2 = スレッドのキーに解決した根を使う、g3 = 種類ごとの接頭辞。
 
 | 性質 | 道具 | 説明 | 結果 | 守りを外した版の結果 | 基準 |
 |---|---|---|---|---|---|
@@ -124,7 +124,7 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
 - 既存の挙動: `:FudeReviewStop` は開いている comment browser を閉じない。古いセッションのブラウザで `q` を押すと、`close_browser()` は今の `config.state.comment_browser` を閉じる。今回は変えない。
 
 ## 制約
-- 保存する位置は `config.state` に持ち、`config.reset_state()` で消える（`:FudeReviewStop` で忘れる）。CLAUDE.md の State Dependencies の表を更新する。
+- 保存する位置は `lua/fude/ui/comment_browser.lua` のモジュールの中の表（キーはブラウザを開いたときの `config.state` の表、弱い参照）に持つ。`config.reset_state()` で `config.state` が作り直されると、新しいセッションからは見えない（`:FudeReviewStop` で忘れる）。`config.state` にフィールドを足さないので、CLAUDE.md の State Dependencies の表は変えない。
 - 行の同一性の判定（キーの組み立て・行の引き当て）は純粋関数にし（`build_*` / `find_*` の命名）、テストを書く。
 - 一覧の並び（`last_ts` の新しい順）、表示の文言、キーマップは変えない。
 - CLAUDE.md の Quality Rules（`make all`、テスト、`stylua`、README・`doc/fude.txt`・CLAUDE.md の Architecture の更新）に従う。
@@ -141,3 +141,5 @@ GitHub の PR レビュー・ローカルレビューで、comment browser を�
 
 | 日付 | 変更 | 理由 |
 |---|---|---|
+| 2026-12-05 | AC5 の基準の文の末尾に「（既存の挙動）」を足した | D-008 |
+| 2026-12-05 | 保存する位置を `config.state.comment_browser_position` からモジュールの中の弱い参照の表（キーは開いたときの `config.state`）に移した（制約・設計・AC10） | D-010 |

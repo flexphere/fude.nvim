@@ -1,0 +1,12 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -548,9 +548,6 @@
+ 		fetch_issue_comments(function(new_issue_comments)
+ 			-- A browser that was closed or replaced (stop -> start, reopened)
+ 			-- touches nothing: close_browser() below would close the current one.
+-			if config.state.comment_browser ~= browser then
+-				return
+-			end
+ 			-- A newer refresh is in flight: only the latest request is shown
+ 			if seq ~= browser.refresh_seq then
+ 				return

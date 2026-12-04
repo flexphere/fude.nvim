@@ -9,7 +9,18 @@
   "summary": "PRD が承認されました。実装（テストを先に書く 2 段）に入ります。",
   "generatedBy": "/develop-v2",
   "tests": [],
-  "attention": [],
+  "attention": [
+    {
+      "text": "承認後に PRD を変えた点: AC5 の基準の文に「（既存の挙動）」を足しました。スレッドが消えたときに近い行へ置く挙動は今のコードと同じで、テストが実装の前から通ったためです（D-008）。元に戻すには、文から「（既存の挙動）」を消し、ac-tests.json の AC5 の existing を外して、テストに保存した位置の確認を足します。",
+      "ref": "D-008 · AC5",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "承認後に PRD を変えた点: 保存する位置を `config.state.comment_browser_position` から、comment_browser.lua のモジュールの中の弱い参照の表（キーはブラウザを開いたときの `config.state`）に移しました。CLAUDE.md の編集をエージェント経由の承認では行わない決まりのため、CLAUDE.md の State Dependencies の表に行を足さずに済む形にしました（D-010）。挙動と寿命は同じです。元に戻すには、位置を `config.state` に戻して `config.lua` に既定値を足し、CLAUDE.md の表に `| comment_browser_position | ui/comment_browser | ui/comment_browser |` を足し、PRD の制約を元の文に戻します。",
+      "ref": "D-010",
+      "kind": "PRD 変更"
+    }
+  ],
   "acceptance": [],
   "prd": {
     "approvedAt": "2026-12-05",
@@ -28,7 +39,20 @@
       "並び・文言・キーマップは変えない",
       "CLAUDE.md の Quality Rules"
     ],
-    "changes": [],
+    "changes": [
+      {
+        "date": "2026-12-05",
+        "change": "AC5 を既存の挙動と明記",
+        "reason": "D-008",
+        "field": "AC5"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "保存する位置をモジュールの中の弱い参照の表に移した",
+        "reason": "D-010",
+        "field": "制約"
+      }
+    ],
     "verification": [
       "固定のテスト: make all",
       "find_entry_index の単体テスト"
@@ -172,11 +196,83 @@
       "decided": "含める",
       "reason": "承認時のユーザーの指示",
       "refs": "AC16, AC17"
+    },
+    {
+      "at": "2026-12-05 02:45",
+      "phase": "実装",
+      "severity": "低",
+      "by": "判断役",
+      "id": "D-008",
+      "title": "AC5 を既存の挙動とする",
+      "severityReason": "PRD の文言とテストの扱いだけで、挙動は変わらない",
+      "background": "AC5 のテストが実装の前から通った（今の refresh は行番号を min(行番号, 行数) に収める）。目的は『今の挙動』と書くが基準の文に『（既存の挙動）』が無かった",
+      "options": [
+        "既存の挙動と明記し existing: true",
+        "テストを強めて保存した位置も照らす"
+      ],
+      "decided": "既存の挙動と明記し existing: true",
+      "reason": "目的が今の挙動と明記しており、テストを強めると基準の範囲を超え AC9・AC10 と重なる",
+      "impact": "PRD の AC5 の文、ac-tests.json",
+      "revisit": "fallback を壊すパッチが AC5 でも単体テストでも killed にならないとき",
+      "refs": "AC5",
+      "prdChange": true
+    },
+    {
+      "at": "2026-12-05 02:45",
+      "phase": "実装",
+      "severity": "低",
+      "by": "判断役",
+      "id": "D-009",
+      "title": "AC4 のテストに『閉じたセッションに位置が残る』途中の手を残す",
+      "severityReason": "テストの中だけの話",
+      "background": "AC4 は文のとおりだけだと実装の前から通る。実装役が reset_state の前に位置が保存されていることを照らす手を足した",
+      "options": [
+        "途中の手を残す",
+        "手を外し AC4 を既存の挙動にする"
+      ],
+      "decided": "途中の手を残す",
+      "reason": "忘れる前に覚えていることが前提で、無いと何も覚えない実装でも通る。AC4 は新しい制約で既存の挙動ではない",
+      "impact": "tests/fude/comment_browser_spec.lua の AC4",
+      "revisit": "位置の保存場所が config.state 以外に変わるとき",
+      "refs": "AC4"
+    },
+    {
+      "id": "D-010",
+      "title": "保存する位置を config.state ではなくモジュールの中の弱い参照の表に持つ",
+      "at": "2026-12-05 03:20",
+      "phase": "実装",
+      "severity": "中",
+      "severityReason": "承認された PRD の制約を書き換え、CLAUDE.md の Architecture の更新（Quality Rule 5）を満たさないまま終わる",
+      "by": "判断役",
+      "background": "config.state に新しいフィールドを足すと check-state-deps が CLAUDE.md の表の行を求めて落ちる。CLAUDE.md の編集はエージェント経由の承認では行わない決まりで、ユーザー本人の承認を確かめられなかった（届いた言葉は「cもお願い」で、メインが示した選択肢 (c)『CLAUDE.md を変えない形に設計を変える』と読める）",
+      "options": [
+        "モジュールの中の弱い参照の表（キーは開いたときの config.state）",
+        "ユーザー本人の承認まで止める"
+      ],
+      "decided": "モジュールの中の弱い参照の表",
+      "reason": "利用者から見える挙動と寿命は同じ（reset_state は表を作り直す）。TLA+ の守り『捕まえた表に書く』も同じ意味で残る。commands.lua の last_command など、モジュールの中に状態を持つ前例がある",
+      "impact": "comment_browser.lua、config.lua の変更を取り消す、テストとパッチの参照",
+      "revisit": "ユーザー本人が CLAUDE.md の編集を承認したとき（config.state に戻し、表に行を足す）",
+      "refs": "AC3, AC4, AC9, AC10",
+      "prdChange": true
     }
   ],
   "reviews": [],
   "unresolved": [],
-  "tasks": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "comment browser で見ていたスレッドを選んだままにする（コードとテスト）",
+      "status": "完了",
+      "owner": "impl-1"
+    },
+    {
+      "id": "T2",
+      "title": "ドキュメント（README・doc/fude.txt・CLAUDE.md）",
+      "status": "完了（CLAUDE.md の Architecture は D-010 により未更新）",
+      "owner": "impl-2"
+    }
+  ],
   "revision": 1,
   "revisions": [],
   "pr": {
