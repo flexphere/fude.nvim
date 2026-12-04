@@ -39,6 +39,12 @@
         "change": "既存のテスト 2 件は期待値に tools を足して通すと明記",
         "reason": "D-007",
         "field": "制約"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "AC24〜AC26 を追加、AC21 に violation.text の確認を追加、制約の出力に violation.text を追加",
+        "reason": "D-010",
+        "field": "AC24"
       }
     ]
   },
@@ -134,6 +140,24 @@
       "how": "テスト `test_jar_option_skips_download`"
     },
     {
+      "id": "AC24",
+      "text": "`expects` が -1 の `check` が `solution` を持つとき、偽の `docker` が 2 回目に `-t text` を含み `-t json` を含まない引数で呼ばれ、その標準出力に書いた本文が出力の JSON の `violation.text` になる",
+      "verify": "auto",
+      "how": "テスト `test_counterexample_includes_text`"
+    },
+    {
+      "id": "AC25",
+      "text": "違反が `no_instance` のとき、偽の `docker` の `run` が 1 回だけ呼ばれ、出力の JSON の `violation.text` が null になる",
+      "verify": "auto",
+      "how": "テスト `test_no_instance_runs_docker_once`"
+    },
+    {
+      "id": "AC26",
+      "text": "AC24 の 2 回目の `docker` が終了コード 1 で終わったとき、出力の JSON の `violation.text` が null で、`result` が `\"violation\"`、`violation.kind` が `\"counterexample\"`、終了コードが 1 になる",
+      "verify": "auto",
+      "how": "テスト `test_text_failure_keeps_result`"
+    },
+    {
       "id": "AC16",
       "text": "性質 3 つ（1 つ目は `tool: \"tla\"`・`result: \"holds\"`・`guard.result: \"violated\"`、2 つ目は `tool` 無し・`result: \"holds\"`・`guard.result: \"holds\"`、3 つ目は `tool: \"alloy\"`・`result: \"violated\"`・`guard` 無し）を持つ `verification`（`used: true`）を含む `report.json` から `build-metrics.py` で作った `metrics.json` の `verification.tools` が `{\"tla\": 2, \"alloy\": 1}` になる（`tool` の無い性質は `tla` に数える）",
       "verify": "auto",
@@ -165,9 +189,9 @@
     },
     {
       "id": "AC21",
-      "text": "例のモデルの守りを外した版の `check` を 1 つ `--command` で選び、`expect 1` を外したコピーを scratchpad に作って実際の Docker で走らせたとき、出力が `\"result\": \"violation\"` と `violation.kind` が `\"counterexample\"` を持ち、終了コードが 1 になる",
+      "text": "例のモデルの守りを外した版の `check` を 1 つ `--command` で選び、`expect 1` を外したコピーを scratchpad に作って実際の Docker で走らせたとき、出力が `\"result\": \"violation\"` と `violation.kind` が `\"counterexample\"` と、`in_reply_to` と `Deleted` の値を含む `violation.text` を持ち、終了コードが 1 になる",
       "verify": "manual",
-      "how": "例のモデルを scratchpad にコピーして、守りを外した版の `check` の `expect 1` を消す → `python3 -I .claude/skills/develop-v2/scripts/run-alloy.py <コピー> --command <その check の名前>; echo $?` → JSON に `\"result\": \"violation\"` と `\"kind\": \"counterexample\"`、最後の行に `1`"
+      "how": "例のモデルを scratchpad にコピーして、守りを外した版の `check` の `expect 1` を消す → `python3 -I .claude/skills/develop-v2/scripts/run-alloy.py <コピー> --command <その check の名前>; echo $?` → JSON に `\"result\": \"violation\"`・`\"kind\": \"counterexample\"`・`in_reply_to` と `Deleted` を含む `\"text\"`、最後の行に `1`"
     },
     {
       "id": "AC22",
@@ -358,6 +382,27 @@
       "impact": "report.html の KIND、SKILL.md の verification の説明",
       "revisit": "",
       "refs": "AC18"
+    },
+    {
+      "id": "D-010",
+      "title": "違反に解があるときは -t text でも走らせ、本文を violation.text に入れる",
+      "at": "2026-12-05 01:15",
+      "phase": "実装",
+      "severity": "高",
+      "severityReason": "目的 2（反例を正しく PRD に書き戻し、テストの入力にする）の中心に効き、誤ったデータが受け入れ基準に黙って流れ込む種類の誤りだから",
+      "by": "判断役",
+      "prdChange": true,
+      "background": "Alloy 6.2.0 の receipt.json の instances[].values がアトム 1 つ分ずれ、存在しないアトムまで含むと分かった（-t text の出力と食い違う）。violation.instance をそのまま読むと反例を誤る。",
+      "options": [
+        "文書に「-t text で出し直して読む」と書く",
+        "run-alloy.py が -t text でも走らせ violation.text に入れる",
+        "既知の問題として制約に書くだけ"
+      ],
+      "decided": "run-alloy.py が解のある違反で -t text を 2 回目に走らせ、本文を violation.text に入れる。instance は残し、values は使わないと明記する",
+      "reason": "モデル役が Docker を自分で組み立てずに、1 回の呼び出しで正しい反例を受け取れる（目的 3）。instance を残せば AC4 は変えずに済む。合格のときの挙動と時間は変わらない。",
+      "impact": "run-alloy.py、test_run_alloy.py、PRD の制約と AC21・AC24〜AC26、SKILL.md・model-prompt.md",
+      "revisit": "-t text の本文が安定して取れないと分かったとき、Alloy を上げて values が正しくなったとき",
+      "refs": "AC21, AC24〜AC26"
     }
   ],
   "reviews": [],
@@ -388,6 +433,11 @@
       "kind": "PRD 変更",
       "text": "承認後に PRD の「制約」を変えました（D-007）。tools を足すと、verification 全体を比べる既存のテスト 2 件（test_build_metrics_counts_verification・test_build_metrics_verification_unused）が必ず落ちるため、その期待値に tools を足して通します。既存の欄の値と集計の表示は変わりません。元に戻すなら、制約のその 1 文を消し、tools を metrics.json 以外に出すか既存のテストの比べ方を変えるかを選び直します（AC16 の書き換えが要ります）。",
       "ref": "D-007"
+    },
+    {
+      "kind": "PRD 変更",
+      "text": "承認後に PRD を変えました（D-010）。Alloy 6.2.0 の JSON 出力では反例の中身（values）がずれるため、run-alloy.py が違反のときに -t text でも走らせ、正しい本文を violation.text に入れます。基準 AC24〜AC26 を足し、AC21 に確認を 1 つ足しました。元に戻すなら、PRD の AC24〜AC26 と制約の text の文を消し、run-alloy.py の 2 回目の実行と text の欄を除きます。",
+      "ref": "D-010"
     }
   ],
   "revision": 1,
