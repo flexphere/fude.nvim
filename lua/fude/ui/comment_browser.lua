@@ -92,6 +92,105 @@ function M.find_entry_open_target(entry, pr_url)
 	return first, nil, first == nil and "No comment under cursor" or nil
 end
 
+--- The identity of a list row, kept across rebuilds of the list: a review
+--- thread by its root comment id (the first comment's `in_reply_to_id`, else
+--- its `id` — the id a reply is sent to), the PR-level row by its type (there
+--- is only one), a draft row by its draft key. A thread whose root is a
+--- comment of the viewer's pending review is keyed by its path and line range
+--- instead (`pending:<path>:<start_line>:<line>`): editing or deleting a
+--- pending comment re-creates the pending review, which gives every pending
+--- comment a new id. nil when the row has none. Pure.
+--- @param entry table|nil browser entry
+--- @param pending_review_id number|nil the pending review the entry was built with
+--- @return string|nil
+function M.build_entry_key(entry, pending_review_id)
+	if type(entry) ~= "table" then
+		return nil
+	end
+	if entry.type == "issue" then
+		return "issue"
+	end
+	if entry.type == "draft" then
+		return type(entry.draft_key) == "string" and ("draft:" .. entry.draft_key) or nil
+	end
+	local first = type(entry.comments) == "table" and entry.comments[1] or nil
+	if type(first) ~= "table" then
+		return nil
+	end
+	local is_root = first.in_reply_to_id == nil or first.in_reply_to_id == vim.NIL
+	if
+		is_root
+		and pending_review_id ~= nil
+		and first.pull_request_review_id == pending_review_id
+		and type(entry.path) == "string"
+		and type(entry.line) == "number"
+	then
+		local start_line = type(entry.start_line) == "number" and entry.start_line or entry.line
+		return string.format("pending:%s:%d:%d", entry.path, start_line, entry.line)
+	end
+	local root = util.null_to(first.in_reply_to_id, first.id)
+	if root == nil or root == vim.NIL then
+		return nil
+	end
+	return "review:" .. tostring(root)
+end
+
+--- The row to select in a (re)built list: the one row whose key is `key`,
+--- else (no row or several rows have it) `row` kept within the list (the
+--- last row when the list is shorter), else the first row. 0 for an empty
+--- list. Pure.
+--- @param entries table[] browser entries
+--- @param key string|nil key of the row selected before (build_entry_key)
+--- @param row number|nil row selected before
+--- @param pending_review_id number|nil the pending review `entries` were built with
+--- @return number index
+--- @return boolean matched whether the row was found by its key
+function M.find_entry_index(entries, key, row, pending_review_id)
+	local count = #(entries or {})
+	if count == 0 then
+		return 0, false
+	end
+	if key ~= nil then
+		local found
+		for i, entry in ipairs(entries) do
+			if M.build_entry_key(entry, pending_review_id) == key then
+				if found then
+					found = nil
+					break
+				end
+				found = i
+			end
+		end
+		if found then
+			return found, true
+		end
+	end
+	if type(row) ~= "number" or row < 1 then
+		return 1, false
+	end
+	return math.min(math.floor(row), count), false
+end
+
+--- Remember the selected row (key and row number) in the review session the
+--- browser was opened in, so a reopened browser starts there. Called when the
+--- selection changes (the user moves, a refresh rebuilds the list, or opening
+--- found the remembered row), which covers every way the browser closes.
+--- @param browser table
+local function remember_position(browser)
+	if config.state ~= browser.session_state then
+		return
+	end
+	local idx = browser.current_entry_idx
+	local entry = (browser.entries or {})[idx]
+	if not entry then
+		return
+	end
+	config.state.comment_browser_position = {
+		key = M.build_entry_key(entry, browser.entries_pending_review_id),
+		row = idx,
+	}
+end
+
 --- Close the comment browser and clean up all windows.
 local function close_browser()
 	local state = config.state
@@ -408,6 +507,13 @@ local function create_browser(entries, issue_comments)
 		entries = entries,
 		issue_comments = issue_comments,
 		current_entry_idx = 0,
+		-- The review session this browser belongs to; its selection is
+		-- remembered there (comment_browser_position) and nowhere else
+		session_state = state,
+		-- The pending review the entries were built with: a pending thread's key
+		-- (build_entry_key) is read against it, not the live state, which a
+		-- re-created pending review has already changed
+		entries_pending_review_id = state.pending_review_id,
 		closing = false,
 		mode = "reply", -- "reply" | "edit" | "new_pr_comment"
 		augroup = nil,
@@ -430,10 +536,19 @@ local function create_browser(entries, issue_comments)
 		end,
 	})
 
-	-- Show first entry
-	if #entries > 0 then
-		browser.current_entry_idx = 1
-		update_right_panes(browser, entries[1], state.comments or {}, issue_comments)
+	-- Show the entry selected when the browser was closed last in this
+	-- session (by key, else the same row number), else the first one
+	local position = state.comment_browser_position or {}
+	local first_idx, matched = M.find_entry_index(entries, position.key, position.row, browser.entries_pending_review_id)
+	if first_idx > 0 then
+		browser.current_entry_idx = first_idx
+		pcall(vim.api.nvim_win_set_cursor, left_win, { first_idx, 0 })
+		update_right_panes(browser, entries[first_idx], state.comments or {}, issue_comments)
+		-- A row found only by its row number does not replace the remembered
+		-- key: the next open still looks for the row the user selected
+		if matched then
+			remember_position(browser)
+		end
 	end
 
 	-- CursorMoved handler on left pane
@@ -453,6 +568,7 @@ local function create_browser(entries, issue_comments)
 			end
 			browser.current_entry_idx = cursor_line
 			update_right_panes(browser, entries[cursor_line], state.comments or {}, issue_comments)
+			remember_position(browser)
 		end,
 	})
 
@@ -480,6 +596,11 @@ local function create_browser(entries, issue_comments)
 	-- Refresh the browser (re-fetch and rebuild)
 	local function refresh()
 		fetch_issue_comments(function(new_issue_comments)
+			-- A result arriving after the browser closed neither reopens it nor
+			-- moves the remembered position (the row selected when it closed)
+			if browser.closing then
+				return
+			end
 			local diff = require("fude.diff")
 			local repo_root = diff.get_repo_root()
 			if not repo_root then
@@ -501,8 +622,13 @@ local function create_browser(entries, issue_comments)
 				return
 			end
 
+			-- The row to keep selected: the same row by key, else the old row number
+			local selected_key = M.build_entry_key(current_entry(), browser.entries_pending_review_id)
+			local new_idx = M.find_entry_index(new_entries, selected_key, browser.current_entry_idx, state.pending_review_id)
+
 			-- Rebuild left pane
 			browser.entries = new_entries
+			browser.entries_pending_review_id = state.pending_review_id
 			browser.open_ctx = get_ui().capture_open_context()
 			browser.issue_comments = new_issue_comments
 			entries = new_entries
@@ -538,12 +664,8 @@ local function create_browser(entries, issue_comments)
 				})
 			end
 
-			-- Clamp cursor
-			local new_idx = math.min(browser.current_entry_idx, #new_entries)
-			if new_idx < 1 then
-				new_idx = 1
-			end
 			browser.current_entry_idx = new_idx
+			remember_position(browser)
 			if vim.api.nvim_win_is_valid(left_win) then
 				pcall(vim.api.nvim_win_set_cursor, left_win, { new_idx, 0 })
 			end
@@ -557,8 +679,33 @@ local function create_browser(entries, issue_comments)
 	local pending_submit_key
 	local pending_submit_snapshot
 
-	-- Restore lower pane to default state after successful submit
-	local function restore_lower_after_submit()
+	-- Re-render after a review comment mutation once both the lower pane is
+	-- restored (and the draft removed) and the backend has fetched the comments
+	-- again: the GitHub backend calls back before its fetch, so a refresh at
+	-- callback time would rebuild the list from the comments as they were. The
+	-- local backend has updated them before calling back, so it starts ready.
+	-- @return table join { restored, refreshed, on_refreshed() }
+	local function new_refresh_join()
+		local join = { restored = false, refreshed = config.state.review_mode == "local" }
+		function join.try()
+			if join.restored and join.refreshed and not join.done then
+				join.done = true
+				refresh()
+				get_ui().refresh_visible_extmarks()
+			end
+		end
+		function join.on_refreshed()
+			join.refreshed = true
+			join.try()
+		end
+		return join
+	end
+
+	-- Restore lower pane to default state after successful submit. With a
+	-- refresh join (review comment mutations) the re-render waits for the
+	-- backend's fetch; without one (PR-level comments, which the browser fetches
+	-- itself) it re-renders right away.
+	local function restore_lower_after_submit(join)
 		vim.schedule(function()
 			if pending_submit_key then
 				drafts.remove_if_unchanged(pending_submit_key, pending_submit_snapshot)
@@ -588,8 +735,13 @@ local function create_browser(entries, issue_comments)
 			-- Re-render only after the draft is gone: the local backend calls back
 			-- synchronously, so a refresh run by the caller would still see it and
 			-- keep the `✎draft` marker in the list and the diff.
-			refresh()
-			get_ui().refresh_visible_extmarks()
+			if join then
+				join.restored = true
+				join.try()
+			else
+				refresh()
+				get_ui().refresh_visible_extmarks()
+			end
 		end)
 	end
 
@@ -642,6 +794,7 @@ local function create_browser(entries, issue_comments)
 				-- comment_map. Resolve from the selected thread, not the inline map.
 				local first = entry.comments[1]
 				local reply_target_id = util.null_to(first.in_reply_to_id, first.id)
+				local join = new_refresh_join()
 				get_sync().reply_to_comment(reply_target_id, body, function(err)
 					if err then
 						vim.notify("fude.nvim: Reply failed: " .. err, vim.log.levels.ERROR)
@@ -649,8 +802,8 @@ local function create_browser(entries, issue_comments)
 						return
 					end
 					vim.notify("fude.nvim: Reply posted", vim.log.levels.INFO)
-					restore_lower_after_submit()
-				end)
+					restore_lower_after_submit(join)
+				end, join.on_refreshed)
 			end
 		elseif browser.mode == "edit" then
 			local target_comment = browser.edit_target
@@ -663,6 +816,7 @@ local function create_browser(entries, issue_comments)
 					local pending_key = comments_mod.find_pending_key(target_comment.id)
 					if pending_key and state.pending_comments[pending_key] then
 						state.pending_comments[pending_key].body = body
+						local join = new_refresh_join()
 						get_sync().sync_pending_review(function(err)
 							vim.schedule(function()
 								if err then
@@ -672,11 +826,12 @@ local function create_browser(entries, issue_comments)
 									refresh()
 								else
 									vim.notify("fude.nvim: Pending comment updated", vim.log.levels.INFO)
-									restore_lower_after_submit()
+									restore_lower_after_submit(join)
 								end
 							end)
-						end)
+						end, join.on_refreshed)
 					else
+						local join = new_refresh_join()
 						get_sync().edit_comment(target_comment.id, body, function(err)
 							if err then
 								vim.notify("fude.nvim: Edit failed: " .. err, vim.log.levels.ERROR)
@@ -684,10 +839,11 @@ local function create_browser(entries, issue_comments)
 								return
 							end
 							vim.notify("fude.nvim: Comment updated", vim.log.levels.INFO)
-							restore_lower_after_submit()
-						end)
+							restore_lower_after_submit(join)
+						end, join.on_refreshed)
 					end
 				else
+					local join = new_refresh_join()
 					get_sync().edit_comment(target_comment.id, body, function(err)
 						if err then
 							vim.notify("fude.nvim: Edit failed: " .. err, vim.log.levels.ERROR)
@@ -695,8 +851,8 @@ local function create_browser(entries, issue_comments)
 							return
 						end
 						vim.notify("fude.nvim: Comment updated", vim.log.levels.INFO)
-						restore_lower_after_submit()
-					end)
+						restore_lower_after_submit(join)
+					end, join.on_refreshed)
 				end
 			elseif entry.type == "issue" then
 				get_gh().update_issue_comment(target_comment.id, body, function(err, _)
@@ -1011,6 +1167,8 @@ local function create_browser(entries, issue_comments)
 					if pending_key then
 						state.pending_comments[pending_key] = nil
 					end
+					-- The list is rebuilt once the comments were fetched again (or
+					-- right after a failure, since the comment is gone locally)
 					get_sync().sync_pending_review(function(err)
 						vim.schedule(function()
 							if err then
@@ -1019,17 +1177,30 @@ local function create_browser(entries, issue_comments)
 								vim.notify("fude.nvim: Pending comment deleted", vim.log.levels.INFO)
 							end
 							get_ui().refresh_extmarks()
-							refresh()
 						end)
+					end, function()
+						vim.schedule(refresh)
 					end)
 				else
+					local deleted = false
+					local refreshed = config.state.review_mode == "local"
+					-- Rebuilt once the comment is deleted and the comments were fetched
+					-- again (the GitHub backend calls back before its fetch)
 					get_sync().delete_comment(target_comment.id, function(err)
 						if err then
 							vim.notify("fude.nvim: Delete failed: " .. err, vim.log.levels.ERROR)
 							return
 						end
 						vim.notify("fude.nvim: Comment deleted", vim.log.levels.INFO)
-						refresh()
+						deleted = true
+						if refreshed then
+							refresh()
+						end
+					end, function()
+						refreshed = true
+						if deleted then
+							refresh()
+						end
 					end)
 				end
 			end

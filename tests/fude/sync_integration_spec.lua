@@ -987,6 +987,216 @@ describe("sync integration", function()
 			assert.are.equal("Forbidden", cb_err)
 		end)
 	end)
+	describe("on_refreshed of reply/edit/delete/sync_pending_review", function()
+		local events
+
+		--- callback / on_refreshed pair recording the order and whether the
+		--- refetched comment was in state.comments at each point.
+		local function tracker()
+			events = {}
+			local function has_fresh()
+				for _, c in ipairs(config.state.comments or {}) do
+					if c.id == 7 then
+						return true
+					end
+				end
+				return false
+			end
+			return function(err)
+				table.insert(events, { what = "callback", err = err, fresh = has_fresh() })
+			end, function()
+				table.insert(events, { what = "refreshed", fresh = has_fresh() })
+			end
+		end
+
+		local function count(what)
+			local n = 0
+			for _, e in ipairs(events) do
+				if e.what == what then
+					n = n + 1
+				end
+			end
+			return n
+		end
+
+		before_each(function()
+			local gh = require("fude.gh")
+			helpers.mock_gh({
+				["api:repos/{owner}/{repo}/pulls/42/comments"] = {
+					{ id = 7, path = "foo.lua", line = 10, body = "fresh", in_reply_to_id = vim.NIL },
+				},
+			})
+			helpers.mock(gh, "get_review_comments", function(_, _, callback)
+				vim.schedule(function()
+					callback(nil, {})
+				end)
+			end)
+			helpers.mock(vim, "notify", function() end)
+			config.state.active = true
+			config.state.pr_number = 42
+			config.state.comments = {}
+		end)
+
+		--- Assert a success: callback first (before the refetch), then
+		--- on_refreshed exactly once with the refetched comments in place.
+		local function assert_refreshed_after_fetch()
+			assert.is_true(helpers.wait_for(function()
+				return count("refreshed") > 0
+			end, 2000))
+			vim.wait(50)
+			assert.are.equal(1, count("callback"))
+			assert.are.equal(1, count("refreshed"))
+			assert.are.equal("callback", events[1].what)
+			assert.is_nil(events[1].err)
+			assert.is_false(events[1].fresh)
+			assert.is_true(events[2].fresh)
+		end
+
+		--- Assert a failure: callback with the error, then on_refreshed once.
+		local function assert_refreshed_after_failure(err)
+			assert.is_true(helpers.wait_for(function()
+				return count("refreshed") > 0
+			end, 2000))
+			vim.wait(50)
+			assert.are.equal(1, count("callback"))
+			assert.are.equal(1, count("refreshed"))
+			assert.are.equal("callback", events[1].what)
+			assert.are.equal(err, events[1].err)
+		end
+
+		local function async_ok(...)
+			local args = { ... }
+			return function(...)
+				local cb = select(select("#", ...), ...)
+				vim.schedule(function()
+					cb(unpack(args))
+				end)
+			end
+		end
+
+		it("reply_to_comment calls it after the refetch, and once after a failure", function()
+			local gh = require("fude.gh")
+			helpers.mock(gh, "reply_to_comment", async_ok(nil, {}))
+			local cb, on_refreshed = tracker()
+			sync.reply_to_comment(1, "reply", cb, on_refreshed)
+			assert_refreshed_after_fetch()
+
+			helpers.mock(gh, "reply_to_comment", async_ok("boom"))
+			cb, on_refreshed = tracker()
+			sync.reply_to_comment(1, "reply", cb, on_refreshed)
+			assert_refreshed_after_failure("boom")
+		end)
+
+		it("reply_to_comment through the pending review (GraphQL) calls it after the refetch", function()
+			local gh = require("fude.gh")
+			config.state.pending_review_id = 300
+			config.state.pending_review_node_id = "PRR_x"
+			config.state.thread_map = { [1] = "PRRT_1" }
+			helpers.mock(gh, "add_review_thread_reply", async_ok(nil, {}))
+			local cb, on_refreshed = tracker()
+			sync.reply_to_comment(1, "reply", cb, on_refreshed)
+			assert_refreshed_after_fetch()
+
+			-- The thread cannot be resolved: an early failure
+			config.state.thread_map = {}
+			cb, on_refreshed = tracker()
+			sync.reply_to_comment(99, "reply", cb, on_refreshed)
+			assert_refreshed_after_failure("Could not resolve review thread for comment 99")
+		end)
+
+		it("edit_comment calls it after the refetch, and once after a failure", function()
+			local gh = require("fude.gh")
+			helpers.mock(gh, "update_comment", async_ok(nil, {}))
+			local cb, on_refreshed = tracker()
+			sync.edit_comment(1, "body", cb, on_refreshed)
+			assert_refreshed_after_fetch()
+
+			helpers.mock(gh, "update_comment", async_ok("Not found"))
+			cb, on_refreshed = tracker()
+			sync.edit_comment(1, "body", cb, on_refreshed)
+			assert_refreshed_after_failure("Not found")
+		end)
+
+		it("delete_comment calls it after the refetch, and once after a failure", function()
+			local gh = require("fude.gh")
+			helpers.mock(gh, "delete_comment", async_ok(nil))
+			local cb, on_refreshed = tracker()
+			sync.delete_comment(1, cb, on_refreshed)
+			assert_refreshed_after_fetch()
+
+			helpers.mock(gh, "delete_comment", async_ok("Forbidden"))
+			cb, on_refreshed = tracker()
+			sync.delete_comment(1, cb, on_refreshed)
+			assert_refreshed_after_failure("Forbidden")
+		end)
+
+		it("sync_pending_review calls it after the refetch, and once after a failure", function()
+			local gh = require("fude.gh")
+			helpers.mock(gh, "create_pending_review", async_ok(nil, { id = 300 }))
+			config.state.pending_comments = {
+				["file.lua:5:5"] = { path = "file.lua", body = "c", line = 5, side = "RIGHT" },
+			}
+			local cb, on_refreshed = tracker()
+			sync.sync_pending_review(cb, on_refreshed)
+			assert_refreshed_after_fetch()
+
+			config.state.pending_review_id = nil
+			config.state.pending_comments = {
+				["file.lua:5:5"] = { path = "file.lua", body = "c", line = 5, side = "RIGHT" },
+			}
+			helpers.mock(gh, "create_pending_review", async_ok("Unprocessable"))
+			cb, on_refreshed = tracker()
+			sync.sync_pending_review(cb, on_refreshed)
+			assert_refreshed_after_failure("Unprocessable")
+		end)
+
+		it("calls it once when there is nothing to fetch (not active, nothing pending)", function()
+			config.state.active = false
+			for _, run in ipairs({
+				function(cb, r)
+					sync.reply_to_comment(1, "x", cb, r)
+				end,
+				function(cb, r)
+					sync.edit_comment(1, "x", cb, r)
+				end,
+				function(cb, r)
+					sync.delete_comment(1, cb, r)
+				end,
+				function(cb, r)
+					sync.sync_pending_review(cb, r)
+				end,
+			}) do
+				local cb, on_refreshed = tracker()
+				run(cb, on_refreshed)
+				assert.are.same({ "callback", "refreshed" }, { events[1].what, events[2] and events[2].what })
+				assert.are.equal("Not active", events[1].err)
+				assert.are.equal(2, #events)
+			end
+			-- Active, but no pending comment and no pending review: nothing is fetched
+			config.state.active = true
+			config.state.pending_comments = {}
+			config.state.pending_review_id = nil
+			local cb, on_refreshed = tracker()
+			sync.sync_pending_review(cb, on_refreshed)
+			assert.are.equal(2, #events)
+			assert.is_nil(events[1].err)
+			assert.are.equal("refreshed", events[2].what)
+		end)
+
+		it("still works without on_refreshed", function()
+			local gh = require("fude.gh")
+			helpers.mock(gh, "delete_comment", async_ok("Forbidden"))
+			local err
+			sync.delete_comment(1, function(e)
+				err = e
+			end)
+			assert.is_true(helpers.wait_for(function()
+				return err ~= nil
+			end, 2000))
+			assert.are.equal("Forbidden", err)
+		end)
+	end)
+
 	describe("toggle_resolved", function()
 		local gh = require("fude.gh")
 		local set_calls

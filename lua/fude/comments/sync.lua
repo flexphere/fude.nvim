@@ -357,19 +357,37 @@ function M.load_comments(callback, opts)
 	fetch_comments(callback, { silent = opts and opts.silent, detect_pending = true })
 end
 
+--- Wrap a mutation's callback so that `on_refreshed` runs exactly once after
+--- it on a path that does not refresh the comments (a failure, an early return).
+--- @param callback fun(err: string|nil)
+--- @param on_refreshed fun()|nil
+--- @return fun(err: string|nil)
+local function finish_without_refresh(callback, on_refreshed)
+	return function(err)
+		callback(err)
+		if on_refreshed then
+			on_refreshed()
+		end
+	end
+end
+
 --- Sync pending comments to GitHub as a pending review.
 --- This will delete any existing pending review and create a new one with all comments.
 --- @param callback fun(err: string|nil)
-function M.sync_pending_review(callback)
+--- @param on_refreshed fun()|nil called once after the comments were fetched
+---   again (`state.comments` holds the re-created pending review), or right after
+---   `callback` when nothing is fetched; `callback` itself runs before the fetch
+function M.sync_pending_review(callback, on_refreshed)
 	local state = config.state
+	local fail = finish_without_refresh(callback, on_refreshed)
 	if not state.active or not state.pr_number then
-		callback("Not active")
+		fail("Not active")
 		return
 	end
 
 	local sha, sha_err = gh.get_head_sha()
 	if not sha then
-		callback(sha_err or "Failed to get HEAD SHA")
+		fail(sha_err or "Failed to get HEAD SHA")
 		return
 	end
 
@@ -383,10 +401,10 @@ function M.sync_pending_review(callback)
 					state.pending_review_id = nil
 					state.pending_review_node_id = nil
 				end
-				callback(err)
+				fail(err)
 			end)
 		else
-			callback(nil)
+			fail(nil)
 		end
 		return
 	end
@@ -394,7 +412,7 @@ function M.sync_pending_review(callback)
 	local function create_new_review()
 		gh.create_pending_review(state.pr_number, sha, comments_array, function(err, review_data)
 			if err then
-				callback(err)
+				fail(err)
 				return
 			end
 			state.pending_review_id = review_data and review_data.id
@@ -404,7 +422,7 @@ function M.sync_pending_review(callback)
 				-- Review was created but ID is missing; skip comment fetch and let
 				-- fetch_comments handle it later.
 				callback(nil)
-				fetch_comments()
+				fetch_comments(on_refreshed)
 				return
 			end
 
@@ -436,7 +454,7 @@ function M.sync_pending_review(callback)
 				callback(nil)
 
 				-- fetch_comments also fetches pending review comments when pending_review_id is set
-				fetch_comments()
+				fetch_comments(on_refreshed)
 			end)
 		end)
 	end
@@ -519,10 +537,14 @@ end
 --- @param comment_id number target comment ID (must be top-level)
 --- @param body string reply body
 --- @param callback fun(err: string|nil)
-function M.reply_to_comment(comment_id, body, callback)
+--- @param on_refreshed fun()|nil called once after the comments were fetched
+---   again (the reply is in `state.comments`), or right after `callback` on a
+---   failure; `callback` itself runs before the fetch
+function M.reply_to_comment(comment_id, body, callback, on_refreshed)
 	local state = config.state
+	local fail = finish_without_refresh(callback, on_refreshed)
 	if not state.active or not state.pr_number then
-		callback("Not active")
+		fail("Not active")
 		return
 	end
 
@@ -530,11 +552,11 @@ function M.reply_to_comment(comment_id, body, callback)
 		local function reply_via_graphql(thread_id)
 			gh.add_review_thread_reply(thread_id, state.pending_review_node_id, body, function(err, _)
 				if err then
-					callback(err)
+					fail(err)
 					return
 				end
 				callback(nil)
-				fetch_comments()
+				fetch_comments(on_refreshed)
 			end)
 		end
 
@@ -547,13 +569,13 @@ function M.reply_to_comment(comment_id, body, callback)
 		-- Cache miss (e.g. comment created since last fetch). Refresh and retry.
 		gh.get_review_threads(state.pr_number, function(err, _, thread_map)
 			if err then
-				callback("Failed to resolve review thread: " .. err)
+				fail("Failed to resolve review thread: " .. err)
 				return
 			end
 			state.thread_map = thread_map or {}
 			local resolved = state.thread_map[comment_id]
 			if not resolved then
-				callback("Could not resolve review thread for comment " .. tostring(comment_id))
+				fail("Could not resolve review thread for comment " .. tostring(comment_id))
 				return
 			end
 			reply_via_graphql(resolved)
@@ -563,11 +585,11 @@ function M.reply_to_comment(comment_id, body, callback)
 
 	gh.reply_to_comment(state.pr_number, comment_id, body, function(err, _)
 		if err then
-			callback(err)
+			fail(err)
 			return
 		end
 		callback(nil)
-		fetch_comments()
+		fetch_comments(on_refreshed)
 	end)
 end
 
@@ -639,40 +661,46 @@ end
 --- @param comment_id number target comment ID
 --- @param body string new comment body
 --- @param callback fun(err: string|nil)
-function M.edit_comment(comment_id, body, callback)
+--- @param on_refreshed fun()|nil called once after the comments were fetched
+---   again, or right after `callback` on a failure; `callback` runs before the fetch
+function M.edit_comment(comment_id, body, callback, on_refreshed)
 	local state = config.state
+	local fail = finish_without_refresh(callback, on_refreshed)
 	if not state.active or not state.pr_number then
-		callback("Not active")
+		fail("Not active")
 		return
 	end
 
 	gh.update_comment(comment_id, body, function(err, _)
 		if err then
-			callback(err)
+			fail(err)
 			return
 		end
 		callback(nil)
-		fetch_comments()
+		fetch_comments(on_refreshed)
 	end)
 end
 
 --- Delete a submitted review comment on GitHub.
 --- @param comment_id number target comment ID
 --- @param callback fun(err: string|nil)
-function M.delete_comment(comment_id, callback)
+--- @param on_refreshed fun()|nil called once after the comments were fetched
+---   again, or right after `callback` on a failure; `callback` runs before the fetch
+function M.delete_comment(comment_id, callback, on_refreshed)
 	local state = config.state
+	local fail = finish_without_refresh(callback, on_refreshed)
 	if not state.active or not state.pr_number then
-		callback("Not active")
+		fail("Not active")
 		return
 	end
 
 	gh.delete_comment(comment_id, function(err)
 		if err then
-			callback(err)
+			fail(err)
 			return
 		end
 		callback(nil)
-		fetch_comments()
+		fetch_comments(on_refreshed)
 	end)
 end
 

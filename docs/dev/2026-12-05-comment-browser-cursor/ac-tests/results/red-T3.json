@@ -1,0 +1,11 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T02:24:01+09:00",
+  "results": [
+    {
+      "ac": "AC17",
+      "red": "fail",
+      "detail": "exit 1: cted before closing a pane window\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser position on every close path reopens on the row selected before close from outside\t\n\t\n\u001b[32mSuccess: \u001b[0m\t37\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    }
+  ]
+}

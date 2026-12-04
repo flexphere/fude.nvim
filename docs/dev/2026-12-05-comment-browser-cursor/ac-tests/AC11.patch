@@ -1,0 +1,11 @@
+--- a/lua/fude/config.lua
++++ b/lua/fude/config.lua
+@@ -328,7 +328,7 @@
+ 		reply_window = nil,
+ 		github_user = nil,
+ 		comment_browser = nil,
+-		comment_browser_position = nil,
++		comment_browser_position = M.state.comment_browser_position,
+ 		current_comment_style = nil,
+ 		show_resolved = nil,
+ 		reload_timer = nil,

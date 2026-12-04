@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -111,7 +111,7 @@
+ 		return "issue"
+ 	end
+ 	if entry.type == "draft" then
+-		return type(entry.draft_key) == "string" and ("draft:" .. entry.draft_key) or nil
++		return nil
+ 	end
+ 	local first = type(entry.comments) == "table" and entry.comments[1] or nil
+ 	if type(first) ~= "table" then

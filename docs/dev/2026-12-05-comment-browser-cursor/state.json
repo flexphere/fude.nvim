@@ -1,0 +1,60 @@
+{
+  "slug": "comment-browser-cursor",
+  "title": "comment browser のカーソル位置を保つ",
+  "branch": "exp/cmp-b-v2",
+  "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-exp-b",
+  "phase": "done",
+  "phase_history": [
+    {
+      "phase": "hearing",
+      "at": "2026-12-05T01:54:01+09:00"
+    },
+    {
+      "phase": "prd_approval",
+      "at": "2026-12-05T01:58:18+09:00"
+    },
+    {
+      "phase": "implementing",
+      "at": "2026-12-05T01:59:31+09:00"
+    },
+    {
+      "phase": "reviewing",
+      "at": "2026-12-05T02:14:19+09:00"
+    },
+    {
+      "phase": "pr",
+      "at": "2026-12-05T02:39:06+09:00"
+    },
+    {
+      "phase": "reporting",
+      "at": "2026-12-05T02:40:04+09:00"
+    },
+    {
+      "phase": "done",
+      "at": "2026-12-05T02:40:04+09:00"
+    }
+  ],
+  "hearing": {
+    "questions_asked": 3,
+    "prd_drafts": 2,
+    "ac_checks": 3,
+    "ac_check_findings": 8
+  },
+  "agents": {
+    "reviewer": "a27d888fccb0094d7",
+    "judge": "ad5b867087ac60ace"
+  },
+  "review_outcomes": [
+    {
+      "revision": 1,
+      "ended": "must0",
+      "rounds": 2
+    }
+  ],
+  "pr": {
+    "number": 352,
+    "url": "https://github.com/flexphere/fude.nvim/pull/352"
+  },
+  "revision": 1,
+  "report_url": null
+}

@@ -1,0 +1,12 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -598,9 +598,6 @@
+ 		fetch_issue_comments(function(new_issue_comments)
+ 			-- A result arriving after the browser closed neither reopens it nor
+ 			-- moves the remembered position (the row selected when it closed)
+-			if browser.closing then
+-				return
+-			end
+ 			local diff = require("fude.diff")
+ 			local repo_root = diff.get_repo_root()
+ 			if not repo_root then

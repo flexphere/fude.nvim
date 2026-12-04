@@ -1899,6 +1899,15 @@ describe("merge_draft_entries", function()
 		assert.are.equal("issue", out[1].kind)
 	end)
 
+	it("gives a synthesized draft row the draft's key as draft_key", function()
+		local out = data.merge_draft_entries({}, {
+			{ key = "k-line", kind = "line", path = "b.lua", start_line = 1, body = "a", saved_at = "2" },
+			{ key = "k-issue", kind = "issue", body = "b", saved_at = "1" },
+		}, "/repo", fmt)
+		assert.are.equal("k-line", out[1].draft_key)
+		assert.are.equal("k-issue", out[2].draft_key)
+	end)
+
 	it("skips reply/edit drafts whose target is not in the list", function()
 		local out = data.merge_draft_entries({}, {
 			{ kind = "reply", comment_id = 999, body = "x", saved_at = "t" },

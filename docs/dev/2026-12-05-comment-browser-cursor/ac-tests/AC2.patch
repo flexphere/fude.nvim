@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -686,7 +686,7 @@
+ 	-- local backend has updated them before calling back, so it starts ready.
+ 	-- @return table join { restored, refreshed, on_refreshed() }
+ 	local function new_refresh_join()
+-		local join = { restored = false, refreshed = config.state.review_mode == "local" }
++		local join = { restored = false, refreshed = true }
+ 		function join.try()
+ 			if join.restored and join.refreshed and not join.done then
+ 				join.done = true

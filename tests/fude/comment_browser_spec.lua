@@ -528,3 +528,727 @@ describe("comment browser open helpers", function()
 		assert.are.same({}, browser_mod.find_thread_comments(nil, issues))
 	end)
 end)
+
+describe("comment browser cursor position", function()
+	-- Issue comments the mocked PR-level fetch yields; `defer_fetch` parks the
+	-- next fetch's callback in `parked` instead of answering at once.
+	local issue_comments
+	local defer_fetch
+	local parked
+
+	--- A review comment; each thread lives in its own file so their positions
+	--- never collide. A reply shares its root's path and line.
+	local function comment(id, ts, body, opts)
+		opts = opts or {}
+		local root = opts.reply_to or id
+		return {
+			id = id,
+			in_reply_to_id = opts.reply_to,
+			path = "f" .. root .. ".lua",
+			line = 1,
+			body = body,
+			user = { login = opts.user or "other" },
+			created_at = ts,
+		}
+	end
+
+	local function set_comments(list)
+		config.state.comments = list
+		config.state.comment_map = data.build_comment_map(list)
+	end
+
+	--- The GitHub backend's order: the callback first, the comments fetched
+	--- again later (`update`), and on_refreshed once they are in place.
+	local function later(cb, update, on_refreshed)
+		cb(nil)
+		vim.defer_fn(function()
+			update()
+			if on_refreshed then
+				on_refreshed()
+			end
+		end, 30)
+	end
+
+	local function setup_state()
+		config.setup({ drafts = { enabled = false } })
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 42
+		config.state.github_user = "me"
+	end
+
+	before_each(function()
+		setup_state()
+		issue_comments = {}
+		defer_fetch = false
+		parked = nil
+		helpers.mock(require("fude.diff"), "get_repo_root", function()
+			return "/repo"
+		end)
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			if defer_fetch then
+				defer_fetch = false
+				parked = cb
+				return
+			end
+			cb(vim.deepcopy(issue_comments))
+		end)
+		helpers.mock(vim, "notify", function() end)
+		helpers.mock(vim.ui, "select", function(_, _, cb)
+			cb("Yes")
+		end)
+	end)
+
+	after_each(function()
+		browser_mod.close()
+		helpers.cleanup()
+	end)
+
+	local function browser()
+		return config.state.comment_browser
+	end
+
+	--- Row of the entry `pred` accepts, or nil.
+	local function row_of(pred)
+		for i, e in ipairs(browser().entries) do
+			if pred(e) then
+				return i
+			end
+		end
+		return nil
+	end
+
+	--- Predicate for the review thread rooted at `root_id`.
+	local function thread(root_id)
+		return function(e)
+			if e.type ~= "review" then
+				return false
+			end
+			local first = e.comments[1]
+			local root = (first.in_reply_to_id ~= nil and first.in_reply_to_id ~= vim.NIL) and first.in_reply_to_id
+				or first.id
+			return root == root_id
+		end
+	end
+
+	local function issue_row(e)
+		return e.type == "issue"
+	end
+
+	local function select_row(idx)
+		local b = browser()
+		vim.api.nvim_set_current_win(b.left_win)
+		vim.api.nvim_win_set_cursor(b.left_win, { idx, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = b.left_buf })
+	end
+
+	--- "Selected": the list cursor is on the row, current_entry_idx is the row,
+	--- and the upper pane shows the row's identifying body.
+	local function assert_selected(idx, marker)
+		local b = browser()
+		assert.is_not_nil(b)
+		assert.are.equal(idx, vim.api.nvim_win_get_cursor(b.left_win)[1])
+		assert.are.equal(idx, b.current_entry_idx)
+		local body = table.concat(vim.api.nvim_buf_get_lines(b.upper_buf, 0, -1, false), "\n")
+		assert.is_truthy(body:find(marker, 1, true), "upper pane lacks " .. marker .. ":\n" .. body)
+	end
+
+	-- Threads 1 (newest), 2, 3 (oldest): rows 1, 2, 3
+	local function three_threads()
+		return {
+			comment(1, "2026-01-03T00:00:00Z", "body-one"),
+			comment(2, "2026-01-02T00:00:00Z", "body-two"),
+			comment(3, "2026-01-01T00:00:00Z", "body-three"),
+		}
+	end
+
+	it("R で並びが変わっても見ていたスレッドを選んだままにする", function()
+		set_comments(three_threads())
+		browser_mod.open()
+		assert.are.equal(3, row_of(thread(3)))
+		select_row(3)
+		assert_selected(3, "body-three")
+		-- A new reply lifts thread 3 to the top
+		local list = three_threads()
+		table.insert(list, comment(4, "2026-01-04T00:00:00Z", "reply-three", { reply_to = 3 }))
+		set_comments(list)
+		press(browser().left_buf, "R")
+		local row = row_of(thread(3))
+		assert.are_not.equal(3, row)
+		assert_selected(row, "body-three")
+	end)
+
+	it("返信の送信後も返信したスレッドを選んだままにする", function()
+		set_comments(three_threads())
+		local replied
+		helpers.mock(require("fude.comments.sync"), "reply_to_comment", function(id, body, cb, on_refreshed)
+			replied = id
+			later(cb, function()
+				local list = vim.deepcopy(config.state.comments)
+				table.insert(list, comment(4, "2026-01-04T00:00:00Z", body, { reply_to = id }))
+				set_comments(list)
+			end, on_refreshed)
+		end)
+		browser_mod.open()
+		select_row(3)
+		assert_selected(3, "body-three")
+		vim.api.nvim_buf_set_lines(browser().lower_buf, 0, -1, false, { "my reply" })
+		press(browser().lower_buf, "<CR>")
+		assert.are.equal(3, replied)
+		assert.is_true(helpers.wait_for(function()
+			local b = browser()
+			return b ~= nil and #b.entries == 3 and b.entries[1].comments[1].id == 3
+		end, 2000))
+		local row = row_of(thread(3))
+		assert.are_not.equal(3, row)
+		assert_selected(row, "body-three")
+	end)
+
+	it("keeps the replied thread in local mode, whose backend updates before calling back", function()
+		config.state.review_mode = "local"
+		set_comments(three_threads())
+		-- Synchronous like local_sync: the comments are updated, then the
+		-- callback runs; on_refreshed is never called
+		helpers.mock(require("fude.comments.local_sync"), "reply_to_comment", function(id, body, cb)
+			local list = vim.deepcopy(config.state.comments)
+			table.insert(list, comment(4, "2026-01-04T00:00:00Z", body, { reply_to = id }))
+			set_comments(list)
+			cb(nil)
+		end)
+		browser_mod.open()
+		select_row(3)
+		vim.api.nvim_buf_set_lines(browser().lower_buf, 0, -1, false, { "my reply" })
+		press(browser().lower_buf, "<CR>")
+		assert.is_true(helpers.wait_for(function()
+			local b = browser()
+			return b ~= nil and b.entries[1].comments[1].id == 3
+		end, 2000))
+		assert_selected(1, "body-three")
+	end)
+
+	it("編集の送信後も編集したスレッドを選んだままにする", function()
+		-- Thread 3 holds the user's own reply, the comment `e` edits
+		local function base()
+			return {
+				comment(1, "2026-01-03T00:00:00Z", "body-one"),
+				comment(2, "2026-01-02T00:00:00Z", "body-two"),
+				comment(3, "2026-01-01T00:00:00Z", "body-three"),
+				comment(5, "2026-01-01T01:00:00Z", "my-reply", { reply_to = 3, user = "me" }),
+			}
+		end
+		set_comments(base())
+		local edited
+		helpers.mock(require("fude.comments.sync"), "edit_comment", function(id, body, cb, on_refreshed)
+			edited = id
+			later(cb, function()
+				local list = vim.deepcopy(config.state.comments)
+				for _, c in ipairs(list) do
+					if c.id == id then
+						c.body = body
+					end
+				end
+				-- Meanwhile another thread got a new comment and entered at the top
+				table.insert(list, comment(10, "2026-01-05T00:00:00Z", "body-ten"))
+				set_comments(list)
+			end, on_refreshed)
+		end)
+		browser_mod.open()
+		assert.are.equal(3, row_of(thread(3)))
+		select_row(3)
+		assert_selected(3, "body-three")
+		press(browser().upper_buf, "e")
+		vim.api.nvim_buf_set_lines(browser().lower_buf, 0, -1, false, { "edited reply" })
+		press(browser().lower_buf, "<CR>")
+		assert.are.equal(5, edited)
+		assert.is_true(helpers.wait_for(function()
+			local b = browser()
+			return b ~= nil and #b.entries == 4
+		end, 2000))
+		local row = row_of(thread(3))
+		assert.are_not.equal(3, row)
+		assert_selected(row, "body-three")
+	end)
+
+	it("pending のコメントを編集した後もスレッドを選んだままにする", function()
+		-- Thread 50 is the user's own pending comment (pending review 500).
+		-- Editing it re-creates the pending review, so the comment comes back
+		-- under a new id (60) and review id (600): its root id no longer
+		-- identifies the thread, its path and line range do.
+		local function pending(id, review_id, body)
+			local c = comment(id, "2026-01-01T00:00:00Z", body, { user = "me" })
+			c.path = "fp.lua"
+			c.line = 4
+			c.pull_request_review_id = review_id
+			return c
+		end
+		set_comments({
+			comment(1, "2026-01-03T00:00:00Z", "body-one"),
+			comment(2, "2026-01-02T00:00:00Z", "body-two"),
+			pending(50, 500, "pending-body"),
+		})
+		config.state.pending_review_id = 500
+		config.state.pending_comments = {
+			["fp.lua:4:4"] = { id = 50, path = "fp.lua", start_line = 4, line = 4, body = "pending-body" },
+		}
+		local synced
+		helpers.mock(require("fude.comments.sync"), "sync_pending_review", function(cb, on_refreshed)
+			synced = config.state.pending_comments["fp.lua:4:4"].body
+			later(cb, function()
+				config.state.pending_review_id = 600
+				config.state.pending_comments = {
+					["fp.lua:4:4"] = { id = 60, path = "fp.lua", start_line = 4, line = 4, body = synced },
+				}
+				-- Meanwhile another thread got a new comment and entered at the top
+				set_comments({
+					comment(10, "2026-01-05T00:00:00Z", "body-ten"),
+					comment(1, "2026-01-03T00:00:00Z", "body-one"),
+					comment(2, "2026-01-02T00:00:00Z", "body-two"),
+					pending(60, 600, synced),
+				})
+			end, on_refreshed)
+		end)
+		browser_mod.open()
+		local function pending_thread(e)
+			return e.type == "review" and e.comments[1].path == "fp.lua"
+		end
+		assert.are.equal(3, row_of(pending_thread))
+		select_row(3)
+		assert_selected(3, "pending-body")
+		press(browser().upper_buf, "e")
+		assert.are.equal("edit", browser().mode)
+		vim.api.nvim_buf_set_lines(browser().lower_buf, 0, -1, false, { "edited-pending" })
+		press(browser().lower_buf, "<CR>")
+		assert.are.equal("edited-pending", synced)
+		assert.is_true(helpers.wait_for(function()
+			local b = browser()
+			return b ~= nil and #b.entries == 4
+		end, 2000))
+		local row = row_of(pending_thread)
+		assert.are_not.equal(3, row)
+		assert.are.equal(60, browser().entries[row].comments[1].id)
+		assert_selected(row, "edited-pending")
+	end)
+
+	it("返信を消した後もスレッドを選んだままにする", function()
+		-- The user's reply makes thread 3 the second newest (row 2)
+		set_comments({
+			comment(1, "2026-01-03T00:00:00Z", "body-one"),
+			comment(2, "2026-01-02T00:00:00Z", "body-two"),
+			comment(3, "2026-01-01T00:00:00Z", "body-three"),
+			comment(5, "2026-01-02T12:00:00Z", "my-reply", { reply_to = 3, user = "me" }),
+		})
+		local deleted
+		helpers.mock(require("fude.comments.sync"), "delete_comment", function(id, cb, on_refreshed)
+			deleted = id
+			later(cb, function()
+				local list = {}
+				for _, c in ipairs(config.state.comments) do
+					if c.id ~= id then
+						table.insert(list, c)
+					end
+				end
+				set_comments(list)
+			end, on_refreshed)
+		end)
+		browser_mod.open()
+		assert.are.equal(2, row_of(thread(3)))
+		select_row(2)
+		assert_selected(2, "body-three")
+		press(browser().upper_buf, "d")
+		assert.are.equal(5, deleted)
+		assert.is_true(helpers.wait_for(function()
+			local b = browser()
+			return b ~= nil and #b.entries[row_of(thread(3))].comments == 1
+		end, 2000))
+		local row = row_of(thread(3))
+		assert.are_not.equal(2, row)
+		assert_selected(row, "body-three")
+	end)
+
+	it("R で並びが変わっても PR 全体のコメントの行を選んだままにする", function()
+		set_comments(three_threads())
+		issue_comments =
+			{ { id = 100, body = "issue-old", user = { login = "other" }, created_at = "2026-01-01T12:00:00Z" } }
+		browser_mod.open()
+		assert.are.equal(3, row_of(issue_row))
+		select_row(3)
+		assert_selected(3, "issue-old")
+		table.insert(
+			issue_comments,
+			{ id = 101, body = "issue-new", user = { login = "other" }, created_at = "2026-01-09T00:00:00Z" }
+		)
+		press(browser().left_buf, "R")
+		local row = row_of(issue_row)
+		assert.are_not.equal(3, row)
+		assert_selected(row, "issue-old")
+	end)
+
+	it("新規 PR コメントの送信後も PR 全体のコメントの行を選んだままにする", function()
+		set_comments(three_threads())
+		issue_comments =
+			{ { id = 100, body = "issue-old", user = { login = "other" }, created_at = "2026-01-01T12:00:00Z" } }
+		local posted
+		helpers.mock(require("fude.gh"), "create_issue_comment", function(pr_number, body, cb)
+			posted = { pr_number, body }
+			table.insert(
+				issue_comments,
+				{ id = 101, body = body, user = { login = "me" }, created_at = "2026-01-09T00:00:00Z" }
+			)
+			cb(nil, {})
+		end)
+		browser_mod.open()
+		assert.are.equal(3, row_of(issue_row))
+		select_row(3)
+		assert_selected(3, "issue-old")
+		assert.are.equal("new_pr_comment", browser().mode)
+		vim.api.nvim_buf_set_lines(browser().lower_buf, 0, -1, false, { "hello" })
+		press(browser().lower_buf, "<CR>")
+		assert.are.same({ 42, "hello" }, posted)
+		assert.is_true(helpers.wait_for(function()
+			local b = browser()
+			return b ~= nil and b.entries[1].type == "issue"
+		end, 2000))
+		local row = row_of(issue_row)
+		assert.are_not.equal(3, row)
+		assert_selected(row, "issue-old")
+	end)
+
+	it("R で並びが変わっても下書きの行を選んだままにする", function()
+		set_comments(three_threads())
+		helpers.mock(require("fude.drafts"), "list_drafts", function()
+			return {
+				{
+					key = "draft-key",
+					kind = "line",
+					body = "draft-body",
+					saved_at = "2026-01-01T12:00:00Z",
+					path = "z.lua",
+					start_line = 1,
+					end_line = 1,
+				},
+			}
+		end)
+		local function draft_row(e)
+			return e.type == "draft"
+		end
+		browser_mod.open()
+		assert.are.equal(3, row_of(draft_row))
+		select_row(3)
+		assert_selected(3, "draft-body")
+		local list = three_threads()
+		table.insert(list, comment(4, "2026-01-04T00:00:00Z", "reply-three", { reply_to = 3 }))
+		set_comments(list)
+		press(browser().left_buf, "R")
+		local row = row_of(draft_row)
+		assert.are_not.equal(3, row)
+		assert_selected(row, "draft-body")
+	end)
+
+	it("見ていたスレッドが消えたら元の行番号の行を選ぶ", function()
+		set_comments(three_threads())
+		browser_mod.open()
+		select_row(2)
+		assert_selected(2, "body-two")
+		-- Thread 2 is gone; two rows remain
+		set_comments({
+			comment(1, "2026-01-03T00:00:00Z", "body-one"),
+			comment(3, "2026-01-01T00:00:00Z", "body-three"),
+		})
+		press(browser().left_buf, "R")
+		assert.is_nil(row_of(thread(2)))
+		assert.are.equal(2, #browser().entries)
+		assert_selected(2, "body-three")
+	end)
+
+	it("見ていたスレッドが消えて件数が減ったら最後の行を選ぶ", function()
+		set_comments(three_threads())
+		browser_mod.open()
+		select_row(3)
+		assert_selected(3, "body-three")
+		set_comments({
+			comment(1, "2026-01-03T00:00:00Z", "body-one"),
+			comment(2, "2026-01-02T00:00:00Z", "body-two"),
+		})
+		press(browser().left_buf, "R")
+		assert.is_nil(row_of(thread(3)))
+		assert.are.equal(2, #browser().entries)
+		assert_selected(2, "body-two")
+	end)
+
+	it("開き直すと閉じる前のスレッドを選んで開く", function()
+		set_comments(three_threads())
+		browser_mod.open()
+		select_row(3)
+		assert_selected(3, "body-three")
+		press(browser().left_buf, "q")
+		assert.is_nil(browser())
+		-- A reply moves thread 3 to row 2
+		local list = three_threads()
+		table.insert(list, comment(4, "2026-01-02T12:00:00Z", "reply-three", { reply_to = 3 }))
+		set_comments(list)
+		browser_mod.open()
+		local row = row_of(thread(3))
+		assert.are.equal(2, row)
+		assert_selected(row, "body-three")
+	end)
+
+	-- Threads 1..4, newest first
+	local function four_threads()
+		local list = three_threads()
+		table.insert(list, comment(4, "2025-12-31T00:00:00Z", "body-four"))
+		return list
+	end
+
+	it("閉じる前のスレッドが無ければ同じ行番号で開く", function()
+		set_comments(four_threads())
+		browser_mod.open()
+		select_row(3)
+		assert_selected(3, "body-three")
+		press(browser().left_buf, "q")
+		set_comments({
+			comment(1, "2026-01-03T00:00:00Z", "body-one"),
+			comment(2, "2026-01-02T00:00:00Z", "body-two"),
+			comment(4, "2025-12-31T00:00:00Z", "body-four"),
+		})
+		browser_mod.open()
+		assert.is_nil(row_of(thread(3)))
+		assert_selected(3, "body-four")
+	end)
+
+	it("閉じる前のスレッドが無く件数が減っていれば最後の行で開く", function()
+		set_comments(four_threads())
+		browser_mod.open()
+		select_row(4)
+		assert_selected(4, "body-four")
+		press(browser().left_buf, "q")
+		set_comments({
+			comment(1, "2026-01-03T00:00:00Z", "body-one"),
+			comment(2, "2026-01-02T00:00:00Z", "body-two"),
+		})
+		browser_mod.open()
+		assert.is_nil(row_of(thread(4)))
+		assert.are.equal(2, #browser().entries)
+		assert_selected(2, "body-two")
+	end)
+
+	it("a row found only by its row number on open does not replace the remembered row", function()
+		set_comments(four_threads())
+		browser_mod.open()
+		select_row(3)
+		press(browser().left_buf, "q")
+		-- Thread 3 is gone: the browser opens on row 3 (thread 4) ...
+		set_comments({
+			comment(1, "2026-01-03T00:00:00Z", "body-one"),
+			comment(2, "2026-01-02T00:00:00Z", "body-two"),
+			comment(4, "2025-12-31T00:00:00Z", "body-four"),
+		})
+		browser_mod.open()
+		assert_selected(3, "body-four")
+		press(browser().left_buf, "q")
+		-- ... and once thread 3 is back (now at the top), it is the one selected
+		local list = four_threads()
+		table.insert(list, comment(5, "2026-01-04T00:00:00Z", "reply-three", { reply_to = 3 }))
+		set_comments(list)
+		browser_mod.open()
+		assert_selected(1, "body-three")
+	end)
+
+	it("レビューを止めた後は 1 行目で開く", function()
+		set_comments(three_threads())
+		browser_mod.open()
+		select_row(3)
+		press(browser().left_buf, "q")
+		-- Within the session the position is remembered ...
+		browser_mod.open()
+		assert_selected(3, "body-three")
+		press(browser().left_buf, "q")
+		-- ... and :FudeReviewStop's reset_state forgets it
+		config.reset_state()
+		setup_state()
+		set_comments(three_threads())
+		browser_mod.open()
+		assert_selected(1, "body-one")
+	end)
+
+	it("閉じた後に届いた refresh の結果は開き直す位置を変えない", function()
+		-- X is the PR-level row. The late refresh result has no PR-level
+		-- comments, so X is missing from the list it builds and X's old row
+		-- holds thread 3 instead: applying that late result to the remembered
+		-- position would fall back to the row number and remember thread 3.
+		-- The reopened list has X again, and X must be the one selected.
+		local issue = { id = 100, body = "issue-old", user = { login = "other" }, created_at = "2026-01-01T12:00:00Z" }
+		set_comments(three_threads())
+		issue_comments = { issue }
+		browser_mod.open()
+		-- Rows: thread 1, thread 2, PR-level (X), thread 3
+		assert.are.equal(3, row_of(issue_row))
+		select_row(3)
+		assert_selected(3, "issue-old")
+		defer_fetch = true
+		press(browser().left_buf, "R")
+		assert.is_not_nil(parked)
+		press(browser().left_buf, "q")
+		assert.is_nil(browser())
+		-- Late result without PR-level comments: rows thread 1, 2, 3, so row 3
+		-- (X's old row) is thread 3
+		parked({})
+		-- The late result does not reopen the browser
+		assert.is_nil(browser())
+		-- On reopen the PR-level comments are back
+		issue_comments = { issue }
+		browser_mod.open()
+		local row = row_of(issue_row)
+		assert.are.equal(3, row)
+		assert_selected(row, "issue-old")
+	end)
+end)
+
+describe("comment browser row identity", function()
+	it("build_entry_key keys a thread by its root, the PR-level row by type, a draft by its key", function()
+		assert.are.equal("review:7", browser_mod.build_entry_key({ type = "review", comments = { { id = 7 } } }))
+		-- The root was deleted: the first surviving reply names it
+		assert.are.equal(
+			"review:7",
+			browser_mod.build_entry_key({ type = "review", comments = { { id = 9, in_reply_to_id = 7 } } })
+		)
+		assert.are.equal(
+			"review:7",
+			browser_mod.build_entry_key({ type = "review", comments = { { id = 7, in_reply_to_id = vim.NIL } } })
+		)
+		assert.are.equal("issue", browser_mod.build_entry_key({ type = "issue", comments = { { id = 1 } } }))
+		assert.are.equal("draft:k", browser_mod.build_entry_key({ type = "draft", draft_key = "k" }))
+		assert.is_nil(browser_mod.build_entry_key({ type = "draft" }))
+		assert.is_nil(browser_mod.build_entry_key({ type = "review", comments = {} }))
+		assert.is_nil(browser_mod.build_entry_key(nil))
+	end)
+
+	it("build_entry_key keys a thread rooted in the pending review by path and range", function()
+		local root = { id = 50, pull_request_review_id = 500 }
+		local entry = { type = "review", path = "a.lua", start_line = 3, line = 5, comments = { root } }
+		assert.are.equal("pending:a.lua:3:5", browser_mod.build_entry_key(entry, 500))
+		-- Single line
+		entry.start_line = nil
+		assert.are.equal("pending:a.lua:5:5", browser_mod.build_entry_key(entry, 500))
+		-- Another review, or no pending review: the root id
+		assert.are.equal("review:50", browser_mod.build_entry_key(entry, 600))
+		assert.are.equal("review:50", browser_mod.build_entry_key(entry, nil))
+		-- A submitted root with a pending reply keeps its root id
+		local thread = {
+			type = "review",
+			path = "a.lua",
+			line = 5,
+			comments = {
+				{ id = 1, pull_request_review_id = 10 },
+				{ id = 2, in_reply_to_id = 1, pull_request_review_id = 500 },
+			},
+		}
+		assert.are.equal("review:1", browser_mod.build_entry_key(thread, 500))
+		-- A pending reply heading a thread whose root is gone is not a pending root
+		local orphan = {
+			type = "review",
+			path = "a.lua",
+			line = 5,
+			comments = { { id = 2, in_reply_to_id = 1, pull_request_review_id = 500 } },
+		}
+		assert.are.equal("review:1", browser_mod.build_entry_key(orphan, 500))
+		-- Synthetic pending comments (merge_pending_into_comments) have no id
+		local synthetic = { type = "review", path = "b.lua", line = 2, comments = { { pull_request_review_id = 500 } } }
+		assert.are.equal("pending:b.lua:2:2", browser_mod.build_entry_key(synthetic, 500))
+	end)
+
+	it(
+		"find_entry_index falls back to the row number when the key is not unique, and says how it found the row",
+		function()
+			local function pending(path, line)
+				return { type = "review", path = path, line = line, comments = { { pull_request_review_id = 500 } } }
+			end
+			local entries = { pending("a.lua", 1), pending("a.lua", 1), pending("b.lua", 2) }
+			local idx, matched = browser_mod.find_entry_index(entries, "pending:a.lua:1:1", 3, 500)
+			assert.are.equal(3, idx)
+			assert.is_false(matched)
+			idx, matched = browser_mod.find_entry_index(entries, "pending:b.lua:2:2", 1, 500)
+			assert.are.equal(3, idx)
+			assert.is_true(matched)
+			idx, matched = browser_mod.find_entry_index(entries, nil, nil, 500)
+			assert.are.equal(1, idx)
+			assert.is_false(matched)
+		end
+	)
+
+	it("find_entry_index finds the row by key, else keeps the row number within the list", function()
+		local entries = {
+			{ type = "review", comments = { { id = 1 } } },
+			{ type = "issue", comments = {} },
+			{ type = "draft", draft_key = "d" },
+		}
+		assert.are.equal(2, browser_mod.find_entry_index(entries, "issue", 1))
+		assert.are.equal(3, browser_mod.find_entry_index(entries, "draft:d", nil))
+		assert.are.equal(1, browser_mod.find_entry_index(entries, "review:1", 3))
+		-- Key gone: the old row number, the last row when the list is shorter
+		assert.are.equal(2, browser_mod.find_entry_index(entries, "review:99", 2))
+		assert.are.equal(3, browser_mod.find_entry_index(entries, "review:99", 8))
+		-- Nothing remembered: the first row
+		assert.are.equal(1, browser_mod.find_entry_index(entries, nil, nil))
+		assert.are.equal(1, browser_mod.find_entry_index(entries, nil, 0))
+		assert.are.equal(0, browser_mod.find_entry_index({}, "issue", 2))
+	end)
+end)
+
+describe("comment browser position on every close path", function()
+	before_each(function()
+		config.setup({ drafts = { enabled = false } })
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 42
+		config.state.comments = {
+			{ id = 1, path = "f1.lua", line = 1, body = "body-one", created_at = "2026-01-03T00:00:00Z" },
+			{ id = 2, path = "f2.lua", line = 1, body = "body-two", created_at = "2026-01-02T00:00:00Z" },
+			{ id = 3, path = "f3.lua", line = 1, body = "body-three", created_at = "2026-01-01T00:00:00Z" },
+		}
+		config.state.comment_map = data.build_comment_map(config.state.comments)
+		helpers.mock(require("fude.diff"), "get_repo_root", function()
+			return "/repo"
+		end)
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			cb({})
+		end)
+		helpers.mock(vim, "notify", function() end)
+	end)
+
+	after_each(function()
+		browser_mod.close()
+		helpers.cleanup()
+	end)
+
+	local paths = {
+		["<CR> jump"] = function(b)
+			helpers.mock(vim, "cmd", function() end)
+			helpers.mock(require("fude.comments"), "view_comments", function() end)
+			helpers.mock(require("fude.ui"), "flash_line", function() end)
+			press(b.left_buf, "<CR>")
+		end,
+		["closing a pane window"] = function(b)
+			vim.api.nvim_win_close(b.upper_win, true)
+		end,
+		["close from outside"] = function()
+			browser_mod.close()
+		end,
+	}
+
+	for name, close in pairs(paths) do
+		it("reopens on the row selected before " .. name, function()
+			browser_mod.open()
+			local b = config.state.comment_browser
+			vim.api.nvim_set_current_win(b.left_win)
+			vim.api.nvim_win_set_cursor(b.left_win, { 3, 0 })
+			vim.api.nvim_exec_autocmds("CursorMoved", { buffer = b.left_buf })
+			close(b)
+			assert.is_nil(config.state.comment_browser)
+			assert.are.same({ key = "review:3", row = 3 }, config.state.comment_browser_position)
+			browser_mod.open()
+			b = config.state.comment_browser
+			assert.are.equal(3, vim.api.nvim_win_get_cursor(b.left_win)[1])
+			assert.are.equal(3, b.current_entry_idx)
+		end)
+	end
+end)

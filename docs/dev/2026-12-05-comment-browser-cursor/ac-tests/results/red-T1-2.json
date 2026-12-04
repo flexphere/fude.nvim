@@ -1,0 +1,11 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T02:06:34+09:00",
+  "results": [
+    {
+      "ac": "AC12",
+      "red": "fail",
+      "detail": "exit 1: here/fude.nvim-exp-b/tests/fude/comment_browser_spec.lua:983: in function <...here/fude.nvim-exp-b/tests/fude/comment_browser_spec.lua:954>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t20\t\n\u001b[31mFailed : \u001b[0m\t12\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    }
+  ]
+}
