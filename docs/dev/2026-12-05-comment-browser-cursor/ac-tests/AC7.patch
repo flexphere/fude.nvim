@@ -1,11 +1,11 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -141,7 +141,7 @@
+@@ -168,7 +168,7 @@
  	if type(row) ~= "number" or row < 1 then
- 		return 1
+ 		return 1, false
  	end
--	return math.min(math.floor(row), count)
-+	return math.max(1, math.min(math.floor(row) - 1, count))
+-	return math.min(math.floor(row), count), false
++	return math.max(1, math.min(math.floor(row) - 1, count)), false
  end
  
  --- Remember the selected row (key and row number) in the review session the

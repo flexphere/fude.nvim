@@ -1,6 +1,6 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -106,7 +106,7 @@
+@@ -111,7 +111,7 @@
  		return "issue"
  	end
  	if entry.type == "draft" then

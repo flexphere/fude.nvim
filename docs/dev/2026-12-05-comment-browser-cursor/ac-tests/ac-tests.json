@@ -84,5 +84,11 @@
     "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
     "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser cursor position 新規 PR コメントの送信後も PR 全体のコメントの行を選んだままにする\\s*$",
     "patch": "AC16.patch"
+  },
+  {
+    "ac": "AC17",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser cursor position pending のコメントを編集した後もスレッドを選んだままにする\\s*$",
+    "patch": "AC17.patch"
   }
 ]

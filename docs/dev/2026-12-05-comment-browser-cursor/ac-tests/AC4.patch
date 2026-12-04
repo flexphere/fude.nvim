@@ -1,11 +1,12 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -116,7 +116,7 @@
- 	if root == nil or root == vim.NIL then
- 		return nil
- 	end
--	return "review:" .. tostring(root)
-+	return "review:" .. tostring(root) .. ":" .. #entry.comments
- end
- 
- --- The row to select in a (re)built list: the row whose key is `key`, else
+@@ -1198,9 +1198,6 @@
+ 						end
+ 					end, function()
+ 						refreshed = true
+-						if deleted then
+-							refresh()
+-						end
+ 					end)
+ 				end
+ 			end
