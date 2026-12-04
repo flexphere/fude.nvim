@@ -726,6 +726,14 @@ File opening position                                 *fude-file-position*
     PR-level row) from the left pane, and the comment under the cursor
     from the right upper pane.
 
+    The selected thread stays selected when the list is rebuilt (`R`,
+    or after a reply, edit, new PR comment or delete succeeds), even
+    if it moves to another row; when rebuilds overlap, only the
+    latest one is shown. Reopening the browser in the same review
+    session selects the thread that was selected when it was closed
+    (|:FudeReviewStop| forgets it). When that thread is gone, the
+    nearest row is selected.
+
     Keymaps (left pane):~
       `<CR>`    Jump to file at comment line (review comments)
       `r`       Focus the input pane (Reply, or New PR Comment on the
