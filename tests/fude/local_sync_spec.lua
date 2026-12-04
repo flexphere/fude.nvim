@@ -133,6 +133,17 @@ describe("local_sync CRUD", function()
 		assert.is_false(config.state.comments[1].resolved)
 	end)
 
+	it("refreshes the side panel after a comment is added, so its counts follow", function()
+		local refreshed_with
+		helpers.mock(require("fude.ui.sidepanel"), "refresh", function()
+			refreshed_with = #config.state.comments
+		end)
+
+		create_comment("count me")
+
+		assert.are.equal(1, refreshed_with)
+	end)
+
 	it("load_comments normalizes resolved onto is_resolved for the whole thread", function()
 		local root = create_comment("resolve me")
 		local_sync.reply_to_comment(root.id, "a reply", function() end)

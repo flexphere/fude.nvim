@@ -206,6 +206,8 @@ local function fetch_comments(callback, opts)
 		state.comments = comments
 		state.comment_map = data.build_comment_map(comments)
 		require("fude.ui").refresh_extmarks()
+		-- Per-file comment counts in the side panel (a no-op when it is closed)
+		require("fude.ui.sidepanel").refresh()
 		if not silent then
 			vim.notify(string.format("fude.nvim: Loaded %d comments", #comments), vim.log.levels.INFO)
 		end
@@ -426,6 +428,7 @@ function M.sync_pending_review(callback)
 					)
 					state.comments = merged
 					state.comment_map = merged_map
+					require("fude.ui.sidepanel").refresh()
 				end
 				-- On rev_err: skip merge (pending_comments may lack real IDs),
 				-- let fetch_comments handle display later.

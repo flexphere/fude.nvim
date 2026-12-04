@@ -133,7 +133,7 @@ Not sure which command you need? `:FudeCommandPalette` opens a command palette l
 | `:FudeReviewReact` | Add/remove a reaction on the comment under the cursor: on a source line its comment (a choice when it has several), in the comment viewer / comment browser thread pane / PR overview what `+` reacts to there |
 | `:FudeReviewNextComment` | Move to the next comment across the changed files, opening the next file with comments after the current file's last one (`]C`, wraps around) |
 | `:FudeReviewPrevComment` | Move to the previous comment across the changed files (`[C`, wraps around) |
-| `:FudeReviewFiles` | List changed files with comment counts (Telescope/quickfix) |
+| `:FudeReviewFiles` | List changed files with review thread counts (Telescope/quickfix) |
 | `:FudeReviewNextFile` | Open the next changed file, following the side panel file list order (wraps around) |
 | `:FudeReviewPrevFile` | Open the previous changed file, following the side panel file list order (wraps around) |
 | `:FudeReviewNextUnviewedFile` | Open the next changed file not yet marked as viewed (`]F`, wraps around) |
@@ -306,6 +306,7 @@ require("fude").setup({
     position = "left",   -- "left", "right", "top", or "bottom"
     file_tree = "flat",  -- "flat" or "tree"
     icons = true,       -- Use nvim-web-devicons when available; false hides icons
+    comment_icon = "\u{f41f}", -- Icon before each file's review thread count ("" bare number, false hides)
     nowait = true,      -- Panel keys run without waiting for longer mappings; false keeps those usable
     commit_message = {
       max_lines = 8,    -- Commit Message section rows before the rest is folded
@@ -407,6 +408,11 @@ The unviewed settings apply to the side panel, not the file pickers.
 File and folder icons use the optional nvim-web-devicons integration;
 folders use open/closed icons to match their fold state.
 Set `sidepanel.icons = false` to hide them; fold arrows remain visible.
+A file with review threads shows their count right before its diff counts
+(`<icon> 3`, the icon from `sidepanel.comment_icon`; a comment and its replies
+count once), and a collapsed directory
+shows the total of its files there. Set `sidepanel.comment_icon = false` to hide
+the counts, or `""` to show only the number.
 Press `y` on a file or directory to pick its file name, path relative to the
 repository root, or absolute path and copy it. On a commit row in Review Scope,
 `y` picks the full hash, short hash, subject (the first line of the message), or

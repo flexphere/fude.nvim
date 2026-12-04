@@ -1630,6 +1630,36 @@ describe("build_file_comment_counts", function()
 		assert.are.equal(1, result["src/a.lua"].submitted)
 		assert.are.equal(2, result["src/a.lua"].pending)
 	end)
+
+	it("counts a thread once whatever its number of replies", function()
+		local cmt_list = {
+			{ id = 1, path = "src/a.lua", line = 10 },
+			{ id = 2, path = "src/a.lua", line = 10, in_reply_to_id = 1 },
+			{ id = 3, path = "src/a.lua", line = 10, in_reply_to_id = 2 },
+			{ id = 4, path = "src/a.lua", line = 10 }, -- another thread on the same line
+		}
+		local result = data.build_file_comment_counts(cmt_list, {})
+		assert.are.equal(2, result["src/a.lua"].submitted)
+	end)
+
+	it("keeps the replies of a deleted root as one thread", function()
+		local cmt_list = {
+			{ id = 2, path = "src/a.lua", line = 10, in_reply_to_id = 1 },
+			{ id = 3, path = "src/a.lua", line = 10, in_reply_to_id = 1 },
+		}
+		local result = data.build_file_comment_counts(cmt_list, {})
+		assert.are.equal(1, result["src/a.lua"].submitted)
+	end)
+
+	it("counts an outdated thread once", function()
+		local cmt_list = {
+			{ id = 1, path = "src/a.lua", line = nil, original_line = 15 },
+			{ id = 2, path = "src/a.lua", line = nil, original_line = 15, in_reply_to_id = 1 },
+		}
+		local result = data.build_file_comment_counts(cmt_list, {})
+		assert.are.equal(1, result["src/a.lua"].submitted)
+		assert.are.equal(1, result["src/a.lua"].outdated)
+	end)
 end)
 
 describe("merge_pending_into_comments", function()

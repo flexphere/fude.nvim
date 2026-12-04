@@ -1403,3 +1403,150 @@ describe("build_scope_url", function()
 		assert.are.same({ nil, reason }, { sidepanel.build_scope_url(scope({ is_full_pr = false }), pr_url, "github") })
 	end)
 end)
+
+describe("format_comment_count", function()
+	it("joins the icon and the count", function()
+		assert.are.equal("C 3", sidepanel.format_comment_count(3, "C"))
+	end)
+
+	it("shows the bare number with an empty icon", function()
+		assert.are.equal("3", sidepanel.format_comment_count(3, ""))
+	end)
+
+	it("returns nil without comments or with the counts turned off", function()
+		assert.is_nil(sidepanel.format_comment_count(0, "C"))
+		assert.is_nil(sidepanel.format_comment_count(nil, "C"))
+		assert.is_nil(sidepanel.format_comment_count(3, false))
+		assert.is_nil(sidepanel.format_comment_count(3, nil))
+	end)
+end)
+
+describe("file row comment counts", function()
+	local tree = require("fude.ui.sidepanel.tree")
+	local OPTS = { comment_icon = "C" }
+
+	local function entry(path, count, extra)
+		local e = { path = path, additions = 1, deletions = 2, status_icon = "~", viewed_icon = " " }
+		e.comment_count = count
+		for k, v in pairs(extra or {}) do
+			e[k] = v
+		end
+		return e
+	end
+	local function find_line(lines, name)
+		for _, line in ipairs(lines) do
+			if line:find(name, 1, true) then
+				return line
+			end
+		end
+		error("Missing row: " .. name)
+	end
+
+	it("puts the count before the diff counts, right-aligned in one column", function()
+		local entries = { entry("one.lua", 3), entry("two.lua", 12), entry("three.lua", 0) }
+		local lines = sidepanel.format_files_section(entries, 48, nil, 0, nil, OPTS)
+
+		local one, two, three = find_line(lines, "one.lua"), find_line(lines, "two.lua"), find_line(lines, "three.lua")
+		assert.truthy(one:match("one%.lua%s+C 3 %+1 %-2$"))
+		assert.truthy(two:match("two%.lua%s+C 12 %+1 %-2$"))
+		assert.truthy(three:match("three%.lua%s+%+1 %-2$"))
+		-- Every row keeps the same width, so the diff counts stay aligned.
+		for _, line in ipairs({ one, two, three }) do
+			assert.are.equal(48, vim.fn.strdisplaywidth(line))
+		end
+	end)
+
+	it("highlights the count with the entry's comment highlight", function()
+		local entries = { entry("one.lua", 1, { comment_hl = "DiagnosticHint" }) }
+		local lines, hls = sidepanel.format_files_section(entries, 48, nil, 0, nil, OPTS)
+		local line = find_line(lines, "one.lua")
+		local start = line:find("C 1", 1, true) - 1
+
+		local found = false
+		for _, hl in ipairs(hls) do
+			if hl[2] == start and hl[3] == start + 3 and hl[4] == "DiagnosticHint" then
+				found = true
+			end
+		end
+		assert.is_true(found)
+	end)
+
+	it("leaves the rows unchanged when no file has a comment", function()
+		local entries = { entry("one.lua", 0) }
+		local with = sidepanel.format_files_section(entries, 48, nil, 0, nil, OPTS)
+		local without = sidepanel.format_files_section(entries, 48, nil, 0, nil, {})
+		assert.are.same(without, with)
+	end)
+
+	it("hides the counts when comment_icon is false", function()
+		local lines = sidepanel.format_files_section({ entry("one.lua", 3) }, 48, nil, 0, nil, { comment_icon = false })
+		assert.is_nil(find_line(lines, "one.lua"):find("3 +", 1, true))
+	end)
+
+	it("drops the count before the name runs out of cells on a narrow panel", function()
+		local lines = sidepanel.format_files_section({ entry("one.lua", 3) }, 18, nil, 0, nil, OPTS)
+		local line = find_line(lines, "one")
+		assert.is_nil(line:find("C 3", 1, true))
+		assert.truthy(line:match("%+1 %-2$"))
+	end)
+
+	it("drops the count together with the diff counts when those no longer fit", function()
+		-- 16 cells fit "C 3" beside 4 name cells but not "+1000 -20": the count goes first.
+		local lines = sidepanel.format_files_section(
+			{ entry("one.lua", 3, { additions = 1000, deletions = 20 }) },
+			16,
+			nil,
+			0,
+			nil,
+			OPTS
+		)
+		local line = find_line(lines, "one")
+		assert.is_nil(line:find("C 3", 1, true))
+		assert.is_nil(line:find("+1000", 1, true))
+	end)
+
+	it("shows a collapsed directory's total and none on an expanded one", function()
+		local entries = { entry("dir/a.lua", 2), entry("dir/b.lua", 1, { pending_comment_count = 1 }) }
+		local root = tree.build_tree(entries)
+
+		local collapsed = sidepanel.format_files_section_tree(
+			tree.flatten_tree(root, {}, { dir = true }),
+			#entries,
+			48,
+			0,
+			nil,
+			vim.tbl_extend("force", OPTS, { all_file_entries = entries })
+		)
+		local dir_line = find_line(collapsed, "dir")
+		assert.truthy(dir_line:match("C 3%s+$") or dir_line:match("C 3$"))
+
+		local expanded = sidepanel.format_files_section_tree(
+			tree.flatten_tree(root, {}),
+			#entries,
+			48,
+			0,
+			nil,
+			vim.tbl_extend("force", OPTS, { all_file_entries = entries })
+		)
+		assert.is_nil(find_line(expanded, "▾"):find("C ", 1, true))
+		assert.truthy(find_line(expanded, "a.lua"):match("C 2 %+1 %-2$"))
+	end)
+
+	it("lines the collapsed directory's count up with the files' counts", function()
+		local entries = { entry("dir/a.lua", 2), entry("z.lua", 1) }
+		local lines = sidepanel.format_files_section_tree(
+			tree.flatten_tree(tree.build_tree(entries), {}, { dir = true }),
+			#entries,
+			48,
+			0,
+			nil,
+			vim.tbl_extend("force", OPTS, { all_file_entries = entries })
+		)
+		local dir_line, file_line = find_line(lines, "dir"), find_line(lines, "z.lua")
+		local function end_of(line, text)
+			local s = line:find(text, 1, true)
+			return vim.fn.strdisplaywidth(line:sub(1, s - 1)) + #text
+		end
+		assert.are.equal(end_of(file_line, "C 1"), end_of(dir_line, "C 2"))
+	end)
+end)

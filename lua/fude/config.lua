@@ -142,6 +142,9 @@ M.defaults = {
 		position = "left", -- "left", "right", "top", or "bottom"
 		file_tree = "flat", -- "flat" or "tree"
 		icons = true, -- Use nvim-web-devicons when available
+		-- Icon in front of each file's review comment count (a collapsed directory
+		-- shows its files' total). "" shows the bare number; false hides the counts.
+		comment_icon = "\u{f41f}", -- Nerd Font nf-oct-comment
 		-- Run panel mappings without waiting for longer mappings that start with the
 		-- same key (e.g. a global `cs` delaying a panel `c` by timeoutlen). Set false to
 		-- keep such mappings (e.g. <leader> ones when a panel key is your leader) usable in the panel

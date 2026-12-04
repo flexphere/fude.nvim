@@ -296,6 +296,7 @@ function M.build_file_entries(changed_files, repo_root, icons, viewed_files, vie
 			viewed_icon = v_icon,
 			viewed_hl = v_hl,
 			comment_count = submitted + pending,
+			pending_comment_count = pending,
 			comment_display = c_display,
 			comment_hl = c_hl,
 		})

@@ -290,6 +290,20 @@ describe("build_file_entries with comment_counts", function()
 		assert.are.equal("DiagnosticHint", entries[1].comment_hl)
 	end)
 
+	it("carries the pending comment count so a collapsed directory can colour its total", function()
+		local changed = {
+			{ path = "a.lua", status = "modified", additions = 1, deletions = 0 },
+			{ path = "b.lua", status = "modified", additions = 1, deletions = 0 },
+		}
+		local comment_counts = {
+			["a.lua"] = { submitted = 2, pending = 1, outdated = 0 },
+			["b.lua"] = { submitted = 2, pending = 0, outdated = 0 },
+		}
+		local entries = files.build_file_entries(changed, "/repo", icons, nil, "✓", comment_counts)
+		assert.are.equal(1, entries[1].pending_comment_count)
+		assert.are.equal(0, entries[2].pending_comment_count)
+	end)
+
 	it("shows outdated count in display", function()
 		local changed = {
 			{ path = "a.lua", status = "modified", additions = 1, deletions = 0 },

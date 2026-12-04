@@ -48,6 +48,29 @@ describe("sync integration", function()
 			assert.is_not_nil(config.state.comment_map["foo.lua"][20])
 		end)
 
+		it("refreshes the side panel so its per-file comment counts follow", function()
+			helpers.mock_gh({
+				["api:repos/{owner}/{repo}/pulls/42/reviews"] = {},
+				["api:repos/{owner}/{repo}/pulls/42/comments"] = {
+					{ id = 1, path = "foo.lua", line = 10, body = "fix this", in_reply_to_id = vim.NIL },
+				},
+			})
+			local refreshed_with
+			helpers.mock(require("fude.ui.sidepanel"), "refresh", function()
+				refreshed_with = #config.state.comments
+			end)
+			config.state.pr_number = 42
+			config.state.active = true
+
+			sync.load_comments()
+
+			assert.is_true(helpers.wait_for(function()
+				return refreshed_with ~= nil
+			end))
+			-- Rendered after state.comments was replaced, not before.
+			assert.are.equal(1, refreshed_with)
+		end)
+
 		it("loads pending review and pending comments in one flow", function()
 			helpers.mock_gh({
 				["api:repos/{owner}/{repo}/pulls/42/reviews"] = {

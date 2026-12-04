@@ -191,6 +191,8 @@ function M.load_comments(callback, opts)
 	state.comment_map = data.build_comment_map(comments)
 	state.viewed_files = result.viewed
 	require("fude.ui").refresh_extmarks()
+	-- Per-file comment counts in the side panel (a no-op when it is closed)
+	require("fude.ui.sidepanel").refresh()
 	require("fude.local.tracker").sync_all()
 
 	if not (opts and opts.silent) then
