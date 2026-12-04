@@ -246,10 +246,11 @@ local function format_file_row(row, width, columns)
 	local show_stats = row.additions ~= nil and stats_fit
 	-- Every row reserves the stats cells while they fit, directories included, so
 	-- the comment column lines up; it is dropped first when 4 name cells would not
-	-- fit beside it.
+	-- fit beside it, and never shown once the stats themselves no longer fit.
 	local stats_reserved = stats_fit and stats_width + 1 or 0
 	local comments_width = columns.comments or 0
 	local show_comments = comments_width > 0
+		and stats_fit
 		and width >= prefix_width + disclosure_width + stats_reserved + comments_width + 1 + 4
 	local right_edge = width - (show_comments and stats_reserved or (show_stats and stats_width + 1 or 0))
 	local limit = right_edge - (show_comments and comments_width + 1 or 0)

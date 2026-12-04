@@ -1490,6 +1490,21 @@ describe("file row comment counts", function()
 		assert.truthy(line:match("%+1 %-2$"))
 	end)
 
+	it("drops the count together with the diff counts when those no longer fit", function()
+		-- 16 cells fit "C 3" beside 4 name cells but not "+1000 -20": the count goes first.
+		local lines = sidepanel.format_files_section(
+			{ entry("one.lua", 3, { additions = 1000, deletions = 20 }) },
+			16,
+			nil,
+			0,
+			nil,
+			OPTS
+		)
+		local line = find_line(lines, "one")
+		assert.is_nil(line:find("C 3", 1, true))
+		assert.is_nil(line:find("+1000", 1, true))
+	end)
+
 	it("shows a collapsed directory's total and none on an expanded one", function()
 		local entries = { entry("dir/a.lua", 2), entry("dir/b.lua", 1, { pending_comment_count = 1 }) }
 		local root = tree.build_tree(entries)
