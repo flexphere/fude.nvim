@@ -54,7 +54,7 @@ argument-hint: "[作りたいものの説明・issue の URL]"
 | `state.json` | 進行の記録（[書式](templates/state.json)）。段階が変わるたびに `python3 -I "${CLAUDE_SKILL_DIR}/scripts/set-phase.py" docs/dev/<dir> <phase>` で進める（手で書くと履歴が抜け、時間の指標が欠ける） |
 | `metrics.json` | 指標。スクリプトが作る（手で書かない） |
 | `tla/` | TLA+ で設計を検証した開発だけ。モデル役が書く仕様（`<Name>.tla` と、守りを残した設定・守りを外した版の設定の `.cfg`）と、`run-tlc.py` の出力（`tla/results/<cfg の名前>.json`。例 `results/ChatDrain_unguarded.json`。同じ設定を走らせ直したら最後の実行で上書きし、前の実行（時間切れなど）は `report.json` の `verification.runs` に残す） |
-| `alloy/` | Alloy で設計を検証した開発だけ。モデル役が書く仕様（`<Name>.als`。守りを外した版の `check` も同じファイルに置く）と、`run-alloy.py` の出力（`alloy/results/<仕様の名前>.json`。例 `results/ThreadRoot.json`。守りを外した版の反例の本文を取るために `expect 1` を外して走らせた出力は `alloy/results/<性質>_unguarded.json`（この実行は `verification.runs` に書かない）。同じ仕様を走らせ直したら上書きし、前の実行は `report.json` の `verification.runs` に残す） |
+| `alloy/` | Alloy で設計を検証した開発だけ。モデル役が書く仕様（`<Name>.als`。守りを外した版の `check` も同じファイルに置く）と、`run-alloy.py` の出力（`alloy/results/<仕様の名前>.json`。例 `results/ThreadRoot.json`。`--command <名前>` で走らせた実行は `alloy/results/<仕様の名前>__<名前>.json`、守りを外した版の反例の本文を取る写しの実行は `alloy/results/<性質>_unguarded.json`（[走らせ方](#設計の検証任意)の 4.）。同じ名前の出力は最後の実行で上書きし、前の実行は `report.json` の `verification.runs` に残す） |
 | `ac-tests/` | 自動の基準のテストを機械的に確かめる材料。`ac-tests.json`（基準ごとの項目）は実装役が返した項目をメインがまとめて書き、`<AC>.patch`（基準の機能を壊すパッチ）は実装役が置く。`results/red-<task>.json`（走らせ直しは `red-<task>-<n>.json`）・`results/mutate-<revision>-<round>.json`（同じ周の走らせ直しは `mutate-<revision>-<round>-<n>.json`）は `check-ac-tests.py` の出力で、メインが保存する |
 
 - **判断**は、したその場で `report.json` の `decisions` に足す（背景、選べた案、決めたこと、決めた人、理由、重要度、見直すきっかけ）。
@@ -111,7 +111,7 @@ argument-hint: "[作りたいものの説明・issue の URL]"
      - 処理中を表すフラグや待ち行列（`running`・`draining`・`pending`・`waiting` など）
      - 取り消し・止める操作（cancel、stop、kill、close）
      - 同じ要求の二重送信（連打、走っているあいだの再要求）
-   - Alloy の手がかり（データの形）:
+   - Alloy の手がかり（データの形）: 次の形の不変条件（一意になる、参照が解決する、どこかに含まれる、など）を新しく作る・変える設計に当てる。その形の既存の関数を使うだけの変更は当たらない。
 
      | 手がかり | fude.nvim の例 |
      |---|---|
@@ -139,8 +139,10 @@ argument-hint: "[作りたいものの説明・issue の URL]"
    python3 -I "${CLAUDE_SKILL_DIR}/scripts/run-alloy.py" <spec.als> [--command <名前>] [--timeout <秒>] [--jar <path>]
    ```
    - TLA+: `--config` を省くと spec と同じ名前の `.cfg`。出力は `tla/results/<cfg の名前>.json` に受ける。
-   - Alloy: `--command` を省くとすべてのコマンド。出力は `commands[]`（`name`・`type`・`result`（`holds` / `counterexample` / `instance` / `no_instance`）・`expected`・`scope`）と、違反なら `violation`（`kind`（`counterexample` / `no_instance` / `expectation`）・`command`・`instance`・`text`（違反のコマンドだけの反例の本文。解の無い違反や取れなければ null））を持つ。出力は `alloy/results/<仕様の名前>.json` に受ける。
-   - Alloy の反例を日本語に直すとき・受け入れ基準のテストの入力にするときは `violation.text` を読み、`violation.instance` の `values` は使わない（Alloy 6.2.0 ではアトムがずれることがある。`skolems` は正しい）。守りを外した版は `expect 1` で反例が出ても違反にならないので、その反例の本文が要るときは、仕様を scratchpad に元と同じファイル名で写して（出力の `module` が元と合うように）`expect 1` を外し、`--command <性質>_unguarded` で走らせると `violation.text` が得られる。出力は `alloy/results/<性質>_unguarded.json` に残し、この実行は `verification.runs` に書かない（本文を取るための実行で、検査の結果ではない）。
+   - Alloy: `--command` を省くとすべてのコマンド。出力は `commands[]`（`name`・`type`・`result`（`holds` / `counterexample` / `instance` / `no_instance`）・`expected`・`scope`）と、違反なら `violation`（`kind`（`counterexample` / `no_instance` / `expectation`）・`command`・`instance`・`text`（違反のコマンドだけの反例の本文。解の無い違反や取れなければ null））を持つ。出力は `alloy/results/<仕様の名前>.json` に受ける（`--command` を渡した実行の名前は下の決まり）。
+   - Alloy の反例を日本語に直すとき・受け入れ基準のテストの入力にするときは `violation.text` を読み、`violation.instance` の `values` は使わない（Alloy 6.2.0 ではアトムがずれることがある。`skolems` は正しい）。守りを外した版は `expect 1` で反例が出ても違反にならず、通常の実行では本文が出ない。そこで守りを外した版ごとに必ず、仕様を scratchpad に元と同じファイル名で写して（出力の `module` が元と合うように。仕様が `open` で横のモジュールを読むなら一緒に写す）`expect 1` を外し、`--command <性質>_unguarded` で走らせて `violation.text` を取る。出力は `alloy/results/<性質>_unguarded.json` に残し、この実行は `verification.runs` に書かない（本文を取るための写しの実行で、検査の結果ではない）。
+   - `violation.text` が付くのは最初の違反だけ。守りを残した設計で 2 つ以上の性質が破れたら、残りの違反は仕様そのものを `--command <名前>` で走らせ直して本文を取る（出力は下の名前の決まりで `alloy/results/<仕様の名前>__<名前>.json`）。
+   - 出力の名前: `--command` を省いた実行は `alloy/results/<仕様の名前>.json`、仕様そのものを `--command <名前>` で走らせた実行（時間切れで大きさを小さくしてコマンドごとに走らせ直すとき、残りの違反の本文を取るときなど）は `alloy/results/<仕様の名前>__<名前>.json`（`<仕様の名前>.json` を上書きしない）、守りを外した版の本文を取る写しの実行は `alloy/results/<性質>_unguarded.json`。仕様そのものの実行は `verification.runs` に書き、写しの実行は書かない。
 5. **結果を PRD に写す。** 返ってきた結果を、PRD の[「設計の検証」の欄](templates/prd.md#設計の検証)に書く。
    - 違反の手順（TLA+）と反例（Alloy。手順ではなくある時点の形）は日本語に直して書く。意図した妥協なら「制約」に書く（何を許容するか）。直すべきものなら設計を変え、PRD を直して、同じモデル役に検査し直してもらう。
    - 確かめた性質は自動の受け入れ基準にし、テストのファイルと名前を書く。確かめる方法は道具で決まる。
@@ -231,7 +233,7 @@ PRD の承認から最後まで、**同じ URL のページを育てる**。タ�
   - `acceptance[]`: `verify`（`"auto"` / `"manual"`）、`how`（確かめる方法）、`result`（`"met"` / `"partial"` / `"unmet"`、手動で未確認なら `"unverified"`）、`evidence`（根拠: 通ったテストの名前と、走らせた `red`・`mutate` とその結果の要点、または確かめた人と日付）。自動の基準には `red`（実装前の最新の `red-<task>.json` か `red-<task>-<n>.json` の値: `"fail"` / `"pass"` / `"skipped"`）と `mutation`（最後の周の最新のファイル、つまり `mutate-<revision>-<round>.json` と `mutate-<revision>-<round>-<n>.json` のうち `n` が最大のもの（`-<n>` の無いものは `n` = 1）の値）も付ける。走らせていない欄は省く。
   - `verification`（設計の検証。受け入れ基準の節の次に出る）: 手がかりに当たらず聞かなかった開発では書かない。検証しないと決めたら `{ "used": false, "reason": "<理由>" }`。検証したら `used: true` と次の 2 つを書く（形は [例](templates/report.example.json) の `verification`）。
     - 性質と実行のどちらにも `tool`（`"tla"` / `"alloy"`）を書く。無ければ `tla` とみなす（Alloy を足す前の記録のため）。
-    - `runs[]`: `run-tlc.py`・`run-alloy.py` を走らせるたびに 1 件（時間切れも残す。Alloy の反例の本文を取るために `expect 1` を外した写しを走らせた実行は書かない）。TLA+ の実行は `config`（設定のファイル名）、`result`、`states.{generated,distinct}`、`depth`、`seconds`、違反なら `violation.{kind,name,steps}`（出力の値をそのまま。`kind` は `invariant` / `action` / `temporal` / `deadlock`。`trace` は写さず `tla/results/` に残す）、`constants`（使った定数。`{ "Users": 2 }` のように）。Alloy の実行は `{ "tool": "alloy", "command", "scope", "result", "seconds", "violation"?: { "kind", "command" } }`（`command` は走らせたコマンドの名前（`--command` を省いたなら `*`）、`scope` は使った大きさ（例 `for 4`）、`result` は出力の `result`。`instance` は写さず `alloy/results/` に残す）。
+    - `runs[]`: `run-tlc.py`・`run-alloy.py` を走らせるたびに 1 件（時間切れも残す。Alloy の反例の本文を取るために `expect 1` を外した写しを走らせた実行は書かない）。TLA+ の実行は `config`（設定のファイル名）、`result`、`states.{generated,distinct}`、`depth`、`seconds`、違反なら `violation.{kind,name,steps}`（出力の値をそのまま。`kind` は `invariant` / `action` / `temporal` / `deadlock`。`trace` は写さず `tla/results/` に残す）、`constants`（使った定数。`{ "Users": 2 }` のように）。Alloy の実行は `{ "tool": "alloy", "command", "scope", "result", "seconds", "violation"?: { "kind", "command" } }`（`command` は走らせたコマンドの名前（`--command` を省いたなら `*`）、`scope` は使った大きさ（例 `for 4`。`*` の実行では、出力の `commands[]` の `scope` がすべて同じならその値、違えば重ならない値を ` / ` でつないで並べる（例 `for 4 / for 3`））、`result` は出力の `result`。`instance` は写さず `alloy/results/` に残す）。
     - `properties[]`: 性質ごとに 1 件。`name`（TLA+ での名前、または Alloy の `assert` の名前）、`kind`（TLA+ は `invariant` / `action`（`PROPERTY` の `[][A]_v`）/ `temporal`、Alloy は `assert`）、`text`（日本語の説明）、`result`（最初に検査したときの結果。`holds` / `violated`）、`guard`（守りを外した版。TLA+ は `config`、`result`（`violated` / `holds`）、違反なら `steps`。Alloy は `{ "command": "<性質>_unguarded", "result": "violated" | "holds" }`（反例が出たら `violated`。手数は無い）。守りを外した版が無ければ書かない）、`ac`（対応する基準の番号）、`handling`（`result` が `violated` のときだけ: 意図した妥協として PRD の「制約」に書いたなら `"制約"`、設計を変えて直したなら `"設計を変更"`。直したなら、直した設計で成り立つ実行を `runs` に残し、直した守りを外した版を `guard` にする）。
 - まだ無い欄は空にする（「まだ〜していません」と出る）。`summary` に、今どの段階で次に何が起きるかを 1〜2 文で書く。テンプレートの HTML は読まなくてよい。
 
