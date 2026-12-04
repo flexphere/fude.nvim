@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -504,7 +504,7 @@
+ 	-- Show the entry selected when the browser was closed last in this
+ 	-- session (by key, else the same row number), else the first one
+ 	local position = state.comment_browser_position or {}
+-	local first_idx = M.find_entry_index(entries, position.key, position.row)
++	local first_idx = M.find_entry_index(entries, position.key, nil)
+ 	if first_idx > 0 then
+ 		browser.current_entry_idx = first_idx
+ 		pcall(vim.api.nvim_win_set_cursor, left_win, { first_idx, 0 })

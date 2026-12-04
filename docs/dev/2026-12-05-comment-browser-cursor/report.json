@@ -9,7 +9,13 @@
   "summary": "PRD が承認され、実装に入りました。",
   "generatedBy": "/develop-v2",
   "tests": [],
-  "attention": [],
+  "attention": [
+    {
+      "kind": "PRD 変更",
+      "ref": "AC12",
+      "text": "承認後に PRD を変えた点: AC12 の条件を「遅れて届いた refresh の結果の一覧で X の行番号が変わる」から「遅れた結果の一覧に X が無く、開き直したときの一覧にはある」に変えました（D-006）。理由: 鍵で行を引き当てる実装では、X が残る場面だと閉じた後の結果を無視する守りを外してもテストが落ちず、守りを確かめられないため。元に戻すには prd.md の AC12 の文を戻し、変更履歴の行を消し、テストの遅れた結果を X が残る形に戻します。"
+    }
+  ],
   "acceptance": [
     {
       "id": "AC1",
@@ -17,7 +23,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position R で並びが変わっても見ていたスレッドを選んだままにする」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC2",
@@ -25,7 +32,8 @@
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 返信の送信後も返信したスレッドを選んだままにする」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC3",
@@ -33,7 +41,8 @@
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 編集の送信後も編集したスレッドを選んだままにする」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC4",
@@ -41,7 +50,8 @@
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 返信を消した後もスレッドを選んだままにする」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC5",
@@ -49,7 +59,8 @@
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position R で並びが変わっても PR 全体のコメントの行を選んだままにする」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC6",
@@ -57,7 +68,8 @@
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position R で並びが変わっても下書きの行を選んだままにする」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC7",
@@ -65,7 +77,8 @@
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 見ていたスレッドが消えたら元の行番号の行を選ぶ」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "skipped"
     },
     {
       "id": "AC8",
@@ -73,7 +86,8 @@
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 見ていたスレッドが消えて件数が減ったら最後の行を選ぶ」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "skipped"
     },
     {
       "id": "AC9",
@@ -81,7 +95,8 @@
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 開き直すと閉じる前のスレッドを選んで開く」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC10",
@@ -89,7 +104,8 @@
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 閉じる前のスレッドが無ければ同じ行番号で開く」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC11",
@@ -97,15 +113,17 @@
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position レビューを止めた後は 1 行目で開く」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC12",
-      "text": "2 行目以降のスレッド X を選んで `R` を押し、PR 全体のコメントの取得の結果が届く前に閉じ、その後に届いた結果で作り直される一覧では X の行番号が変わる（遅れた結果を位置に反映すると別の行を覚える）とき、結果が届いてから開き直すと X が選ばれている",
+      "text": "2 行目以降の行 X を選んで `R` を押し、PR 全体のコメントの取得の結果が届く前に閉じ、その後に届いた結果で作り直される一覧には X が無い（遅れた結果を位置に反映すると、行番号で別の行を覚える）が、開き直したときの一覧には X があるとき、結果が届いてから開き直すと X が選ばれている",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 閉じた後に届いた refresh の結果は開き直す位置を変えない」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC13",
@@ -129,7 +147,8 @@
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 閉じる前のスレッドが無く件数が減っていれば最後の行で開く」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC16",
@@ -137,7 +156,8 @@
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 新規 PR コメントの送信後も PR 全体のコメントの行を選んだままにする」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     }
   ],
   "verification": {
@@ -163,7 +183,14 @@
       "ドキュメント（`README.md`・`doc/fude.txt`・CLAUDE.md の Architecture）を更新する。",
       "CLAUDE.md の Quality Rules（`make all`、テスト、stylua）。"
     ],
-    "changes": [],
+    "changes": [
+      {
+        "date": "2026-12-05",
+        "change": "AC12 の条件を「遅れた結果の一覧に X が無く、開き直したときの一覧にはある」に変えた",
+        "reason": "D-006",
+        "field": "AC12"
+      }
+    ],
     "verification": [],
     "openQuestions": []
   },
@@ -246,11 +273,82 @@
       "impact": "AC10 を変更、AC15・AC16 を追加。覚える位置に行番号も含める",
       "revisit": "",
       "refs": "AC10, AC15, AC16"
+    },
+    {
+      "id": "D-005",
+      "title": "AC11 のテストは reset_state の前に位置を覚えていることを先に表明する",
+      "at": "2026-12-05 02:08",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "PRD を変えず、テストの 1 段で戻せる",
+      "by": "判断役",
+      "background": "AC11 は基準の文どおりだと実装前から通り、red を確かめられない。",
+      "options": [
+        "前段に「reset_state の前は閉じる前の行で開く」を表明する",
+        "PRD に（既存の挙動）と書く"
+      ],
+      "decided": "前段を表明する（PRD は変えない）",
+      "reason": "覚える側が働いていて初めて「止めたら消える」を確かめられる。今 1 行目で開くのは何も覚えていないからで、既存の挙動ではない。",
+      "impact": "tests/fude/comment_browser_spec.lua の AC11 のテスト",
+      "revisit": "覚えた位置を config.state の外に置く設計に変わったとき",
+      "refs": "AC11"
+    },
+    {
+      "id": "D-006",
+      "title": "AC12 の条件を、遅れた結果の一覧に X が無い場面に変える",
+      "at": "2026-12-05 02:08",
+      "phase": "実装",
+      "severity": "中",
+      "severityReason": "承認済みの PRD の文面を変える（利用者から見える挙動は同じ）",
+      "by": "判断役",
+      "prdChange": true,
+      "background": "鍵で引き当てる実装では、遅れた結果の一覧に X が残ると、閉じた後の結果を無視する守りを外してもテストが落ちない。",
+      "options": [
+        "PRD のまま書き、別の箇所を壊すパッチにする",
+        "条件を「遅れた結果の一覧に X が無く、開き直したときにはある」に変える"
+      ],
+      "decided": "条件を変える",
+      "reason": "守りが要るのは遅れた結果に X が無いときで、PR 全体のコメントの取得に失敗すると空として扱われるので現実にも起きる。変更は 1 文。",
+      "impact": "prd.md の AC12、AC12 のテスト",
+      "revisit": "守りを外すパッチで新しいテストが落ちないとき",
+      "refs": "AC12"
+    },
+    {
+      "id": "D-007",
+      "title": "State Dependencies の表の行はドキュメントのタスク T2 で足す",
+      "at": "2026-12-05 02:25",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "手元のコミットの分け方だけ",
+      "by": "作業する側",
+      "background": "T1 の実装役が CLAUDE.md の書き換えを控え、make all の check-state-deps が T1 だけでは通らなかった。",
+      "options": [
+        "T1 の実装役に CLAUDE.md の 1 行を頼み直す",
+        "ドキュメントのタスク T2 でまとめて書く"
+      ],
+      "decided": "T2 でまとめて書き、CLAUDE.md は固定のチェックが通るよう T1 のコミットに含める",
+      "reason": "CLAUDE.md は T2 の範囲で、固定のチェックが通らない状態をコミットしないため。",
+      "impact": "コミットの分け方",
+      "revisit": "",
+      "refs": ""
     }
   ],
   "reviews": [],
   "unresolved": [],
-  "tasks": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "comment browser の行を鍵で引き当て、選んだ位置を config.state に覚える（テストと ac-tests のパッチを含む）",
+      "status": "完了",
+      "owner": "impl-T1"
+    },
+    {
+      "id": "T2",
+      "title": "ドキュメント（CLAUDE.md の State Dependencies と Architecture、README.md、doc/fude.txt）",
+      "status": "完了",
+      "owner": "impl-T2"
+    }
+  ],
   "revision": 1,
   "revisions": [
     {

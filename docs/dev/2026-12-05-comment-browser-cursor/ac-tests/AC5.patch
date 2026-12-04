@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -103,7 +103,7 @@
+ 		return nil
+ 	end
+ 	if entry.type == "issue" then
+-		return "issue"
++		return nil
+ 	end
+ 	if entry.type == "draft" then
+ 		return type(entry.draft_key) == "string" and ("draft:" .. entry.draft_key) or nil

@@ -92,6 +92,74 @@ function M.find_entry_open_target(entry, pr_url)
 	return first, nil, first == nil and "No comment under cursor" or nil
 end
 
+--- The identity of a list row, kept across rebuilds of the list: a review
+--- thread by its root comment id (the first comment's `in_reply_to_id`, else
+--- its `id` — the id a reply is sent to), the PR-level row by its type (there
+--- is only one), a draft row by its draft key. nil when the row has none. Pure.
+--- @param entry table|nil browser entry
+--- @return string|nil
+function M.build_entry_key(entry)
+	if type(entry) ~= "table" then
+		return nil
+	end
+	if entry.type == "issue" then
+		return "issue"
+	end
+	if entry.type == "draft" then
+		return type(entry.draft_key) == "string" and ("draft:" .. entry.draft_key) or nil
+	end
+	local first = type(entry.comments) == "table" and entry.comments[1] or nil
+	if type(first) ~= "table" then
+		return nil
+	end
+	local root = util.null_to(first.in_reply_to_id, first.id)
+	if root == nil or root == vim.NIL then
+		return nil
+	end
+	return "review:" .. tostring(root)
+end
+
+--- The row to select in a (re)built list: the row whose key is `key`, else
+--- `row` kept within the list (the last row when the list is shorter), else
+--- the first row. 0 for an empty list. Pure.
+--- @param entries table[] browser entries
+--- @param key string|nil key of the row selected before (build_entry_key)
+--- @param row number|nil row selected before
+--- @return number
+function M.find_entry_index(entries, key, row)
+	local count = #(entries or {})
+	if count == 0 then
+		return 0
+	end
+	if key ~= nil then
+		for i, entry in ipairs(entries) do
+			if M.build_entry_key(entry) == key then
+				return i
+			end
+		end
+	end
+	if type(row) ~= "number" or row < 1 then
+		return 1
+	end
+	return math.min(math.floor(row), count)
+end
+
+--- Remember the selected row (key and row number) in the review session the
+--- browser was opened in, so a reopened browser starts there. Called on
+--- every selection change, which covers every way the browser closes.
+--- @param browser table
+local function remember_position(browser)
+	if config.state ~= browser.session_state then
+		return
+	end
+	local idx = browser.current_entry_idx
+	local entry = (browser.entries or {})[idx]
+	if not entry then
+		return
+	end
+	config.state.comment_browser_position = { key = M.build_entry_key(entry), row = idx }
+end
+
 --- Close the comment browser and clean up all windows.
 local function close_browser()
 	local state = config.state
@@ -408,6 +476,9 @@ local function create_browser(entries, issue_comments)
 		entries = entries,
 		issue_comments = issue_comments,
 		current_entry_idx = 0,
+		-- The review session this browser belongs to; its selection is
+		-- remembered there (comment_browser_position) and nowhere else
+		session_state = state,
 		closing = false,
 		mode = "reply", -- "reply" | "edit" | "new_pr_comment"
 		augroup = nil,
@@ -430,10 +501,15 @@ local function create_browser(entries, issue_comments)
 		end,
 	})
 
-	-- Show first entry
-	if #entries > 0 then
-		browser.current_entry_idx = 1
-		update_right_panes(browser, entries[1], state.comments or {}, issue_comments)
+	-- Show the entry selected when the browser was closed last in this
+	-- session (by key, else the same row number), else the first one
+	local position = state.comment_browser_position or {}
+	local first_idx = M.find_entry_index(entries, position.key, position.row)
+	if first_idx > 0 then
+		browser.current_entry_idx = first_idx
+		pcall(vim.api.nvim_win_set_cursor, left_win, { first_idx, 0 })
+		update_right_panes(browser, entries[first_idx], state.comments or {}, issue_comments)
+		remember_position(browser)
 	end
 
 	-- CursorMoved handler on left pane
@@ -453,6 +529,7 @@ local function create_browser(entries, issue_comments)
 			end
 			browser.current_entry_idx = cursor_line
 			update_right_panes(browser, entries[cursor_line], state.comments or {}, issue_comments)
+			remember_position(browser)
 		end,
 	})
 
@@ -480,6 +557,11 @@ local function create_browser(entries, issue_comments)
 	-- Refresh the browser (re-fetch and rebuild)
 	local function refresh()
 		fetch_issue_comments(function(new_issue_comments)
+			-- A result arriving after the browser closed neither reopens it nor
+			-- moves the remembered position (the row selected when it closed)
+			if browser.closing then
+				return
+			end
 			local diff = require("fude.diff")
 			local repo_root = diff.get_repo_root()
 			if not repo_root then
@@ -500,6 +582,10 @@ local function create_browser(entries, issue_comments)
 				vim.notify("fude.nvim: No comments found", vim.log.levels.INFO)
 				return
 			end
+
+			-- The row to keep selected: the same row by key, else the old row number
+			local selected_key = M.build_entry_key(current_entry())
+			local new_idx = M.find_entry_index(new_entries, selected_key, browser.current_entry_idx)
 
 			-- Rebuild left pane
 			browser.entries = new_entries
@@ -538,12 +624,8 @@ local function create_browser(entries, issue_comments)
 				})
 			end
 
-			-- Clamp cursor
-			local new_idx = math.min(browser.current_entry_idx, #new_entries)
-			if new_idx < 1 then
-				new_idx = 1
-			end
 			browser.current_entry_idx = new_idx
+			remember_position(browser)
 			if vim.api.nvim_win_is_valid(left_win) then
 				pcall(vim.api.nvim_win_set_cursor, left_win, { new_idx, 0 })
 			end

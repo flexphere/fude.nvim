@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -584,7 +584,7 @@
+ 			end
+ 
+ 			-- The row to keep selected: the same row by key, else the old row number
+-			local selected_key = M.build_entry_key(current_entry())
++			local selected_key = nil
+ 			local new_idx = M.find_entry_index(new_entries, selected_key, browser.current_entry_idx)
+ 
+ 			-- Rebuild left pane

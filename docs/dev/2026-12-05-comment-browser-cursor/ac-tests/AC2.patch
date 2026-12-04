@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -112,7 +112,7 @@
+ 	if type(first) ~= "table" then
+ 		return nil
+ 	end
+-	local root = util.null_to(first.in_reply_to_id, first.id)
++	local root = entry.comments[#entry.comments].id
+ 	if root == nil or root == vim.NIL then
+ 		return nil
+ 	end
