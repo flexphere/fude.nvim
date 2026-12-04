@@ -196,3 +196,28 @@ describe("flatten_tree", function()
 		assert.are.equal(1, entries[1].total_files)
 	end)
 end)
+
+describe("compute_aggregate comment counts", function()
+	it("sums the files' comment and pending comment counts", function()
+		local a = make_file("a/x.md")
+		a.comment_count, a.pending_comment_count = 2, 1
+		local b = make_file("a/b/y.md")
+		b.comment_count = 3
+		local root = tree.build_tree({ a, b, make_file("a/b/z.md") })
+
+		local agg = tree.compute_aggregate(root.children[1], {})
+
+		assert.are.equal(5, agg.comment_count)
+		assert.are.equal(1, agg.pending_comment_count)
+	end)
+
+	it("passes the sums to the directory entries of flatten_tree", function()
+		local a = make_file("a/x.md")
+		a.comment_count = 4
+		local entries = tree.flatten_tree(tree.build_tree({ a, make_file("a/y.md") }), {})
+
+		assert.are.equal("directory", entries[1].type)
+		assert.are.equal(4, entries[1].comment_count)
+		assert.are.equal(0, entries[1].pending_comment_count)
+	end)
+end)
