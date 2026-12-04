@@ -1,0 +1,20 @@
+{
+  "module": "BrowserCursor",
+  "config": "docs/dev/2026-12-05-comment-browser-cursor/tla/BrowserCursor_g2_unguarded.cfg",
+  "at": "2026-12-04T17:26:25+00:00",
+  "result": "violation",
+  "violation": {
+    "kind": "action",
+    "name": "KeepSelection",
+    "steps": 5,
+    "trace": "State 1: <Initial predicate>\n/\\ bstate = <<\"unused\", \"unused\">>\n/\\ cur = 1\n/\\ cb = <<None, None>>\n/\\ blist = <<<<>>, <<>>>>\n/\\ pos = <<None, None>>\n/\\ nextReq = 1\n/\\ pending = {}\n/\\ ev = [b |-> None, kind |-> \"init\", seq |-> 0, applied |-> FALSE]\n/\\ bsess = <<None, None>>\n/\\ bsel = <<0, 0>>\n/\\ bseq = <<0, 0>>\n/\\ lastClosed = <<None, None>>\n/\\ nextB = 1\n\nState 2: <Open line 105, col 5 to line 118, col 48 of module BrowserCursor>\n/\\ bstate = <<\"open\", \"unused\">>\n/\\ cur = 1\n/\\ cb = <<1, None>>\n/\\ blist = <<<<\"k2\", \"k1\">>, <<>>>>\n/\\ pos = <<[key |-> \"k2\", idx |-> 1], None>>\n/\\ nextReq = 1\n/\\ pending = {}\n/\\ ev = [b |-> 1, kind |-> \"open\", seq |-> 0, applied |-> FALSE]\n/\\ bsess = <<1, None>>\n/\\ bsel = <<1, 0>>\n/\\ bseq = <<0, 0>>\n/\\ lastClosed = <<None, None>>\n/\\ nextB = 2\n\nState 3: <Request line 141, col 5 to line 148, col 80 of module BrowserCursor>\n/\\ bstate = <<\"open\", \"unused\">>\n/\\ cur = 1\n/\\ cb = <<1, None>>\n/\\ blist = <<<<\"k2\", \"k1\">>, <<>>>>\n/\\ pos = <<[key |-> \"k2\", idx |-> 1], None>>\n/\\ nextReq = 2\n/\\ pending = {[key |-> \"k2\", idx |-> 1, b |-> 1, seq |-> 1, id |-> 1]}\n/\\ ev = [b |-> 1, kind |-> \"request\", seq |-> 0, applied |-> FALSE]\n/\\ bsess = <<1, None>>\n/\\ bsel = <<1, 0>>\n/\\ bseq = <<1, 0>>\n/\\ lastClosed = <<None, None>>\n/\\ nextB = 2\n\nState 4: <Move line 122, col 5 to line 127, col 93 of module BrowserCursor>\n/\\ bstate = <<\"open\", \"unused\">>\n/\\ cur = 1\n/\\ cb = <<1, None>>\n/\\ blist = <<<<\"k2\", \"k1\">>, <<>>>>\n/\\ pos = <<[key |-> \"k1\", idx |-> 2], None>>\n/\\ nextReq = 2\n/\\ pending = {[key |-> \"k2\", idx |-> 1, b |-> 1, seq |-> 1, id |-> 1]}\n/\\ ev = [b |-> 1, kind |-> \"move\", seq |-> 0, applied |-> FALSE]\n/\\ bsess = <<1, None>>\n/\\ bsel = <<2, 0>>\n/\\ bseq = <<1, 0>>\n/\\ lastClosed = <<None, None>>\n/\\ nextB = 2\n\nState 5: <Next line 188, col 8 to line 188, col 55 of module BrowserCursor>\n/\\ bstate = <<\"open\", \"unused\">>\n/\\ cur = 1\n/\\ cb = <<1, None>>\n/\\ blist = <<<<\"k1\", \"k2\">>, <<>>>>\n/\\ pos = <<[key |-> \"k2\", idx |-> 2], None>>\n/\\ nextReq = 2\n/\\ pending = {}\n/\\ ev = [b |-> 1, kind |-> \"deliver\", seq |-> 1, applied |-> TRUE]\n/\\ bsess = <<1, None>>\n/\\ bsel = <<2, 0>>\n/\\ bseq = <<1, 0>>\n/\\ lastClosed = <<None, None>>\n/\\ nextB = 2"
+  },
+  "states": {
+    "generated": 15619,
+    "distinct": 7585
+  },
+  "depth": 7,
+  "seconds": 1.3,
+  "detail": null,
+  "error": null
+}

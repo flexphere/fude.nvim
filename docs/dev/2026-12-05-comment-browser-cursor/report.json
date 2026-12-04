@@ -1,0 +1,855 @@
+{
+  "title": "comment browser で見ていたスレッドを選んだままにする",
+  "slug": "comment-browser-cursor",
+  "date": "2026-12-05",
+  "branch": "exp/cmp-c-v2-verify",
+  "base": "origin/exp/verification-comparison",
+  "status": "実装中",
+  "commits": 0,
+  "summary": "PRD が承認されました。実装（テストを先に書く 2 段）に入ります。",
+  "generatedBy": "/develop-v2",
+  "tests": [],
+  "attention": [],
+  "acceptance": [],
+  "prd": {
+    "approvedAt": "2026-12-05",
+    "purpose": "comment browser でスレッドを順に見ていくとき、返信・R・削除のあとの作り直しや、閉じて開き直したときに、見ていたスレッドが選ばれたままになるようにする（Issue #337）。",
+    "users": "comment browser でスレッドを順に読み、返信・編集・削除をするレビュアー。",
+    "outOfScope": [
+      "右上のスレッドのペインの位置の保存",
+      "開いているあいだの並びの固定",
+      "セッションをまたぐ・ディスクへの保存",
+      "送信された下書きの行を追うこと",
+      "Stop が comment browser を閉じない既存の挙動"
+    ],
+    "constraints": [
+      "位置は config.state に持ち reset_state で消える",
+      "キーの組み立て・行の引き当ては純粋関数",
+      "並び・文言・キーマップは変えない",
+      "CLAUDE.md の Quality Rules"
+    ],
+    "changes": [],
+    "verification": [
+      "固定のテスト: make all",
+      "find_entry_index の単体テスト"
+    ],
+    "openQuestions": []
+  },
+  "decisions": [
+    {
+      "id": "D-001",
+      "title": "返信で並びが変わったら見ていたスレッドを追う",
+      "at": "2026-12-05 02:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "後から小さな修正で変えられる",
+      "by": "ユーザー",
+      "background": "Issue #337 のヒアリング",
+      "options": [
+        "見ていたスレッドを追う",
+        "開いているあいだ並びを固定",
+        "行番号を保つ（今のまま）"
+      ],
+      "decided": "見ていたスレッドを追う",
+      "reason": "依頼の「見ていたスレッドの位置」にそのまま当たり、変更が小さい",
+      "impact": "lua/fude/ui/comment_browser.lua",
+      "revisit": "利用者から別の挙動の要望が出たとき",
+      "refs": "AC1, AC2"
+    },
+    {
+      "id": "D-002",
+      "title": "保存はレビューのセッションのあいだだけ",
+      "at": "2026-12-05 02:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "後から小さな修正で変えられる",
+      "by": "ユーザー",
+      "background": "Issue #337 のヒアリング",
+      "options": [
+        "セッションのあいだ（config.state）",
+        "Neovim を開いているあいだ・対象ごと",
+        "ディスクに保存"
+      ],
+      "decided": "セッションのあいだ（config.state）",
+      "reason": "閉じて開き直す場面はこれで足りる",
+      "impact": "lua/fude/ui/comment_browser.lua",
+      "revisit": "利用者から別の挙動の要望が出たとき",
+      "refs": "AC3, AC4"
+    },
+    {
+      "id": "D-003",
+      "title": "右上のスレッドのペインの位置は保存しない",
+      "at": "2026-12-05 02:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "後から小さな修正で変えられる",
+      "by": "ユーザー",
+      "background": "Issue #337 のヒアリング",
+      "options": [
+        "しない",
+        "する"
+      ],
+      "decided": "しない",
+      "reason": "左の一覧で選んでいる行だけで足りる",
+      "impact": "lua/fude/ui/comment_browser.lua",
+      "revisit": "利用者から別の挙動の要望が出たとき",
+      "refs": "スコープ外"
+    },
+    {
+      "id": "D-004",
+      "title": "設計の検証は TLA+ と Alloy の両方で行う",
+      "at": "2026-12-05 02:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "後から小さな修正で変えられる",
+      "by": "ユーザー",
+      "background": "Issue #337 のヒアリング",
+      "options": [
+        "TLA+",
+        "Alloy",
+        "両方",
+        "しない"
+      ],
+      "decided": "両方",
+      "reason": "非同期の refresh の順番と、行のキーの一意性の両方を確かめたい",
+      "impact": "lua/fude/ui/comment_browser.lua",
+      "revisit": "利用者から別の挙動の要望が出たとき",
+      "refs": "設計の検証"
+    },
+    {
+      "id": "D-005",
+      "title": "作り直しのコールバックの守りは G1b（今のブラウザか）だけを持つ",
+      "at": "2026-12-05 02:50",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "守りを足すのは後から小さく直せる",
+      "by": "作業する側",
+      "background": "TLA+ の検査で、G1a（closing を見る）と G3（今の config.state のときだけ書く）は G1b と『捕まえた表に書く』設計に覆われ、外しても違反が出なかった",
+      "options": [
+        "G1b だけ",
+        "G1a・G1b・G3 を全部持つ"
+      ],
+      "decided": "G1b だけ",
+      "reason": "冗長な守りはテストで壊せず（mutate が survived になる）、根拠のない分岐になる",
+      "impact": "comment_browser.lua の refresh",
+      "revisit": "refresh が今の config.state に書くよう変えるとき",
+      "refs": "AC8, AC9, AC10"
+    },
+    {
+      "at": "2026-12-05 03:00",
+      "phase": "PRD の承認",
+      "severity": "中",
+      "severityReason": "表示される一覧の中身が変わる",
+      "by": "ユーザー",
+      "impact": "comment_browser.lua の refresh",
+      "revisit": "利用者から別の挙動の要望が出たとき",
+      "id": "D-006",
+      "title": "作り直しが重なったら最後に頼んだ結果だけを表示する",
+      "background": "PRD の草稿では、R の連打で逆の順に届くと一覧の中身が古い結果になることをスコープ外にしていた",
+      "options": [
+        "最後に届いた結果を表示（草稿）",
+        "最後に頼んだ結果だけを表示し、古い依頼の結果は捨てる"
+      ],
+      "decided": "最後に頼んだ結果だけを表示",
+      "reason": "承認時のユーザーの指示",
+      "refs": "AC7, AC14, ShowsLatest"
+    },
+    {
+      "at": "2026-12-05 03:00",
+      "phase": "PRD の承認",
+      "severity": "低",
+      "severityReason": "表示される一覧の中身が変わる",
+      "by": "ユーザー",
+      "impact": "comment_browser.lua の refresh",
+      "revisit": "利用者から別の挙動の要望が出たとき",
+      "id": "D-007",
+      "title": "作り直しの場面に編集・新規 PR コメントの送信を含める",
+      "background": "草稿の目的は返信・R・削除だけを挙げていた",
+      "options": [
+        "含めない",
+        "含める"
+      ],
+      "decided": "含める",
+      "reason": "承認時のユーザーの指示",
+      "refs": "AC16, AC17"
+    }
+  ],
+  "reviews": [],
+  "unresolved": [],
+  "tasks": [],
+  "revision": 1,
+  "revisions": [],
+  "pr": {
+    "number": null,
+    "url": null
+  },
+  "copilot": {
+    "status": "skipped",
+    "reason": "比較実験のため",
+    "comments": []
+  },
+  "verification": {
+    "used": true,
+    "runs": [
+      {
+        "tool": "tla",
+        "config": "BrowserCursor.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 35422046,
+          "distinct": 1570949
+        },
+        "depth": 12,
+        "seconds": 33.3,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g1a_unguarded.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 35422046,
+          "distinct": 1570949
+        },
+        "depth": 12,
+        "seconds": 36.7,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g1b_unguarded.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 62932,
+          "distinct": 23297
+        },
+        "depth": 7,
+        "seconds": 1.3,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "action",
+          "name": "NoForeignChange",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g2_unguarded.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 8774,
+          "distinct": 4671
+        },
+        "depth": 7,
+        "seconds": 1.1,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "action",
+          "name": "KeepSelection",
+          "steps": 7
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g3_unguarded.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 35422046,
+          "distinct": 1570949
+        },
+        "depth": 12,
+        "seconds": 32.7,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g3_unguarded_writecurrent.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 4333,
+          "distinct": 3195
+        },
+        "depth": 6,
+        "seconds": 1.1,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "SavedWhenClosed",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g3_kept_writecurrent.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 1324,
+          "distinct": 917
+        },
+        "depth": 6,
+        "seconds": 1.0,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "SavedIsShown",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 35422046,
+          "distinct": 1570949
+        },
+        "depth": 12,
+        "seconds": 33.2,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g1_unguarded.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 458,
+          "distinct": 453
+        },
+        "depth": 5,
+        "seconds": 1.0,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "action",
+          "name": "NoForeignChange",
+          "steps": 5
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g1_unguarded_pos.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 624,
+          "distinct": 609
+        },
+        "depth": 5,
+        "seconds": 1.0,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "SavedIsShown",
+          "steps": 5
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g1a_unguarded.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 35422046,
+          "distinct": 1570949
+        },
+        "depth": 12,
+        "seconds": 33.2,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g1b_unguarded.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 84212,
+          "distinct": 27301
+        },
+        "depth": 8,
+        "seconds": 1.3,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "action",
+          "name": "NoForeignChange",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g2_unguarded.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 10620,
+          "distinct": 5957
+        },
+        "depth": 7,
+        "seconds": 1.2,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "action",
+          "name": "KeepSelection",
+          "steps": 7
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g3_unguarded.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 35422046,
+          "distinct": 1570949
+        },
+        "depth": 12,
+        "seconds": 33.5,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g3_unguarded_writecurrent.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 2363,
+          "distinct": 1840
+        },
+        "depth": 6,
+        "seconds": 1.1,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "SavedWhenClosed",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g3_kept_writecurrent.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 43484306,
+          "distinct": 2075159
+        },
+        "depth": 12,
+        "seconds": 36.6,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_large.cfg",
+        "result": "timeout",
+        "states": {
+          "generated": null,
+          "distinct": null
+        },
+        "depth": null,
+        "seconds": 600.4,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 3,
+          "MaxReq": 3
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_large.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 42843790,
+          "distinct": 3562768
+        },
+        "depth": 16,
+        "seconds": 49.3,
+        "constants": {
+          "Keys": 2,
+          "MaxSessions": 2,
+          "MaxBrowsers": 3,
+          "MaxReq": 3
+        }
+      },
+      {
+        "tool": "alloy",
+        "command": "*",
+        "scope": "for 4 but exactly 2 Snap, 8 Str, 8 Row",
+        "result": "ok",
+        "seconds": 2.3
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g2_unguarded.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 15619,
+          "distinct": 7585
+        },
+        "depth": 7,
+        "seconds": 1.3,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "action",
+          "name": "KeepSelection",
+          "steps": 5
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g4_unguarded.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 3023,
+          "distinct": 2138
+        },
+        "depth": 6,
+        "seconds": 1.1,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "action",
+          "name": "ShowsLatest",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g1b_unguarded.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 315,
+          "distinct": 310
+        },
+        "depth": 6,
+        "seconds": 0.9,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "action",
+          "name": "NoForeignChange",
+          "steps": 5
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g1b_unguarded_pos.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 456,
+          "distinct": 451
+        },
+        "depth": 5,
+        "seconds": 1.0,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "SavedIsShown",
+          "steps": 5
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g1b_unguarded_writecurrent.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 1157,
+          "distinct": 1078
+        },
+        "depth": 6,
+        "seconds": 1.0,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "SavedWhenClosed",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 34530365,
+          "distinct": 1617107
+        },
+        "depth": 12,
+        "seconds": 34.9,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_writecurrent.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 34530365,
+          "distinct": 1617107
+        },
+        "depth": 12,
+        "seconds": 35.8,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_g4_unguarded_all.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 39304211,
+          "distinct": 1879703
+        },
+        "depth": 12,
+        "seconds": 40.7,
+        "constants": {
+          "Keys": 3,
+          "MaxSessions": 2,
+          "MaxBrowsers": 2,
+          "MaxReq": 2
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserCursor_large.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 53861392,
+          "distinct": 5065994
+        },
+        "depth": 16,
+        "seconds": 70.4,
+        "constants": {
+          "Keys": 2,
+          "MaxSessions": 2,
+          "MaxBrowsers": 3,
+          "MaxReq": 3
+        }
+      }
+    ],
+    "properties": [
+      {
+        "name": "SelInRange",
+        "kind": "invariant",
+        "tool": "tla",
+        "text": "ブラウザの選択は、いつも一覧の中の行を指す",
+        "result": "holds",
+        "ac": "AC5"
+      },
+      {
+        "name": "KeepSelection",
+        "kind": "action",
+        "tool": "tla",
+        "text": "開いたままのブラウザで結果が使われたとき、届く直前に選んでいた行のキーがあればその行、無ければ近い行が選ばれる",
+        "result": "holds",
+        "ac": "AC15",
+        "guard": {
+          "config": "BrowserCursor_g2_unguarded.cfg",
+          "result": "violated",
+          "steps": 5
+        }
+      },
+      {
+        "name": "ShowsLatest",
+        "kind": "action",
+        "tool": "tla",
+        "text": "届いた結果のうち、そのブラウザで最後に頼んだもの以外は一覧・選択・保存した位置を変えない",
+        "result": "holds",
+        "ac": "AC7, AC14",
+        "guard": {
+          "config": "BrowserCursor_g4_unguarded.cfg",
+          "result": "violated",
+          "steps": 6
+        }
+      },
+      {
+        "name": "DroppedChangesNothing",
+        "kind": "action",
+        "tool": "tla",
+        "text": "捨てた結果は一覧・選択・位置・ブラウザの開閉を何も変えない",
+        "result": "holds",
+        "ac": "AC7, AC14"
+      },
+      {
+        "name": "ReopenRestores",
+        "kind": "action",
+        "tool": "tla",
+        "text": "開くと、同じセッションで前に選んでいた行（無ければ近い行、新しいセッションなら 1 行目）が選ばれる",
+        "result": "holds",
+        "ac": "AC3"
+      },
+      {
+        "name": "NoForeignChange",
+        "kind": "action",
+        "tool": "tla",
+        "text": "作り直しの結果は、呼んだブラウザ以外を閉じないし作り直さない",
+        "result": "holds",
+        "ac": "AC8",
+        "guard": {
+          "config": "BrowserCursor_g1b_unguarded.cfg",
+          "result": "violated",
+          "steps": 5
+        }
+      },
+      {
+        "name": "SavedIsShown",
+        "kind": "invariant",
+        "tool": "tla",
+        "text": "今のセッションのブラウザが開いているあいだ、保存した位置はその選択と同じ",
+        "result": "holds",
+        "ac": "AC9",
+        "guard": {
+          "config": "BrowserCursor_g1b_unguarded_pos.cfg",
+          "result": "violated",
+          "steps": 5
+        }
+      },
+      {
+        "name": "SavedWhenClosed",
+        "kind": "invariant",
+        "tool": "tla",
+        "text": "今のセッションのブラウザが閉じているあいだ、保存した位置は閉じたときの選択のまま（リセット直後は無い）",
+        "result": "holds",
+        "ac": "AC10",
+        "guard": {
+          "config": "BrowserCursor_g1b_unguarded_writecurrent.cfg",
+          "result": "violated",
+          "steps": 6
+        }
+      },
+      {
+        "name": "KeyUnique",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "ある時点の一覧の中で、違う行は違うキーを持つ",
+        "result": "holds",
+        "ac": "AC11",
+        "guard": {
+          "command": "KeyUnique_g1_unguarded",
+          "result": "violated"
+        }
+      },
+      {
+        "name": "KeyStable",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "作り直しの前後で、同じスレッド（根が消えたものも）・同じ下書き・issue の行は同じキーを持つ",
+        "result": "holds",
+        "ac": "AC12",
+        "guard": {
+          "command": "KeyStable_g2_unguarded",
+          "result": "violated"
+        }
+      },
+      {
+        "name": "KeyFaithful",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "作り直しの前後で、キーが同じ行は同じスレッド・同じ下書き",
+        "result": "holds",
+        "ac": "AC12"
+      }
+    ]
+  }
+}

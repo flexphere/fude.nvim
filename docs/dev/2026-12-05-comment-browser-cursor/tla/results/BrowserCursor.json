@@ -1,0 +1,15 @@
+{
+  "module": "BrowserCursor",
+  "config": "docs/dev/2026-12-05-comment-browser-cursor/tla/BrowserCursor.cfg",
+  "at": "2026-12-04T17:26:31+00:00",
+  "result": "ok",
+  "violation": null,
+  "states": {
+    "generated": 34530365,
+    "distinct": 1617107
+  },
+  "depth": 12,
+  "seconds": 34.9,
+  "detail": null,
+  "error": null
+}

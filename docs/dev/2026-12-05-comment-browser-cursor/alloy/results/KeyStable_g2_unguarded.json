@@ -1,0 +1,142 @@
+{
+  "module": "RowKey",
+  "at": "2026-12-04T17:02:23+00:00",
+  "result": "violation",
+  "commands": [
+    {
+      "name": "KeyStable_g2_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but exactly 2 Snap, 8 Str, 8 Row"
+    }
+  ],
+  "violation": {
+    "kind": "counterexample",
+    "command": "KeyStable_g2_unguarded",
+    "instance": {
+      "skolems": {
+        "$KeyStable_g2_unguarded_r1": {
+          "arity": 1,
+          "data": [
+            [
+              "RRow$1"
+            ]
+          ]
+        },
+        "$KeyStable_g2_unguarded_r2": {
+          "arity": 1,
+          "data": [
+            [
+              "RRow$0"
+            ]
+          ]
+        }
+      },
+      "values": {
+        "0": {},
+        "1": {},
+        "2": {},
+        "3": {},
+        "Age/Ord$0": {
+          "Next": [
+            [
+              "Comment$0",
+              "Comment$1"
+            ],
+            [
+              "Comment$1",
+              "Comment$2"
+            ],
+            [
+              "Comment$2",
+              "Comment$3"
+            ]
+          ],
+          "First": [
+            [
+              "Comment$0"
+            ]
+          ]
+        },
+        "Comment$0": {
+          "id": [
+            [
+              "Str$2"
+            ]
+          ],
+          "in_reply_to": []
+        },
+        "Comment$1": {
+          "id": [
+            [
+              "IssueStr$0"
+            ]
+          ],
+          "in_reply_to": [
+            [
+              "Comment$3"
+            ]
+          ]
+        },
+        "Comment$2": {
+          "id": [
+            [
+              "Str$1"
+            ]
+          ],
+          "in_reply_to": [
+            [
+              "Comment$3"
+            ]
+          ]
+        },
+        "Comment$3": {
+          "id": [
+            [
+              "Str$0"
+            ]
+          ],
+          "in_reply_to": []
+        },
+        "IssueStr$0": {},
+        "Line$2": {},
+        "Line$3": {},
+        "Path$3": {},
+        "Row$5": {},
+        "Row$6": {
+          "root": []
+        },
+        "Row$7": {
+          "root": []
+        },
+        "Snap$0": {
+          "hasIssue": [],
+          "drows": [],
+          "present": [
+            [
+              "Comment$1"
+            ]
+          ]
+        },
+        "Snap$1": {
+          "hasIssue": [
+            [
+              "Yes$0"
+            ]
+          ],
+          "drows": [],
+          "present": [
+            [
+              "Comment$2"
+            ]
+          ]
+        },
+        "Yes$0": {}
+      }
+    },
+    "text": "---Trace---\n------State 0 (loop)-------\nuniv={IssueStr$0, Str$0, Str$1, Str$2, Path$0, Line$0, Line$1, Comment$0, Comment$1, Comment$2, Comment$3, Yes$0, Snap$0, Snap$1, IRow$0, RRow$0, RRow$1, Age/Ord$0, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nInt={-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nseq/Int={0, 1, 2, 3}\nString={}\nnone={}\nthis/IssueStr={IssueStr$0}\nthis/Str={IssueStr$0, Str$0, Str$1, Str$2}\nthis/Path={Path$0}\nthis/Line={Line$0, Line$1}\nthis/Comment={Comment$0, Comment$1, Comment$2, Comment$3}\nthis/Comment<:id={Comment$0->Str$2, Comment$1->IssueStr$0, Comment$2->Str$1, Comment$3->Str$0}\nthis/Comment<:in_reply_to={Comment$1->Comment$3, Comment$2->Comment$3}\nthis/Draft={}\nthis/Draft<:dk={}\nthis/Draft<:path={}\nthis/Draft<:start={}\nthis/Draft<:finish={}\nthis/Yes={Yes$0}\nthis/Snap={Snap$0, Snap$1}\nthis/Snap<:present={Snap$0->Comment$1, Snap$1->Comment$2}\nthis/Snap<:drows={}\nthis/Snap<:hasIssue={Snap$1->Yes$0}\nthis/RRow={RRow$0, RRow$1}\nthis/RRow<:root={RRow$0->Comment$3, RRow$1->Comment$3}\nthis/DRow={}\nthis/DRow<:d={}\nthis/IRow={IRow$0}\nthis/Row={IRow$0, RRow$0, RRow$1}\nthis/Row<:at={IRow$0->Snap$1, RRow$0->Snap$1, RRow$1->Snap$0}\nAge/Ord={Age/Ord$0}\nAge/Ord<:First={Age/Ord$0->Comment$0}\nAge/Ord<:Next={Age/Ord$0->Comment$0->Comment$1, Age/Ord$0->Comment$1->Comment$2, Age/Ord$0->Comment$2->Comment$3}\nskolem $KeyStable_g2_unguarded_r1={RRow$1}\nskolem $KeyStable_g2_unguarded_r2={RRow$0}\n\n"
+  },
+  "seconds": 1.8,
+  "detail": null,
+  "error": null
+}

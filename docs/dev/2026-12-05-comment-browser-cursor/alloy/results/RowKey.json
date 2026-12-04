@@ -1,0 +1,56 @@
+{
+  "module": "RowKey",
+  "at": "2026-12-04T17:02:05+00:00",
+  "result": "ok",
+  "commands": [
+    {
+      "name": "KeyUnique",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4 but exactly 2 Snap, 8 Str, 8 Row"
+    },
+    {
+      "name": "KeyStable",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4 but exactly 2 Snap, 8 Str, 8 Row"
+    },
+    {
+      "name": "KeyFaithful",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4 but exactly 2 Snap, 8 Str, 8 Row"
+    },
+    {
+      "name": "KeyUnique_g1_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but exactly 2 Snap, 8 Str, 8 Row",
+      "expected": true
+    },
+    {
+      "name": "KeyStable_g2_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but exactly 2 Snap, 8 Str, 8 Row",
+      "expected": true
+    },
+    {
+      "name": "KeyUnique_g3_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but exactly 2 Snap, 8 Str, 8 Row",
+      "expected": true
+    },
+    {
+      "name": "Rich",
+      "type": "run",
+      "result": "instance",
+      "scope": "for 4 but exactly 2 Snap, 8 Str, 8 Row"
+    }
+  ],
+  "violation": null,
+  "seconds": 2.3,
+  "detail": null,
+  "error": null
+}
