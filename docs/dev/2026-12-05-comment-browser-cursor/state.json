@@ -3,7 +3,7 @@
   "title": "comment browser のカーソル位置の保存",
   "branch": "exp/cmp-c-v2-verify",
   "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-exp-c",
-  "phase": "reviewing",
+  "phase": "done",
   "_phase_values": "hearing | prd_approval | implementing | reviewing | pr | reporting | revising | done（scripts/set-phase.py で進める）",
   "phase_history": [
     {
@@ -21,6 +21,18 @@
     {
       "phase": "reviewing",
       "at": "2026-12-05T08:26:34+09:00"
+    },
+    {
+      "phase": "pr",
+      "at": "2026-12-05T08:52:41+09:00"
+    },
+    {
+      "phase": "reporting",
+      "at": "2026-12-05T08:53:28+09:00"
+    },
+    {
+      "phase": "done",
+      "at": "2026-12-05T08:53:28+09:00"
     }
   ],
   "hearing": {
@@ -35,7 +47,13 @@
     "_note": "SendMessage で続けて頼むための ID（セッションをまたぐと使えない）",
     "model": "a9a620a046725c603"
   },
-  "review_outcomes": [],
+  "review_outcomes": [
+    {
+      "revision": 1,
+      "ended": "must0",
+      "rounds": 2
+    }
+  ],
   "_review_outcomes_note": "レビューが終わるたびに {\"revision\": 1, \"ended\": \"must0\" | \"capped\", \"rounds\": 3} を足す（Copilot 対応のあとのレビューには \"after\": \"copilot\" も付ける）",
   "pr": {
     "number": 353,

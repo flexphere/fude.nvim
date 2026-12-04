@@ -4,12 +4,28 @@
   "date": "2026-12-05",
   "branch": "exp/cmp-c-v2-verify",
   "base": "origin/exp/verification-comparison",
-  "status": "レビュー対応中",
-  "commits": 0,
-  "summary": "draft の PR #353 を作りました。経緯を知らないレビュー役のレビューに入ります。",
+  "status": "完了",
+  "commits": 9,
+  "summary": "comment browser で、作り直しや開き直しのあとも見ていたスレッドが選ばれたままになるようにしました（draft の PR #353）。レビューは 2 周で MUST 0、受け入れ基準 21 件すべて満たし、CLAUDE.md の追記だけはユーザーの承認待ちです。",
   "generatedBy": "/develop-v2",
-  "tests": [],
+  "tests": [
+    {
+      "command": "make all",
+      "result": "pass",
+      "detail": "lint・format-check・テスト（43 ファイル、Failed 0 / Errors 0）・check-state-deps・check-purity・check-docs・check-doc-lang すべて通過"
+    },
+    {
+      "command": "check-ac-tests.py mutate",
+      "result": "pass",
+      "detail": "AC1〜AC21 すべて killed（mutate-1-2.json）"
+    }
+  ],
   "attention": [
+    {
+      "kind": "動作確認",
+      "ref": "確認方法",
+      "text": "comment browser（:FudeReviewListComments）でスレッドを選び、返信・編集・R・閉じて開き直す、をそれぞれ試し、同じスレッドが選ばれたままか確かめてください。pending のスレッドを選んで閉じ、ファイルでコメントを pending に足してから開き直したときも、同じスレッドが選ばれます。"
+    },
     {
       "text": "承認後に PRD を変えた点: AC5 の基準の文に「（既存の挙動）」を足しました。スレッドが消えたときに近い行へ置く挙動は今のコードと同じで、テストが実装の前から通ったためです（D-008）。元に戻すには、文から「（既存の挙動）」を消し、ac-tests.json の AC5 の existing を外して、テストに保存した位置の確認を足します。",
       "ref": "D-008 · AC5",
@@ -19,9 +35,253 @@
       "text": "承認後に PRD を変えた点: 保存する位置を `config.state.comment_browser_position` から、comment_browser.lua のモジュールの中の弱い参照の表（キーはブラウザを開いたときの `config.state`）に移しました。CLAUDE.md の編集をエージェント経由の承認では行わない決まりのため、CLAUDE.md の State Dependencies の表に行を足さずに済む形にしました（D-010）。挙動と寿命は同じです。元に戻すには、位置を `config.state` に戻して `config.lua` に既定値を足し、CLAUDE.md の表に `| comment_browser_position | ui/comment_browser | ui/comment_browser |` を足し、PRD の制約を元の文に戻します。",
       "ref": "D-010",
       "kind": "PRD 変更"
+    },
+    {
+      "kind": "PRD 変更",
+      "ref": "D-011 · AC18",
+      "text": "承認後に PRD を変えた点: レビューで、pending レビューが作り直される（pending コメントの編集・削除・追加）と id が変わり、別のスレッドが選ばれると分かりました。キーで見つからないとき、同じ path・行範囲にある、作り直しの前の一覧に無いキーのスレッドがちょうど 1 つあれば、それを選ぶ設計を足しました（AC18）。元に戻すには、refresh() の find_recreated_entry_index の呼び出しと AC18 を消します。"
+    },
+    {
+      "kind": "PRD 変更",
+      "ref": "D-014 · D-015 · D-016 · AC20",
+      "text": "承認後に PRD を変えた点: 上の引き当ての候補をレビューのスレッドの行に絞りました（下書きの行は選ばない、AC20、既存の挙動）。選んでいたスレッドが消えたのと同時に、同じ場所に新しいキーのスレッドが 1 つだけあるときはそれが選ばれます。これは作り直しと見分けられないので、スコープ外として許容しました（範囲は Alloy で確かめました）。元に戻すには、type の条件と AC20、スコープ外の項を消します。"
+    },
+    {
+      "kind": "PRD 変更",
+      "ref": "D-017 · D-018 · AC21",
+      "text": "承認後に PRD を変えた点: 閉じているあいだに pending レビューが作り直された場合も、開き直したときに同じスレッドが選ばれるようにしました。保存する位置に、選んでいた行の場所と一覧のキーの集合を足しました（AC21）。元に戻すには、開くときの find_recreated_index の呼び出しと、保存する hint・keys、AC21 を消します。"
+    },
+    {
+      "kind": "PRD 変更",
+      "ref": "D-013 · AC19",
+      "text": "承認後に PRD を変えた点: AC19（前からある同じ場所の別のスレッドを選ばない）を既存の挙動と明記しました。実装の前から通るためです。条件を外すパッチで落ちることは確かめました。"
+    },
+    {
+      "kind": "PRD 変更",
+      "ref": "D-012",
+      "text": "承認後に PRD を変えた点: CLAUDE.md（Architecture の説明）の更新をスコープ外にしました。CLAUDE.md の Quality Rule 5 の例外になります。レビュー役は直していない MUST として挙げています。足す場合の文面は次の項目です。"
+    },
+    {
+      "kind": "その他",
+      "ref": "R1-2 · D-012",
+      "text": "CLAUDE.md に足す文面の案（ui/comment_browser.lua の項に追記）: 「選んでいた行は `build_entry_key(entry)`（`review:<thread_key>` / `issue` / `draft:<draft_key>`）で識別し、作り直しのあとは `find_entry_index(entries, key, fallback_index)` で引き当てる。キーで見つからないときは `find_recreated_entry_index(old_entries, new_entries, hint)`（`build_entry_hint` / `build_entry_keys` / `find_recreated_index`）が、同じ path・行範囲にある、作り直しの前の一覧に無いキーのレビューのスレッドがちょうど 1 つならその行を選ぶ（pending レビューの作り直しで id が変わる場合）。位置 `{ key, index, hint, keys }` はモジュールの中の弱い参照の表 `positions`（キーは開いたときの `config.state`、テスト用に `_saved_position(st)`）に保存し、開くときに戻すので、`:FudeReviewStop` で忘れる。`refresh()` は `browser.refresh_seq` で最後の依頼の結果だけを使い、`config.state.comment_browser` でなくなったブラウザに届いた結果は捨てる。」 data.lua の項に「レビューの行は `thread_key`、下書きの行は `draft_key` を持つ」。State Dependencies の表の変更は要りません。"
+    },
+    {
+      "kind": "その他",
+      "ref": "PR #353",
+      "text": "PR は draft のままにしています（実験の決まり）。"
     }
   ],
-  "acceptance": [],
+  "acceptance": [
+    {
+      "id": "AC1",
+      "text": "スレッド B を選んで `R` を押し、作り直した一覧で B の行番号が変わったとき、B が選ばれている",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor keeps the selected thread when R reorders the list」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor keeps the selected thread when R reorders the list」（通過。red: fail（red-T1.json）。mutate: 戻すキーを nil にする AC1.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC2",
+      "text": "スレッド B を選んで返信し、返信の成功で B が一覧の先頭に移ったとき、B（1 行目）が選ばれている",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor keeps the replied thread selected after it moves to the top」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor keeps the replied thread selected after it moves to the top」（通過。red: fail（red-T1.json）。mutate: 送信の成功後に選択を 1 行目へ戻す AC2.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC3",
+      "text": "スレッド B を選んで閉じ、同じレビューのセッションで開き直したとき、B が選ばれている",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor reopens on the thread selected when it was closed」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor reopens on the thread selected when it was closed」（通過。red: fail（red-T1.json）。mutate: 開くときに保存した位置を読まない AC3.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC4",
+      "text": "スレッド B を選んで閉じ、`:FudeReviewStop` の後（`config.reset_state()` の後）に開いたとき、1 行目が選ばれている",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor starts on the first row after the review session is reset」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor starts on the first row after the review session is reset」（通過。red: fail（red-T1.json）。mutate: 保存した位置をセッションをまたいで持ち越す AC4.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC5",
+      "text": "行が 3 つの一覧で n 行目のスレッドを選んで `R` を押し、そのスレッドが作り直した一覧に無いとき、min(n, 新しい一覧の行数) 行目が選ばれている。確かめる入力は 2 つ: (i) 2 行目を選び、作り直した一覧も 3 行（2 行目のスレッドが消え、別のスレッドが 1 つ増えた）→ 2 行目、(ii) 3 行目を選び、作り直した一覧が 2 行（3 行目のスレッドが消えた）→ 2 行目（既存の挙動）",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor falls back to the nearest row when the selected thread is gone after R」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "pass",
+      "evidence": "「comment browser cursor falls back to the nearest row when the selected thread is gone after R」（通過。red: pass（red-T1.json、既存の挙動）。mutate: 作り直しの代わりの行を 1 にする AC5.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC6",
+      "text": "行が 3 つの一覧で n 行目のスレッドを選んで閉じ、開き直したときにそのスレッドが一覧に無いとき、min(n, 一覧の行数) 行目が選ばれている。確かめる入力は 2 つ: (i) 2 行目を選んで閉じ、開き直した一覧が 3 行（そのスレッドが消え、別のスレッドが 1 つ増えた）→ 2 行目、(ii) 3 行目を選んで閉じ、開き直した一覧が 2 行（そのスレッドが消えた）→ 2 行目",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor reopens on the nearest row when the saved thread is gone」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor reopens on the nearest row when the saved thread is gone」（通過。red: fail（red-T1.json）。mutate: 開くときの代わりの行を 1 にする AC6.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC7",
+      "text": "スレッド k1 だけの一覧で k1 を選んで `R` を 2 回押し、2 回目の結果（一覧 [k2]）が先に届いて k2 が選ばれ、続いて 1 回目の結果（一覧 [k1, k2]）が届いたとき、一覧は [k2] のままで k2 が選ばれている（古い依頼の結果は捨てる。性質 `ShowsLatest`）",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor discards an older refresh result that lands after a newer one」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor discards an older refresh result that lands after a newer one」（通過。red: fail（red-T1.json）。mutate: 依頼の番号の守りを外す AC7.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC14",
+      "text": "一覧 [k1] で `R` を 2 回押し、1 回目の結果（一覧 [k2, k1]）が 2 回目の結果より先に届いたとき、1 回目の結果が届いた直後（2 回目の結果が届く前）の一覧は [k1] のままである（性質 `ShowsLatest`）",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor discards an older refresh result that lands before a newer one」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor discards an older refresh result that lands before a newer one」（通過。red: fail（red-T1.json）。mutate: 依頼の番号の守りを外す AC14.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC15",
+      "text": "行が 2 つの一覧 [k1, k2] で k1 を選んで `R` を押し、取得中に k2 へカーソルを動かした後に結果（一覧 [k2, k1]）が届いたとき、k2（1 行目）が選ばれている（届く直前の選択を追う。性質 `KeepSelection`）",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor follows the selection at callback time when the cursor moves during a refresh」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor follows the selection at callback time when the cursor moves during a refresh」（通過。red: fail（red-T1.json）。mutate: 選択を R を押した時点で読む AC15.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC16",
+      "text": "スレッド B を選んで自分のコメントを編集し、編集の成功のあとの作り直しで B の行番号が変わったとき、B が選ばれている",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor keeps the edited thread selected after the list is rebuilt」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor keeps the edited thread selected after the list is rebuilt」（通過。red: fail（red-T1.json）。mutate: review 行のキーを無効にする AC16.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC18",
+      "text": "pending のスレッド P と送信済みのスレッド A の一覧 [A, P] で P を選んで編集し、作り直しで P の根の id が変わり一覧が [P', A] になったとき、P'（1 行目）が選ばれている",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor keeps a pending thread selected after the pending review is recreated」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor keeps a pending thread selected after the pending review is recreated」（通過。red: fail（red-T3.json）。mutate: 作り直しでの再引き当てを外す AC18.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC19",
+      "text": "一覧 [A, B, X] で B を選んで `R` を押し、作り直した一覧 [X, A] で B が消え、X が B と同じ path・行範囲に作り直しの前からあるスレッドのとき、X（1 行目）ではなく 2 行目（元の行番号）が選ばれている（既存の挙動）",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor does not jump to an existing thread at the same place when the selected thread is gone」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "skipped",
+      "evidence": "「comment browser cursor does not jump to an existing thread at the same place when the selected thread is gone」（通過。red: skipped（red-T3.json、既存の挙動）。mutate: 「前の一覧に無いキー」の条件を外す AC19.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC20",
+      "text": "一覧 [A, B] で B（`a.lua` の 20 行）を選んで `R` を押し、作り直した一覧で B が消え、`a.lua` の 20 行に新しい line の下書きの行 D が現れて一覧が [D, A] になったとき、D（1 行目）ではなく 2 行目（元の行番号）が選ばれている（既存の挙動）",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor does not pick a new draft row at the same place when the selected thread is gone」",
+      "verify": "auto",
+      "mutation": "killed",
+      "evidence": "「comment browser cursor does not pick a new draft row at the same place when the selected thread is gone」（通過。red: 走らせていない（既存の挙動として existing: true で足した）。mutate: type == \"review\" の条件を外す AC20.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC21",
+      "text": "pending のスレッド P と送信済みのスレッド A の一覧 [A, P] で P を選んで閉じ、閉じているあいだに pending レビューが作り直されて（新しいコメントを pending に足す）P の id が変わり、開き直した一覧が [N, A, P'] になったとき（N は別の場所の新しいスレッド。保存した行番号 2 の行は A）、P'（3 行目）が選ばれている",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor reopens on a pending thread recreated while the browser was closed」",
+      "verify": "auto",
+      "mutation": "killed",
+      "evidence": "「comment browser cursor reopens on a pending thread recreated while the browser was closed」（通過。red: メインは走らせていない（実装役が実装の前に落ちることを確かめた）。mutate: 開くときの再引き当てを外す AC21.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC17",
+      "text": "PR 全体のコメントの行を選んで新規 PR コメントを送信し、送信の成功のあとの作り直しでその行が一覧の先頭に移ったとき、PR 全体のコメントの行（1 行目）が選ばれている",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor keeps the PR-level row selected after posting a PR comment」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor keeps the PR-level row selected after posting a PR comment」（通過。red: fail（red-T1.json）。mutate: issue 行のキーを無効にする AC17.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC8",
+      "text": "ブラウザ B1 を開いたまま `config.reset_state()` の後に B2 を開き、B1 の作り直しの結果が空の一覧で届いたとき、B2 は開いたままである（性質 `NoForeignChange`）",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor ignores an empty refresh result of a browser that is no longer current」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor ignores an empty refresh result of a browser that is no longer current」（通過。red: fail（red-T1.json）。mutate: G1b を外す AC8.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC9",
+      "text": "一覧 [k2] で B1 を開いて `R` を押し、取得中に B1 を閉じて、一覧 [k1] で B2 を開いた（k1 が選ばれる）後に、B1 の結果（B1 が作り直せば k2 を選ぶ一覧）が届いたとき、保存した位置のキーは k1（B2 で選ばれている行のキー）である（性質 `SavedIsShown`）",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor keeps the saved position when a closed browser's refresh lands」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor keeps the saved position when a closed browser's refresh lands」（通過。red: fail（red-T1.json）。mutate: G1b を外す AC9.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC10",
+      "text": "作り直しの結果が届く前に `config.reset_state()` が起き、その後に結果が届いたとき、新しいセッションの保存した位置（`M._saved_position(config.state)`）は nil のままである（性質 `SavedWhenClosed`）",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor does not save a position into a new session from an old refresh」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「comment browser cursor does not save a position into a new session from an old refresh」（通過。red: fail（red-T1.json）。mutate: G1b を外し、今の config.state に書く AC10.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC11",
+      "text": "同じ path・同じ開始行で終了行の違う line の下書き 2 つ（`a.lua` の 10-10 行と 10-12 行）から作った 2 つの下書きの行に、`build_entry_key` が違うキーを返す（性質 `KeyUnique`）",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「build_entry_key gives different keys to draft rows sharing a path and start line」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「build_entry_key gives different keys to draft rows sharing a path and start line」（通過。red: fail（red-T1.json）。mutate: 下書きのキーを path と行から作る AC11.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC12",
+      "text": "根（id 1）が消えたスレッドで、作り直しの前は返信 id 2 だけ、後は返信 id 3 だけ（どちらも `in_reply_to_id = 1`）のとき、前後の行に `build_entry_key` が同じキーを返す（性質 `KeyStable`）",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「build_entry_key gives a deleted-root thread the same key before and after its replies change」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「build_entry_key gives a deleted-root thread the same key before and after its replies change」（通過。red: fail（red-T1.json）。mutate: スレッドのキーを comments[1].id から作る AC12.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    },
+    {
+      "id": "AC13",
+      "text": "`draft_key = \"issue\"` の下書きの行と PR 全体のコメントの行に、`build_entry_key` が違うキーを返す（性質 `KeyUnique`）",
+      "result": "met",
+      "how": "`tests/fude/comment_browser_spec.lua`「build_entry_key gives different keys to an issue row and a draft row whose draft key is issue」",
+      "verify": "auto",
+      "mutation": "killed",
+      "red": "fail",
+      "evidence": "「build_entry_key gives different keys to an issue row and a draft row whose draft key is issue」（通過。red: fail（red-T1.json）。mutate: 種類ごとの接頭辞を外す AC13.patch で落ちた（mutate-1-2.json、レビュー役も killed））"
+    }
+  ],
   "prd": {
     "approvedAt": "2026-12-05",
     "purpose": "comment browser でスレッドを順に見ていくとき、返信・R・削除のあとの作り直しや、閉じて開き直したときに、見ていたスレッドが選ばれたままになるようにする（Issue #337）。",
@@ -287,7 +547,7 @@
       "prdChange": true
     },
     {
-      "at": "2026-12-05 09:00",
+      "at": "2026-12-05",
       "phase": "レビュー",
       "severity": "中",
       "by": "判断役",
@@ -308,7 +568,7 @@
       "refs": "R1-1, R1-3, R1-4, AC18, AC19"
     },
     {
-      "at": "2026-12-05 09:00",
+      "at": "2026-12-05",
       "phase": "レビュー",
       "severity": "中",
       "by": "判断役",
@@ -330,7 +590,7 @@
     {
       "id": "D-013",
       "title": "AC19 を既存の挙動とする",
-      "at": "2026-12-05 09:20",
+      "at": "2026-12-05",
       "phase": "レビュー",
       "severity": "低",
       "severityReason": "文言と基準の扱いだけ",
@@ -350,7 +610,7 @@
     {
       "id": "D-014",
       "title": "作り直されたスレッドの候補をレビューのスレッドの行に絞る",
-      "at": "2026-12-05 09:40",
+      "at": "2026-12-05",
       "phase": "レビュー",
       "severity": "低",
       "severityReason": "条件 1 つと PRD の文言の変更",
@@ -371,7 +631,7 @@
     {
       "id": "D-015",
       "title": "AC20 を受け入れ基準に足し、既存の挙動とする",
-      "at": "2026-12-05 09:40",
+      "at": "2026-12-05",
       "phase": "レビュー",
       "severity": "低",
       "severityReason": "基準の追加だけ",
@@ -391,7 +651,7 @@
     {
       "id": "D-016",
       "title": "スコープ外の『別のスレッドが選ばれる場合』を Alloy で確かめた範囲に直す",
-      "at": "2026-12-05 09:55",
+      "at": "2026-12-05",
       "phase": "レビュー",
       "severity": "低",
       "severityReason": "許容の文の正確さだけ",
@@ -411,7 +671,7 @@
     {
       "id": "D-017",
       "title": "開くときにも作り直されたスレッドを引き当てる",
-      "at": "2026-12-05 10:10",
+      "at": "2026-12-05",
       "phase": "レビュー",
       "severity": "中",
       "severityReason": "基本の流れで目的が破れる問題への対応",
@@ -431,7 +691,7 @@
     {
       "id": "D-018",
       "title": "AC21 の入力を [N, A, P'] に直す",
-      "at": "2026-12-05 10:25",
+      "at": "2026-12-05",
       "phase": "レビュー",
       "severity": "低",
       "severityReason": "基準の入力の書き間違いの訂正",
@@ -555,9 +815,119 @@
           "response": "直す（D-011 の 2 段目の引き当てで拾う）"
         }
       ]
+    },
+    {
+      "round": 2,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 0,
+      "should": 0,
+      "may": 0,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC13",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC14",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC15",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC16",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC17",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC18",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC19",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC20",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC21",
+          "mutation": "killed"
+        }
+      ],
+      "findings": []
     }
   ],
-  "unresolved": [],
+  "unresolved": [
+    {
+      "id": "R1-2",
+      "severity": "MUST",
+      "text": "CLAUDE.md の Architecture 節が更新されていない",
+      "reason": "D-012。ユーザー本人の承認が要るためスコープ外。足す文面を報告に載せた"
+    },
+    {
+      "id": "R1-3",
+      "severity": "SHOULD",
+      "text": "issue 下書きの行から PR コメントを送ると、別の行が選ばれる",
+      "reason": "D-011。PRD のスコープ外で許容"
+    }
+  ],
   "tasks": [
     {
       "id": "T1",
