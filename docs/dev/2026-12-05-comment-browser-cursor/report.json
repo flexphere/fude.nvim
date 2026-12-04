@@ -4,11 +4,22 @@
   "date": "2026-12-05",
   "branch": "exp/cmp-b-v2",
   "base": "exp/verification-comparison",
-  "status": "レビュー対応中",
-  "commits": 0,
-  "summary": "draft の PR を作り、経緯を知らないレビュー役のレビューに入りました。",
+  "status": "完了",
+  "commits": 10,
+  "summary": "開発が終わりました。自動の受け入れ基準 15 件はすべて満たし（テスト通過・mutate killed）、レビューは 2 周目で MUST 0 件になりました。手動の AC13・AC14 の動作確認をお願いします。",
   "generatedBy": "/develop-v2",
-  "tests": [],
+  "tests": [
+    {
+      "command": "make all",
+      "result": "pass",
+      "detail": "lint・format-check・テスト（Success 3053 / Failed 0 / Errors 0、レビュー役の 2 周目）・check-state-deps・check-purity・check-docs・check-doc-lang すべて通過"
+    },
+    {
+      "command": "check-ac-tests.py mutate",
+      "result": "pass",
+      "detail": "自動の基準 15 件すべて killed（mutate-1-2.json、レビュー役も同じ結果）"
+    }
+  ],
   "attention": [
     {
       "kind": "PRD 変更",
@@ -19,6 +30,36 @@
       "kind": "PRD 変更",
       "ref": "AC17",
       "text": "承認後に PRD を変えた点: 根が自分の pending review のコメントであるスレッドは、行の同一性を根の ID ではなく path と行の範囲で決めるようにし、AC17 を足しました（D-009）。理由: pending のコメントを編集・削除すると pending review が作り直されて ID が変わり、別のスレッドが選ばれていたため。元に戻すには、制約の文と AC17 を消し、スコープ外に「pending review が作り直されたときは行番号に落ちる」と書き、鍵の関数の pending の分岐とテストを消します。"
+    },
+    {
+      "kind": "動作確認",
+      "ref": "AC13",
+      "text": "AC13（手動）: コメントのスレッドが 3 件以上ある PR で `:FudeReviewStart` → `:FudeReviewListComments` → `2j` で 3 行目へ（右上にそのスレッドが出る）→ `r` → 返信を書いて `<Esc>` → `<CR>` → 合格の見え方: 返信したスレッドが一覧の 1 行目に上がり、カーソルも 1 行目にあり、右上にそのスレッドが出ている"
+    },
+    {
+      "kind": "動作確認",
+      "ref": "AC14",
+      "text": "AC14（手動）: コメントのスレッドが 2 件以上ある PR で `:FudeReviewStart` → `:FudeReviewListComments` → `j` で 2 行目へ（右上にそのスレッドが出るのを確かめる）→ `q` → `:FudeReviewListComments` → 合格の見え方: 2 行目にカーソルがあり、右上に閉じる前と同じスレッドが出ている"
+    },
+    {
+      "kind": "その他",
+      "ref": "D-008",
+      "text": "重要度 高の判断 D-008: GitHub モードで返信・編集・削除の後に一覧が古いコメントで作り直されていた問題を、sync の reply/edit/delete/sync_pending_review に省略できる on_refreshed を足し、comment browser だけが渡して再取得の後に作り直す形で直しました。ほかの呼び出し元（comments.lua のフロー、reply window）の挙動は変えていません。"
+    },
+    {
+      "kind": "その他",
+      "ref": "CI",
+      "text": "この PR（base: exp/verification-comparison）には CI のチェックが走りません（gh pr checks: no checks reported）。固定のチェックはメインとレビュー役が手元の make all で確かめました。"
+    },
+    {
+      "kind": "その他",
+      "ref": "R2-S3",
+      "text": "直さなかった指摘のうち、利用者の目に入りやすいもの: pending のスレッドを選んだまま :FudeReviewSubmit すると、開き直したときに同じスレッドではなく同じ行番号の行が選ばれます（R2-S3）。PR 全体の下書きの行から新規 PR コメントを送った後も同様です（R2-S4）。直すかどうか決めてください。"
+    },
+    {
+      "kind": "その他",
+      "ref": "PR",
+      "text": "PR #352 は draft のままです（`gh pr ready` が権限の判定で拒否されたため。D-012）。ready for review にするかはユーザーが決めてください。"
     }
   ],
   "acceptance": [
@@ -27,8 +68,8 @@
       "text": "2 行目以降のレビューのスレッドを選んで `R` を押し、並びが変わったとき（そのスレッドに新しいコメントが付いて先頭に上がった）、そのスレッドが新しい行で選ばれている",
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position R で並びが変わっても見ていたスレッドを選んだままにする」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position R で並びが変わっても見ていたスレッドを選んだままにする」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC1.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     },
@@ -37,8 +78,8 @@
       "text": "2 行目以降のスレッドを選び、右下のペインから返信を送信して、送信後の再描画で並びが変わったとき、返信したスレッドが新しい行で選ばれている",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 返信の送信後も返信したスレッドを選んだままにする」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position 返信の送信後も返信したスレッドを選んだままにする」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC2.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     },
@@ -47,8 +88,8 @@
       "text": "2 行目以降のスレッドを選び、右上のペインの `e` で自分のコメントを編集して送信し、送信後の再描画で並びが変わったとき（別のスレッドに新しいコメントが付いて先頭に入った）、編集したスレッドが新しい行で選ばれている",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 編集の送信後も編集したスレッドを選んだままにする」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position 編集の送信後も編集したスレッドを選んだままにする」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC3.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     },
@@ -57,8 +98,8 @@
       "text": "返信が 1 件以上あるスレッドを 2 行目以降で選び、右上のペインの `d` で自分の返信を消して、消した後の再描画で並びが変わったとき（スレッドは残る）、そのスレッドが新しい行で選ばれている",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 返信を消した後もスレッドを選んだままにする」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position 返信を消した後もスレッドを選んだままにする」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC4.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     },
@@ -67,8 +108,8 @@
       "text": "PR 全体のコメントの行を 2 行目以降で選んで `R` を押し、並びが変わったとき、PR 全体のコメントの行が新しい行で選ばれている",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position R で並びが変わっても PR 全体のコメントの行を選んだままにする」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position R で並びが変わっても PR 全体のコメントの行を選んだままにする」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC5.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     },
@@ -77,8 +118,8 @@
       "text": "下書きの行（line の下書き）を 2 行目以降で選んで `R` を押し、並びが変わったとき、同じ下書きの行が新しい行で選ばれている",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position R で並びが変わっても下書きの行を選んだままにする」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position R で並びが変わっても下書きの行を選んだままにする」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC6.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     },
@@ -87,8 +128,8 @@
       "text": "n 行目（n ≥ 2）のスレッドを選んで `R` を押し、作り直した一覧にそのスレッドが無く、件数が n 以上のとき、n 行目が選ばれている（既存の挙動）",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 見ていたスレッドが消えたら元の行番号の行を選ぶ」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position 見ていたスレッドが消えたら元の行番号の行を選ぶ」（通過）。既存の挙動（red は確かめない）。mutate: AC7.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "skipped",
       "mutation": "killed"
     },
@@ -97,8 +138,8 @@
       "text": "n 行目（n ≥ 2）のスレッドを選んで `R` を押し、作り直した一覧にそのスレッドが無く、件数が n 未満のとき、最後の行が選ばれている（既存の挙動）",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 見ていたスレッドが消えて件数が減ったら最後の行を選ぶ」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position 見ていたスレッドが消えて件数が減ったら最後の行を選ぶ」（通過）。既存の挙動（red は確かめない）。mutate: AC8.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "skipped",
       "mutation": "killed"
     },
@@ -107,8 +148,8 @@
       "text": "2 行目以降のスレッドを選んで閉じ（`q`）、開き直したときの一覧でそのスレッドの行番号が閉じる前と異なるとき、閉じる前に選んでいたスレッドが選ばれている",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 開き直すと閉じる前のスレッドを選んで開く」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position 開き直すと閉じる前のスレッドを選んで開く」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC9.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     },
@@ -117,8 +158,8 @@
       "text": "n 行目（n ≥ 2）のスレッドを選んで閉じ、開き直したときの一覧にそのスレッドが無く、件数が n 以上のとき、n 行目が選ばれている",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 閉じる前のスレッドが無ければ同じ行番号で開く」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position 閉じる前のスレッドが無ければ同じ行番号で開く」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC10.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     },
@@ -127,8 +168,8 @@
       "text": "2 行目以降のスレッドを選んで閉じ、`config.reset_state()`（`:FudeReviewStop` が呼ぶもの）の後に同じコメントで開いたとき、1 行目が選ばれている",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position レビューを止めた後は 1 行目で開く」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position レビューを止めた後は 1 行目で開く」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC11.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     },
@@ -137,8 +178,8 @@
       "text": "2 行目以降の行 X を選んで `R` を押し、PR 全体のコメントの取得の結果が届く前に閉じ、その後に届いた結果で作り直される一覧には X が無い（遅れた結果を位置に反映すると、行番号で別の行を覚える）が、開き直したときの一覧には X があるとき、結果が届いてから開き直すと X が選ばれている",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 閉じた後に届いた refresh の結果は開き直す位置を変えない」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position 閉じた後に届いた refresh の結果は開き直す位置を変えない」（通過）。red: 最初のテストで fail（red-T1.json）、D-006 で条件を変えた後のテストでも fail（red-T1-2.json）。mutate: AC12.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     },
@@ -148,7 +189,7 @@
       "verify": "manual",
       "how": "コメントのスレッドが 3 件以上ある PR で `:FudeReviewStart` → `:FudeReviewListComments` → `2j` で 3 行目へ（右上にそのスレッドが出る）→ `r` → 返信を書いて `<Esc>` → `<CR>` → 合格の見え方: 返信したスレッドが一覧の 1 行目に上がり、カーソルも 1 行目にあり、右上にそのスレッドが出ている",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "レビュー役がコードを読んで、手順どおりなら合格の見え方になるはずと判定（手動。未確認）"
     },
     {
       "id": "AC14",
@@ -156,15 +197,15 @@
       "verify": "manual",
       "how": "コメントのスレッドが 2 件以上ある PR で `:FudeReviewStart` → `:FudeReviewListComments` → `j` で 2 行目へ（右上にそのスレッドが出るのを確かめる）→ `q` → `:FudeReviewListComments` → 合格の見え方: 2 行目にカーソルがあり、右上に閉じる前と同じスレッドが出ている",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "レビュー役がコードを読んで、手順どおりなら合格の見え方になるはずと判定（手動。未確認）"
     },
     {
       "id": "AC15",
       "text": "n 行目（n ≥ 2）のスレッドを選んで閉じ、開き直したときの一覧にそのスレッドが無く、件数が n 未満のとき、最後の行が選ばれている",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 閉じる前のスレッドが無く件数が減っていれば最後の行で開く」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position 閉じる前のスレッドが無く件数が減っていれば最後の行で開く」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC15.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     },
@@ -173,8 +214,8 @@
       "text": "PR 全体のコメントの行を 2 行目以降で選び、右下のペインから新規 PR コメントを送信して、送信後の再描画で並びが変わったとき（PR 全体のコメントの行が先頭に上がった）、PR 全体のコメントの行が新しい行で選ばれている",
       "verify": "auto",
       "how": "同ファイル「comment browser cursor position 新規 PR コメントの送信後も PR 全体のコメントの行を選んだままにする」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position 新規 PR コメントの送信後も PR 全体のコメントの行を選んだままにする」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC16.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     },
@@ -183,8 +224,8 @@
       "text": "根が pending のコメントのスレッドを 2 行目以降で選び、右上のペインの `e` で編集して送信し、pending review が作り直されて ID が変わり、並びが変わったとき、そのスレッドが新しい行で選ばれている",
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position pending のコメントを編集した後もスレッドを選んだままにする」",
-      "result": "",
-      "evidence": "",
+      "result": "met",
+      "evidence": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position pending のコメントを編集した後もスレッドを選んだままにする」（通過）。red: 実装前に落ちた（red-T3.json）。mutate: AC17.patch で killed（mutate-1-2.json）。レビュー役の 2 周目の判定: 満たす",
       "red": "fail",
       "mutation": "killed"
     }
@@ -449,6 +490,25 @@
       "impact": "lua/fude/comments/sync.lua の sync_pending_review",
       "revisit": "on_refreshed を待つと困る経路が見つかったとき",
       "refs": "AC17, M1"
+    },
+    {
+      "id": "D-012",
+      "title": "PR は draft のまま残す（ready for review にしない）",
+      "at": "2026-12-05 02:45",
+      "phase": "PR",
+      "severity": "低",
+      "severityReason": "PR の状態だけで、いつでも ready にできる",
+      "by": "作業する側",
+      "background": "スキルの手順では 5. で ready for review にするが、`gh pr ready` が権限の判定で拒否された。この比較実験の決まりも「PR は draft で作る」。",
+      "options": [
+        "draft のまま残す",
+        "別の方法で ready にする"
+      ],
+      "decided": "draft のまま残す",
+      "reason": "拒否された操作を回り道で行わない。実験の決まりにも合う。",
+      "impact": "PR #352 の状態",
+      "revisit": "ユーザーが ready にするよう求めたとき",
+      "refs": ""
     }
   ],
   "reviews": [
@@ -551,6 +611,134 @@
           "response": "任意。S1・M2 の修正とあわせて実装役の判断で"
         }
       ]
+    },
+    {
+      "round": 2,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 0,
+      "should": 4,
+      "may": 2,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC15",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC16",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC17",
+          "mutation": "killed"
+        }
+      ],
+      "findings": [
+        {
+          "id": "M1",
+          "severity": "MUST",
+          "text": "（1 周目）",
+          "response": "直った"
+        },
+        {
+          "id": "M2",
+          "severity": "MUST",
+          "text": "（1 周目）",
+          "response": "直った"
+        },
+        {
+          "id": "S1",
+          "severity": "SHOULD",
+          "text": "（1 周目）",
+          "response": "直った"
+        },
+        {
+          "id": "S3",
+          "severity": "SHOULD",
+          "text": "pending のスレッドを覚えたまま :FudeReviewSubmit すると、鍵が review:<id> に変わり、開き直したときに行番号に落ちる",
+          "response": "2 周目の SHOULD なので直さず unresolved へ"
+        },
+        {
+          "id": "S4",
+          "severity": "SHOULD",
+          "text": "issue の下書きの行から新規 PR コメントを送ると、下書きの行が消えて PR 全体の行が先頭に出るため、元の行番号の別のスレッドが選ばれる",
+          "response": "同上"
+        },
+        {
+          "id": "S5",
+          "severity": "SHOULD",
+          "text": "（既存）最後の pending コメントを d で消すと、sync_pending_review が fetch_comments を呼ばず、一覧に残る",
+          "response": "同上"
+        },
+        {
+          "id": "S6",
+          "severity": "SHOULD",
+          "text": "pending review を作り直している最中に R を押すと、後の作り直しで鍵が合わない",
+          "response": "同上"
+        },
+        {
+          "id": "Y2",
+          "severity": "MAY",
+          "text": "開くときに行番号に落ちた行の鍵が、その後の refresh で保存される",
+          "response": "同上"
+        },
+        {
+          "id": "Y3",
+          "severity": "MAY",
+          "text": "（既存、範囲外）pending の編集が失敗しても新しい本文が state.pending_comments に残る",
+          "response": "同上"
+        }
+      ]
     }
   ],
   "unresolved": [
@@ -559,6 +747,42 @@
       "severity": "SHOULD",
       "text": "（既存の不具合）:FudeReviewStop の後、開いていたブラウザを q で閉じられない",
       "reason": "D-010。範囲の外で、今回の機能には影響しない。別の Issue にする"
+    },
+    {
+      "id": "R2-S3",
+      "severity": "SHOULD",
+      "text": "pending のスレッドを覚えたまま :FudeReviewSubmit すると、開き直したときに同じスレッドではなく同じ行番号の行が選ばれる（README/help の「同じスレッドで開く」と食い違う）",
+      "reason": "2 周目の SHOULD は直さない決まり。直すかは報告を見て決める"
+    },
+    {
+      "id": "R2-S4",
+      "severity": "SHOULD",
+      "text": "PR 全体の下書きの行から新規 PR コメントを送ると、元の行番号の別のスレッドが選ばれる",
+      "reason": "同上（スコープ外の「下書きが送信されて変わる場合」に近い）"
+    },
+    {
+      "id": "R2-S5",
+      "severity": "SHOULD",
+      "text": "（既存の不具合）最後の pending コメントを d で消しても一覧に残る（sync_pending_review が fetch_comments を呼ばない）",
+      "reason": "同上"
+    },
+    {
+      "id": "R2-S6",
+      "severity": "SHOULD",
+      "text": "pending review を作り直している最中に R を押すと、後の作り直しで鍵が合わず行番号に落ちる",
+      "reason": "同上"
+    },
+    {
+      "id": "R2-Y2",
+      "severity": "MAY",
+      "text": "開くときに行番号に落ちた行の鍵が、その後の refresh で保存される",
+      "reason": "同上"
+    },
+    {
+      "id": "R2-Y3",
+      "severity": "MAY",
+      "text": "（既存）pending の編集が失敗しても新しい本文が state.pending_comments に残る",
+      "reason": "同上"
     }
   ],
   "tasks": [

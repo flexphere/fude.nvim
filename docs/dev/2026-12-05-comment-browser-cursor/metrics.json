@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "slug": "comment-browser-cursor",
+  "title": "comment browser で見ていたスレッドを選んだままにする",
+  "date": "2026-12-05",
+  "branch": "exp/cmp-b-v2",
+  "pr": {
+    "number": 352,
+    "url": "https://github.com/flexphere/fude.nvim/pull/352"
+  },
+  "revision": 1,
+  "hearing": {
+    "questions_asked": 3,
+    "prd_drafts": 2,
+    "ac_checks": 3,
+    "ac_check_findings": 8,
+    "prd_changes_after_approval": 3
+  },
+  "implementation": {
+    "tasks": 4,
+    "commits": 10,
+    "review_rounds": 2,
+    "must_by_round": [
+      2,
+      0
+    ],
+    "must_total": 2,
+    "rounds_after_copilot": 0,
+    "review_end": {
+      "capped_revisions": 0,
+      "capped_after_copilot": 0,
+      "long_after_copilot": 0,
+      "max_rounds": 2,
+      "late_must_rounds": 0
+    },
+    "acceptance": {
+      "total": 17,
+      "met": 15,
+      "partial": 0,
+      "unmet": 0,
+      "unverified": 2,
+      "manual": 2,
+      "auto_without_evidence": 0,
+      "red_fail": 13,
+      "red_skipped": 2,
+      "mutation_killed": 15,
+      "mutation_survived": 0,
+      "auto_without_mutation": 0
+    },
+    "tests_failed": 0
+  },
+  "decisions": {
+    "total": 12,
+    "by_judge": 6,
+    "high": 1,
+    "escalated_to_user": 0
+  },
+  "copilot": {
+    "comments": 0,
+    "fixed": 0,
+    "reply_only": 0,
+    "declined": 0,
+    "timed_out": false
+  },
+  "revisions": {
+    "count": 0,
+    "rework": 0,
+    "requirement_change": 0
+  },
+  "phase_hours": {
+    "hearing": 0.07,
+    "prd_approval": 0.02,
+    "implementing": 0.25,
+    "reviewing": 0.41,
+    "pr": 0.02,
+    "reporting": 0.0
+  },
+  "unresolved": 7,
+  "verification": {
+    "used": false,
+    "properties": 0,
+    "holds": 0,
+    "violated": 0,
+    "guard_violated": 0,
+    "guard_holds": 0,
+    "guard_missing": 0,
+    "tools": {
+      "tla": 0,
+      "alloy": 0
+    }
+  }
+}
