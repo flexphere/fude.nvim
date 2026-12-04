@@ -3,7 +3,7 @@
   "title": "comment browser のカーソル位置を保つ",
   "branch": "exp/cmp-b-v2",
   "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-exp-b",
-  "phase": "implementing",
+  "phase": "reviewing",
   "phase_history": [
     {
       "phase": "hearing",
@@ -16,6 +16,10 @@
     {
       "phase": "implementing",
       "at": "2026-12-05T01:59:31+09:00"
+    },
+    {
+      "phase": "reviewing",
+      "at": "2026-12-05T02:14:19+09:00"
     }
   ],
   "hearing": {
@@ -30,8 +34,8 @@
   },
   "review_outcomes": [],
   "pr": {
-    "number": null,
-    "url": null
+    "number": 352,
+    "url": "https://github.com/flexphere/fude.nvim/pull/352"
   },
   "revision": 1,
   "report_url": null
