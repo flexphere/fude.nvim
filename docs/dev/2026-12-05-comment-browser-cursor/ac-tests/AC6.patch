@@ -1,11 +1,11 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -532,7 +532,7 @@
- 	-- (the nearest row when it is gone), else the first one
- 	if #entries > 0 then
- 		local saved = positions[state]
--		local idx = saved and M.find_entry_index(entries, saved.key, saved.index) or 1
-+		local idx = saved and M.find_entry_index(entries, saved.key, 1) or 1
+@@ -572,7 +572,7 @@
+ 		local idx = 1
+ 		if saved then
+ 			local recreated_idx = M.find_recreated_index(saved.keys, entries, saved.hint)
+-			idx = M.find_entry_index(entries, saved.key, recreated_idx or saved.index)
++			idx = M.find_entry_index(entries, saved.key, recreated_idx or 1)
+ 		end
  		browser.current_entry_idx = idx
  		pcall(vim.api.nvim_win_set_cursor, left_win, { idx, 0 })
- 		update_right_panes(browser, entries[idx], state.comments or {}, issue_comments)

@@ -1,6 +1,6 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -585,6 +585,9 @@
+@@ -626,6 +626,9 @@
  	local function refresh()
  		browser.refresh_seq = browser.refresh_seq + 1
  		local seq = browser.refresh_seq
@@ -10,7 +10,7 @@
  		fetch_issue_comments(function(new_issue_comments)
  			-- A browser that was closed or replaced (stop -> start, reopened)
  			-- touches nothing: close_browser() below would close the current one.
-@@ -616,10 +619,6 @@
+@@ -657,10 +660,6 @@
  				return
  			end
  

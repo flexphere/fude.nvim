@@ -905,6 +905,34 @@ describe("comment browser cursor", function()
 		assert_selected(browser, 1, 2)
 	end)
 
+	it("reopens on a pending thread recreated while the browser was closed", function()
+		start_session({})
+		config.state.pending_review_id = 7
+		-- A (submitted) is newer than the pending P: [A, P]
+		set_comments(config.state, {
+			comment(1, 10, "2026-01-05T00:00:00Z"),
+			comment(2, 20, "2026-01-04T00:00:00Z", { pull_request_review_id = 7 }),
+		})
+		local browser = open_browser()
+		assert.are.same({ 1, 2 }, list_ids(browser))
+		select_row(browser, 2)
+		assert_selected(browser, 2, 2)
+		press(browser.left_buf, "q")
+		assert.is_nil(config.state.comment_browser)
+		-- While closed, a new comment is added to the pending review, which
+		-- recreates it: P comes back as P' (new id) and N is a new thread
+		-- elsewhere. The saved row 2 now holds A, not P'.
+		config.state.pending_review_id = 8
+		set_comments(config.state, {
+			comment(1, 10, "2026-01-05T00:00:00Z"),
+			comment(6, 20, "2026-01-03T00:00:00Z", { pull_request_review_id = 8 }),
+			comment(7, 30, "2026-02-01T00:00:00Z", { pull_request_review_id = 8 }),
+		})
+		browser = open_browser()
+		assert.are.same({ 7, 1, 6 }, list_ids(browser))
+		assert_selected(browser, 6, 3)
+	end)
+
 	it("keeps the PR-level row selected after posting a PR comment", function()
 		start_session({ 1, 2 })
 		issues = { { id = 90, body = "pr-level", user = { login = "me" }, created_at = "2025-12-01T00:00:00Z" } }
@@ -1251,5 +1279,47 @@ describe("find_recreated_entry_index", function()
 				old[1]
 			)
 		)
+	end)
+end)
+
+describe("build_entry_hint / build_entry_keys / find_recreated_index", function()
+	it("build_entry_hint records the place of a review thread only", function()
+		assert.are.same(
+			{ path = "a.lua", start_line = 15, line = 20 },
+			browser_mod.build_entry_hint({ type = "review", thread_key = 1, path = "a.lua", line = 20, start_line = 15 })
+		)
+		assert.are.same(
+			{ path = "a.lua", start_line = 20, line = 20 },
+			browser_mod.build_entry_hint({ type = "review", thread_key = 1, path = "a.lua", line = 20 })
+		)
+		assert.is_nil(browser_mod.build_entry_hint({ type = "review", thread_key = 1 }))
+		assert.is_nil(browser_mod.build_entry_hint({ type = "issue" }))
+		assert.is_nil(browser_mod.build_entry_hint({ type = "draft", draft_key = "k", path = "a.lua", line = 20 }))
+		assert.is_nil(browser_mod.build_entry_hint(nil))
+	end)
+
+	it("build_entry_keys collects the keys of every row", function()
+		assert.are.same(
+			{ ["review:1"] = true, issue = true, ["draft:k"] = true },
+			browser_mod.build_entry_keys({
+				{ type = "review", thread_key = 1 },
+				{ type = "issue" },
+				{ type = "draft", draft_key = "k" },
+			})
+		)
+		assert.are.same({}, browser_mod.build_entry_keys(nil))
+	end)
+
+	it("find_recreated_index picks the only new review row at the saved place", function()
+		local hint = { path = "a.lua", start_line = 20, line = 20 }
+		local new = {
+			{ type = "review", thread_key = 7, path = "a.lua", line = 30 },
+			{ type = "review", thread_key = 1, path = "a.lua", line = 10 },
+			{ type = "review", thread_key = 6, path = "a.lua", line = 20 },
+		}
+		assert.are.equal(3, browser_mod.find_recreated_index({ ["review:1"] = true, ["review:2"] = true }, new, hint))
+		-- the row was already there: not a recreated thread
+		assert.is_nil(browser_mod.find_recreated_index({ ["review:6"] = true }, new, hint))
+		assert.is_nil(browser_mod.find_recreated_index({}, new, nil))
 	end)
 end)

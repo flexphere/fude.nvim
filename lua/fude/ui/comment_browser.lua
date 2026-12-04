@@ -129,36 +129,55 @@ function M.find_entry_index(entries, key, fallback_index)
 	return math.max(1, math.min(index, #entries))
 end
 
---- The row of `new_entries` that is the selected review thread `hint`
---- recreated under a new key (a pending review recreated by
---- sync_pending_review gives its comments new IDs; a comment without an ID
---- has no stable key): the only review row at the same path and line range
---- whose key is absent from `old_entries`. nil when there is none or more than
---- one, or when `hint` is not a review thread. Pure.
---- @param old_entries table[] the list shown before the rebuild
---- @param new_entries table[] the rebuilt list
---- @param hint table|nil the row selected before the rebuild
---- @return number|nil 1-based row
-function M.find_recreated_entry_index(old_entries, new_entries, hint)
-	if type(hint) ~= "table" or hint.type ~= "review" or hint.path == nil or type(hint.line) ~= "number" then
+--- Where a review thread row sits, for finding it again after it is recreated
+--- under a new key: { path, start_line, line } (`start_line` is the first line
+--- of the range, `line` for a single line), nil for any other row. Pure.
+--- @param entry table|nil browser entry
+--- @return table|nil
+function M.build_entry_hint(entry)
+	if type(entry) ~= "table" or entry.type ~= "review" or entry.path == nil or type(entry.line) ~= "number" then
 		return nil
 	end
-	local old_keys = {}
-	for _, entry in ipairs(old_entries or {}) do
+	return { path = entry.path, start_line = entry.start_line or entry.line, line = entry.line }
+end
+
+--- The set of row keys of a list. Pure.
+--- @param entries table[]|nil browser entries
+--- @return table<string, boolean>
+function M.build_entry_keys(entries)
+	local keys = {}
+	for _, entry in ipairs(entries or {}) do
 		local key = M.build_entry_key(entry)
 		if key then
-			old_keys[key] = true
+			keys[key] = true
 		end
 	end
-	local first = hint.start_line or hint.line
+	return keys
+end
+
+--- The row of `new_entries` that is a review thread recreated under a new key
+--- (a pending review recreated by sync_pending_review gives its comments new
+--- IDs; a comment without an ID has no stable key): the only review row at the
+--- place `hint` (from build_entry_hint) whose key is absent from `keys` (the
+--- keys of the list the thread was selected in). nil when there is none or
+--- more than one, or without a hint. Pure.
+--- @param keys table<string, boolean> from build_entry_keys
+--- @param new_entries table[] the rebuilt list
+--- @param hint table|nil from build_entry_hint
+--- @return number|nil 1-based row
+function M.find_recreated_index(keys, new_entries, hint)
+	if type(hint) ~= "table" then
+		return nil
+	end
+	keys = keys or {}
 	local found
 	for i, entry in ipairs(new_entries or {}) do
 		if
 			entry.type == "review"
 			and entry.path == hint.path
 			and entry.line == hint.line
-			and (entry.start_line or entry.line) == first
-			and not old_keys[M.build_entry_key(entry)]
+			and (entry.start_line or entry.line) == hint.start_line
+			and not keys[M.build_entry_key(entry)]
 		then
 			if found then
 				return nil
@@ -169,14 +188,26 @@ function M.find_recreated_entry_index(old_entries, new_entries, hint)
 	return found
 end
 
+--- The row of `new_entries` that is the selected row `hint` of `old_entries`
+--- recreated under a new key (see find_recreated_index). Pure.
+--- @param old_entries table[] the list shown before the rebuild
+--- @param new_entries table[] the rebuilt list
+--- @param hint table|nil the row selected before the rebuild
+--- @return number|nil 1-based row
+function M.find_recreated_entry_index(old_entries, new_entries, hint)
+	return M.find_recreated_index(M.build_entry_keys(old_entries), new_entries, M.build_entry_hint(hint))
+end
+
 --- Row last selected in the comment browser per review session: the
---- `config.state` table a browser was opened in -> { key, index }. Weak keys,
---- so `config.reset_state()` (a new state table) forgets it.
+--- `config.state` table a browser was opened in -> { key, index, hint, keys }
+--- (`hint`/`keys`: build_entry_hint of the row and build_entry_keys of the
+--- list, to find the row again when it was recreated while the browser was
+--- closed). Weak keys, so `config.reset_state()` (a new state table) forgets it.
 local positions = setmetatable({}, { __mode = "k" })
 
 --- The saved position of a review session (for tests).
 --- @param st table a config.state table
---- @return table|nil { key, index }
+--- @return table|nil { key, index, hint, keys }
 function M._saved_position(st)
 	return positions[st]
 end
@@ -512,7 +543,12 @@ local function create_browser(entries, issue_comments)
 	-- the current config.state), so reopening in the same review session
 	-- selects it again and a reset session starts without one.
 	local function save_position(idx)
-		positions[state] = { key = M.build_entry_key(entries[idx]), index = idx }
+		positions[state] = {
+			key = M.build_entry_key(entries[idx]),
+			index = idx,
+			hint = M.build_entry_hint(entries[idx]),
+			keys = M.build_entry_keys(entries),
+		}
 	end
 
 	-- WinClosed autocmd
@@ -529,10 +565,15 @@ local function create_browser(entries, issue_comments)
 	})
 
 	-- Show the row selected when the browser was last closed in this session
-	-- (the nearest row when it is gone), else the first one
+	-- (by key, else the thread recreated under a new key meanwhile, else the
+	-- nearest row), else the first one
 	if #entries > 0 then
 		local saved = positions[state]
-		local idx = saved and M.find_entry_index(entries, saved.key, saved.index) or 1
+		local idx = 1
+		if saved then
+			local recreated_idx = M.find_recreated_index(saved.keys, entries, saved.hint)
+			idx = M.find_entry_index(entries, saved.key, recreated_idx or saved.index)
+		end
 		browser.current_entry_idx = idx
 		pcall(vim.api.nvim_win_set_cursor, left_win, { idx, 0 })
 		update_right_panes(browser, entries[idx], state.comments or {}, issue_comments)

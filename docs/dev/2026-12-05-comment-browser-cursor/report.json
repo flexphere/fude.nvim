@@ -75,6 +75,12 @@
         "change": "候補をレビューの行に絞り、AC20 を追加",
         "reason": "D-014",
         "field": "AC20"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "開くときにも作り直されたスレッドを引き当てる、AC21",
+        "reason": "D-017",
+        "field": "AC21"
       }
     ],
     "verification": [
@@ -401,6 +407,46 @@
       "revisit": "同じ行の別のスレッドに飛んだという報告があったとき",
       "refs": "D-014, OtherThreadOnlyWhenNotAtSamePlace",
       "prdChange": true
+    },
+    {
+      "id": "D-017",
+      "title": "開くときにも作り直されたスレッドを引き当てる",
+      "at": "2026-12-05 10:10",
+      "phase": "レビュー",
+      "severity": "中",
+      "severityReason": "基本の流れで目的が破れる問題への対応",
+      "by": "判断役",
+      "background": "閉じているあいだに pending レビューが作り直される（新しいコメントを pending に足すたびに起きる）と、開き直したとき保存したキーが合わず別のスレッドが選ばれる",
+      "options": [
+        "保存する位置に hint と keys を足し、開くときも find_recreated_entry_index を使う",
+        "スコープ外にする"
+      ],
+      "decided": "保存する位置に hint と keys を足す",
+      "reason": "ブラウザで選ぶ→閉じる→コメントを足す→開き直す、は基本の流れで、目的の 2 項目めが毎回破れる。新しい仕組みは要らない",
+      "impact": "comment_browser.lua の保存と復元、AC21",
+      "revisit": "keys の集合の作成が重いと分かったとき",
+      "refs": "AC21",
+      "prdChange": true
+    },
+    {
+      "id": "D-018",
+      "title": "AC21 の入力を [N, A, P'] に直す",
+      "at": "2026-12-05 10:25",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "基準の入力の書き間違いの訂正",
+      "by": "作業する側",
+      "background": "PRD の [N, P', A] では P' が保存した行番号と同じ 2 行目で、引き当てが無くても通ってしまう",
+      "options": [
+        "[N, A, P'] で P' を 3 行目にする",
+        "最初の一覧を [P, A] にする"
+      ],
+      "decided": "[N, A, P'] で P' を 3 行目にする",
+      "reason": "D-017 の意図（保存した行番号の行と違う行になる入力）どおりで、テストもこの形で書けている",
+      "impact": "PRD の AC21 の文",
+      "revisit": "なし",
+      "refs": "AC21",
+      "prdChange": true
     }
   ],
   "reviews": [
@@ -528,7 +574,13 @@
     {
       "id": "T3",
       "title": "レビュー 1 周目の指摘: 作り直されたスレッドの引き当て（AC18・AC19）",
-      "status": "2 段目（実装）",
+      "status": "完了（AC18〜AC20）",
+      "owner": "impl-1"
+    },
+    {
+      "id": "T4",
+      "title": "開くときの作り直されたスレッドの引き当て（AC21）",
+      "status": "完了",
       "owner": "impl-1"
     }
   ],

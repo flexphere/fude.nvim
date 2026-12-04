@@ -1,6 +1,6 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -660,7 +660,7 @@
+@@ -701,7 +701,7 @@
  
  			-- Follow the selected thread to its new row: by key, else the thread
  			-- recreated under a new key, else the nearest row

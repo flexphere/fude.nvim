@@ -121,5 +121,11 @@
     "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser cursor does not pick a new draft row at the same place when the selected thread is gone\\s*$",
     "patch": "AC20.patch",
     "existing": true
+  },
+  {
+    "ac": "AC21",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser cursor reopens on a pending thread recreated while the browser was closed\\s*$",
+    "patch": "AC21.patch"
   }
 ]

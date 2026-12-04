@@ -1,6 +1,6 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -619,7 +619,7 @@
+@@ -660,7 +660,7 @@
  			-- The row selected now (the cursor may have moved since the request)
  			local old_entries = entries
  			local selected_idx = browser.current_entry_idx
