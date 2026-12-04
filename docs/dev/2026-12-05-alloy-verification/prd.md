@@ -91,7 +91,7 @@ AC23 の手順のチェックリスト:
 
 ## 制約
 - 対象は `.claude/skills/develop-v2/`（`SKILL.md`、`templates/`、`scripts/`）と `.claude/HARNESS.md`。プラグインの Lua のコードには触らない。`make all` が通ること。
-- 既存の手順・スクリプトの挙動は、Alloy を使わない開発では変わらない。`scripts/test_check_ac_tests.py`・`test_run_tlc.py`・`test_verification_metrics.py` の既存のテストが通ること。`tool` の無い `verification` の性質・実行は TLA+ のものとして今までどおり表示し、数える。
+- 既存の手順・スクリプトの挙動は、Alloy を使わない開発では変わらない。`scripts/test_check_ac_tests.py`・`test_run_tlc.py`・`test_verification_metrics.py` の既存のテストが通ること。`tool` の無い `verification` の性質・実行は TLA+ のものとして今までどおり表示し、数える。`verification` 全体を比べる既存の 2 件（`test_build_metrics_counts_verification`・`test_build_metrics_verification_unused`）は、期待値に `tools`（`{"tla": 3, "alloy": 0}` / `{"tla": 0, "alloy": 0}`）を足して通す。それ以外の既存の欄の値と、既存のテストの比べ方は変えない。
 - `run-alloy.py` は Python 3 の標準ライブラリだけで書き、`python3 -I` で走る（`run-tlc.py` に合わせる）。
   - 使い方: `python3 -I run-alloy.py <spec.als> [--command <名前>] [--timeout <秒>] [--jar <path>]`。`--command` を省くとすべてのコマンドを走らせる（`-c *`）。`--timeout` の既定は 600 秒。
   - 出力は標準出力への JSON 1 つ（`module`、`at`、`result`（`ok` / `violation` / `timeout` / `error`）、`commands`（`name`・`type`・`result`（`holds` / `counterexample` / `instance` / `no_instance`）・`expected`（`expect` を書いたコマンドだけ。結果が `expect` と合えば true）・`scope`（`receipt.json` の `source` から読んだ `for` の部分。読めなければ null））、`violation`（`kind`（`counterexample` / `no_instance` / `expectation`）・`command`・`instance`。最初の違反だけ）、`seconds`、`detail`、`error`）。終了コードは 0 = 違反なし、1 = 違反あり、2 = 走らせられない・時間切れ・読めない出力。
@@ -117,3 +117,4 @@ AC23 の手順のチェックリスト:
 
 | 日付 | 変更 | 理由 |
 |---|---|---|
+| 2026-12-05 | 制約: `verification` 全体を比べる既存のテスト 2 件は、期待値に `tools` を足して通すことを明記 | D-007 |

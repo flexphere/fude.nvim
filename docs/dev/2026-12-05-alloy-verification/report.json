@@ -33,7 +33,14 @@
       "python3 -I で test_run_alloy.py（新規）と既存の 3 つのテスト"
     ],
     "openQuestions": [],
-    "changes": []
+    "changes": [
+      {
+        "date": "2026-12-05",
+        "change": "既存のテスト 2 件は期待値に tools を足して通すと明記",
+        "reason": "D-007",
+        "field": "制約"
+      }
+    ]
   },
   "acceptance": [
     {
@@ -291,13 +298,98 @@
       "impact": "build-metrics.py、aggregate-metrics.py、report.html",
       "revisit": "",
       "refs": "AC16〜AC19"
+    },
+    {
+      "id": "D-007",
+      "title": "metrics.json の verification.tools は tla・alloy をいつも出し、既存のテスト 2 件の期待値に tools を足す",
+      "at": "2026-12-05 00:52",
+      "phase": "実装",
+      "severity": "中",
+      "severityReason": "承認済みの制約の文言どおりなら既存のテストに手を入れないことになるため、報告で明示する",
+      "by": "判断役",
+      "prdChange": true,
+      "background": "tools を足すと、verification 全体を期待値と assertEqual で比べる既存のテスト 2 件が必ず落ち、制約「既存のテストが通ること」とぶつかった。",
+      "options": [
+        "期待値に tools を足し、キーをいつも出す",
+        "0 件の道具はキーを出さない",
+        "既存のテストを部分一致に緩める"
+      ],
+      "decided": "期待値に tools（{tla: 3, alloy: 0} / {tla: 0, alloy: 0}）を足し、実装は 2 つのキーをいつも出す。比べ方は全体の一致のまま",
+      "reason": "制約の趣旨は Alloy を使わない開発で挙動が変わらないこと。既存の欄の値も集計の表示も変わらない。部分一致はテストを弱め、キーを省くと周りの数え方（0 でもキーを出す）と揃わない。",
+      "impact": "build-metrics.py、test_verification_metrics.py、PRD の制約",
+      "revisit": "metrics.json の verification のキーの集合を固定で前提にする読み手が見つかったとき、道具が 3 つ以上に増えたとき",
+      "refs": "AC16, 制約"
+    },
+    {
+      "id": "D-008",
+      "title": "report.src.html を report.html に揃える（以前からのずれも解消）",
+      "at": "2026-12-05 01:00",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "ページの見た目と挙動は変わらず、作り直して差が出ないことで確かめられる",
+      "by": "判断役",
+      "background": "report.html を直したが、元の report.src.html は今回の前から古く（red/mutation の列などが無い）、決まりどおり src から作り直すと今回と過去の変更が消える状態だった。",
+      "options": [
+        "report.html の中身をロゴの印に戻して src に写す",
+        "今回の差分だけを src に当てる",
+        "src は触らず別のタスクにする"
+      ],
+      "decided": "report.html の中身をロゴの印に戻して src に写し、作り直して report.html が変わらないことを確かめる",
+      "reason": "機械的に作れて確かめられる。src が古いままだと、次に決まりどおり作り直したとき今回の表示と過去の機能が黙って消える。",
+      "impact": "templates/assets/report.src.html",
+      "revisit": "作り直した report.html が今のものと違ったとき",
+      "refs": "AC18, AC19"
+    },
+    {
+      "id": "D-009",
+      "title": "Alloy の性質の kind は assert",
+      "at": "2026-12-05 01:00",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "記録の語彙で、後から変えやすい",
+      "by": "作業する側",
+      "background": "報告のページの性質の種類（KIND）に Alloy の語彙が無かった。",
+      "options": [
+        "assert",
+        "check"
+      ],
+      "decided": "assert（Alloy で性質を書く構文の名前）",
+      "reason": "Alloy で性質を書くのは assert で、check はそれを検査するコマンドの名前。TLA+ の invariant などと同じく、性質の種類を表す。",
+      "impact": "report.html の KIND、SKILL.md の verification の説明",
+      "revisit": "",
+      "refs": "AC18"
     }
   ],
   "reviews": [],
   "unresolved": [],
-  "tasks": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "run-alloy.py・test_run_alloy.py・例のモデル ThreadRoot.als",
+      "status": "進行中",
+      "owner": "実装役 1"
+    },
+    {
+      "id": "T2",
+      "title": "報告と指標で TLA+ と Alloy を分けて出す（build-metrics・aggregate-metrics・report.html・例の JSON）",
+      "status": "進行中",
+      "owner": "実装役 2"
+    },
+    {
+      "id": "T3",
+      "title": "手順の文書（SKILL.md・model-prompt.md・prd.md・implement-prompt.md・HARNESS.md）",
+      "status": "未着手",
+      "owner": "実装役 3"
+    }
+  ],
   "tests": [],
-  "attention": [],
+  "attention": [
+    {
+      "kind": "PRD 変更",
+      "text": "承認後に PRD の「制約」を変えました（D-007）。tools を足すと、verification 全体を比べる既存のテスト 2 件（test_build_metrics_counts_verification・test_build_metrics_verification_unused）が必ず落ちるため、その期待値に tools を足して通します。既存の欄の値と集計の表示は変わりません。元に戻すなら、制約のその 1 文を消し、tools を metrics.json 以外に出すか既存のテストの比べ方を変えるかを選び直します（AC16 の書き換えが要ります）。",
+      "ref": "D-007"
+    }
+  ],
   "revision": 1,
   "revisions": [],
   "pr": {},

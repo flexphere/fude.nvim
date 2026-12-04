@@ -1,0 +1,16 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T00:49:29+09:00",
+  "results": [
+    {
+      "ac": "AC16",
+      "red": "fail",
+      "detail": "exit 1: Equal(m[\"verification\"].get(\"tools\"), {\"tla\": 2, \"alloy\": 1})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: None != {'tla': 2, 'alloy': 1}\n\n----------------------------------------------------------------------\nRan 6 tests in 0.203s\n\nFAILED (failures=2)"
+    },
+    {
+      "ac": "AC17",
+      "red": "fail",
+      "detail": "exit 1: Equal(m[\"verification\"].get(\"tools\"), {\"tla\": 2, \"alloy\": 1})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: None != {'tla': 2, 'alloy': 1}\n\n----------------------------------------------------------------------\nRan 6 tests in 0.202s\n\nFAILED (failures=2)"
+    }
+  ]
+}

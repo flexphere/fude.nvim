@@ -90,7 +90,10 @@ def verification_cell(m):
     if v.get("used") is not True:
         return "検証なし"
     n = g(v, "properties", default=0)
-    return f"性質 {n}・破れた {g(v, 'violated', default=0)}・守り外し {g(v, 'guard_violated', default=0)}/{n}"
+    # Alloy の性質があれば数を添える（tools の無い古い metrics.json と Alloy が 0 なら今のまま）
+    alloy = g(v, "tools", "alloy", default=0)
+    count = f"{n}（Alloy {alloy}）" if isinstance(alloy, int) and alloy > 0 else n
+    return f"性質 {count}・破れた {g(v, 'violated', default=0)}・守り外し {g(v, 'guard_violated', default=0)}/{n}"
 
 
 def main():

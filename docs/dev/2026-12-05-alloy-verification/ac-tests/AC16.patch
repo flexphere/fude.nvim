@@ -1,0 +1,11 @@
+--- a/.claude/skills/develop-v2/scripts/build-metrics.py
++++ b/.claude/skills/develop-v2/scripts/build-metrics.py
+@@ -134,7 +134,7 @@
+ 
+ def verification_tool(p):
+     """性質・実行の道具。tool が alloy なら alloy、無いか tla（ほかの値も）なら tla。"""
+-    return "alloy" if p.get("tool") == "alloy" else "tla"
++    return "tla"
+ 
+ 
+ def verification_counts(v):

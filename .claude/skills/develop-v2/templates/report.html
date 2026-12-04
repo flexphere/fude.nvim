@@ -342,26 +342,33 @@ footer { font-size: 12px; color: var(--ink-2); font-family: var(--mono); }
     } },
   ], acc, true));
 
-  // ---- 設計の検証（TLA+） ----
+  // ---- 設計の検証（TLA+・Alloy） ----
   // verification が無ければ未検証、used: false なら検証しなかった理由、used: true なら検査の実行と性質ごとの結果
+  // 性質・実行の tool が "alloy" なら Alloy、無いか "tla" なら TLA+（Alloy を足す前の記録は TLA+ のもの）
   const V = D.verification && typeof D.verification === "object" ? D.verification : null;
   const props = V && V.used === true ? arr(V.properties) : [];
   const sVf = section("verification", "設計の検証", props.length || null);
   if (!V) sVf.append(h("p", "note", "まだ設計を検証していません。"));
   else if (V.used !== true) {
-    sVf.append(h("p", "note", "TLA+ による検証はしていません。"));
+    sVf.append(h("p", "note", "TLA+・Alloy による検証はしていません。"));
     if (V.reason) sVf.append(h("p", null, "理由: " + V.reason));
   } else {
-    // run-tlc.py の result。守りを外した設定では違反が出るのが正しいので、違反ありは警告の色にしない
+    const isAlloy = r => r && r.tool === "alloy";
+    const toolBadge = r => badge(isAlloy(r) ? "Alloy" : "TLA+", "b-plain");
+    // run-tlc.py / run-alloy.py の result。守りを外した設定では違反が出るのが正しいので、違反ありは警告の色にしない
     const RUN = { ok: ["違反なし", "b-ok"], violation: ["違反あり", "b-plain"], timeout: ["時間切れ", "b-mid"], error: ["走らせられない", "b-ng"] };
     const VKIND = { invariant: "", action: "", temporal: "活性", deadlock: "デッドロック" };
+    // run-alloy.py の violation.kind
+    const AKIND = { counterexample: "反例", no_instance: "例なし", expectation: "expect と違う" };
     const PROP = { holds: ["成り立つ", "b-ok"], violated: ["破れた", "b-mid"] };
-    const KIND = { invariant: "不変条件", action: "アクションの性質", temporal: "活性" };
+    const KIND = { invariant: "不変条件", action: "アクションの性質", temporal: "活性", assert: "assert" };
     const num = n => typeof n === "number" ? n.toLocaleString("ja-JP") : null;
-    const runs = arr(V.runs);
+    const runs = arr(V.runs).filter(r => r && typeof r === "object");
+    const tlaRuns = runs.filter(r => !isAlloy(r)), alloyRuns = runs.filter(isAlloy);
     sVf.append(h("h3", null, "検査の実行"));
     if (!runs.length) sVf.append(h("p", "note", "検査の実行の記録はありません。"));
-    else sVf.append(table([
+    if (tlaRuns.length) sVf.append(table([
+      { label: "道具", render: toolBadge },
       { label: "設定", key: "config", cls: "mono" },
       { label: "結果", render: r => {
         const x = RUN[r.result] || [r.result || "—", "b-mid"];
@@ -376,11 +383,23 @@ footer { font-size: 12px; color: var(--ink-2); font-family: var(--mono); }
         if (c && typeof c === "object" && !Array.isArray(c)) return Object.entries(c).map(([k, v]) => `${k} = ${typeof v === "object" ? JSON.stringify(v) : v}`).join(", ") || "—";
         return c ? String(c) : "—";
       } },
-    ], runs, true));
+    ], tlaRuns, true));
+    if (alloyRuns.length) sVf.append(table([
+      { label: "道具", render: toolBadge },
+      { label: "コマンド", render: r => r.command || "—", cls: "mono" },
+      { label: "スコープ", render: r => r.scope || "—", cls: "mono" },
+      { label: "結果", render: r => {
+        const x = RUN[r.result] || [r.result || "—", "b-mid"];
+        const v = r.result === "violation" && r.violation ? r.violation : null;
+        const what = v ? (AKIND[v.kind] || v.kind || "") : "";
+        return badge(x[0] + (what ? "（" + what + "）" : ""), x[1]);
+      } },
+      { label: "時間", cls: "mono", render: r => typeof r.seconds === "number" ? r.seconds + " 秒" : "—" },
+    ], alloyRuns, true));
     sVf.append(h("h3", null, "性質"));
     if (!props.length) sVf.append(h("p", "note", "性質の記録はありません。"));
     else sVf.append(table([
-      { label: "性質", render: r => add(h("span", "checks"), h("span", "mono", r.name || "—"), r.kind ? badge(KIND[r.kind] || r.kind, "b-plain") : null) },
+      { label: "性質", render: r => add(h("span", "checks"), h("span", "mono", r.name || "—"), toolBadge(r), r.kind ? badge(KIND[r.kind] || r.kind, "b-plain") : null) },
       { label: "説明", key: "text" },
       { label: "結果", render: r => {
         // 対応表に無い値はそのまま警告の色で出す
@@ -392,8 +411,9 @@ footer { font-size: 12px; color: var(--ink-2); font-family: var(--mono); }
       { label: "守りを外した版", render: r => {
         const g = r.guard && typeof r.guard === "object" ? r.guard : null;
         if (!g) return badge("守りを外した版なし", "b-mid");
-        const b = g.result === "violated" ? badge("守りを外すと破れる" + (typeof g.steps === "number" ? `（${g.steps} 手）` : ""), "b-plain")
-          : g.result === "holds" ? badge("守りを外しても破れない", "b-mid") : badge(String(g.result || "—"), "b-mid");
+        // Alloy の反例は手順ではなくある時点の形なので、手数は出さない
+        const b = g.result === "violated" ? badge(isAlloy(r) ? "守りを外すと反例が出る" : "守りを外すと破れる" + (typeof g.steps === "number" ? `（${g.steps} 手）` : ""), "b-plain")
+          : g.result === "holds" ? badge(isAlloy(r) ? "守りを外しても反例が出ない" : "守りを外しても破れない", "b-mid") : badge(String(g.result || "—"), "b-mid");
         return add(h("span", "checks"), b, g.config ? h("span", "mono", g.config) : null);
       } },
       { label: "基準", key: "ac", cls: "id" },
