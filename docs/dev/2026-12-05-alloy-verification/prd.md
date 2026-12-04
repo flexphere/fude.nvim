@@ -44,7 +44,7 @@ AC1〜AC15 と AC24〜AC26 のテストは新しいファイル `.claude/skills/
 | AC13 | `receipt.json` が書かれずに `docker` が終わったとき（構文エラー、Docker のデーモンが止まっているなど）、出力の JSON が `"result": "error"` と、`docker` の標準エラーの最後の空でない行を含む `detail` を持ち、終了コードが 2 になる（テストの偽の `docker` は、標準出力に 1 行、標準エラーに 3 行を書き、終了コード 1 で終わる） | 自動 | テスト `test_missing_receipt_reports_error_with_detail` | | |
 | AC14 | jar がキャッシュに無く、ダウンロードした jar の SHA-256 が決めた値と違うとき、終了コードが 2 になり、キャッシュのディレクトリに jar が残らない | 自動 | テスト `test_checksum_mismatch_removes_download` | | |
 | AC15 | `--jar <path>` を渡したとき、ダウンロードせず（偽の `curl` が呼ばれず）、偽の `docker` が受け取る mount に `<path>` が含まれる | 自動 | テスト `test_jar_option_skips_download` | | |
-| AC24 | `expects` が -1 の `check` が `solution` を持つとき、偽の `docker` が 2 回目に `-t text` を含み `-t json` を含まない引数で呼ばれ、その標準出力に書いた本文が出力の JSON の `violation.text` になる | 自動 | テスト `test_counterexample_includes_text` | | |
+| AC24 | `expects` が -1 の `check` が `solution` を持つとき、偽の `docker` が 2 回目に `-t text` と `-c <その check の name>` を含み `-t json` を含まない引数で呼ばれ、その標準出力に書いた本文が出力の JSON の `violation.text` になる | 自動 | テスト `test_counterexample_includes_text` | | |
 | AC25 | 違反が `no_instance` のとき、偽の `docker` の `run` が 1 回だけ呼ばれ、出力の JSON の `violation.text` が null になる | 自動 | テスト `test_no_instance_runs_docker_once` | | |
 | AC26 | AC24 の 2 回目の `docker` が終了コード 1 で終わったとき、出力の JSON の `violation.text` が null で、`result` が `"violation"`、`violation.kind` が `"counterexample"`、終了コードが 1 になる | 自動 | テスト `test_text_failure_keeps_result` | | |
 | AC16 | 性質 3 つ（1 つ目は `tool: "tla"`・`result: "holds"`・`guard.result: "violated"`、2 つ目は `tool` 無し・`result: "holds"`・`guard.result: "holds"`、3 つ目は `tool: "alloy"`・`result: "violated"`・`guard` 無し）を持つ `verification`（`used: true`）を含む `report.json` から `build-metrics.py` で作った `metrics.json` の `verification.tools` が `{"tla": 2, "alloy": 1}` になる（`tool` の無い性質は `tla` に数える） | 自動 | テスト `test_build_metrics_counts_verification_tools` | | |
@@ -98,7 +98,7 @@ AC23 の手順のチェックリスト:
 - `run-alloy.py` は Python 3 の標準ライブラリだけで書き、`python3 -I` で走る（`run-tlc.py` に合わせる）。
   - 使い方: `python3 -I run-alloy.py <spec.als> [--command <名前>] [--timeout <秒>] [--jar <path>]`。`--command` を省くとすべてのコマンドを走らせる（`-c *`）。`--timeout` の既定は 600 秒。
   - 出力は標準出力への JSON 1 つ（`module`、`at`、`result`（`ok` / `violation` / `timeout` / `error`）、`commands`（`name`・`type`・`result`（`holds` / `counterexample` / `instance` / `no_instance`）・`expected`（`expect` を書いたコマンドだけ。結果が `expect` と合えば true）・`scope`（`receipt.json` の `source` から読んだ `for` の部分。読めなければ null））、`violation`（`kind`（`counterexample` / `no_instance` / `expectation`）・`command`・`instance`・`text`。最初の違反だけ）、`seconds`、`detail`、`error`）。終了コードは 0 = 違反なし、1 = 違反あり、2 = 走らせられない・時間切れ・読めない出力。
-  - `text` は、違反に解があるとき、同じ jar・同じ mount・同じ `-c` で `-t text` だけを変えて走らせた本文（取れなければ null、理由は `detail`。結果・終了コードは 1 回目のまま）。解の無い違反では走らせず null。2 回目の時間の上限は残りの持ち時間から取り、全体の上限を延ばさない。Alloy 6.2.0 の `receipt.json` の `instances[].values` はアトムがずれることがある（試作と例のモデルで確かめた。`skolems` は正しい）ため、反例を読むとき・テストの入力にするときは `text` を使い、`instance` の `values` は使わない。
+  - `text` は、違反に解があるとき、同じ jar・同じ mount で、`-t text` と `-c <violation.command>`（その違反のコマンドだけ）に変えて走らせた本文（取れなければ null、理由は `detail`。結果・終了コードは 1 回目のまま）。解の無い違反では走らせず null。2 回目の時間の上限は残りの持ち時間から取り、全体の上限を延ばさない。Alloy 6.2.0 の `receipt.json` の `instances[].values` はアトムがずれることがある（試作と例のモデルで確かめた。`skolems` は正しい）ため、反例を読むとき・テストの入力にするときは `text` を使い、`instance` の `values` は使わない。
   - コマンドの結果の判定: `expect` を書いていない `check` は反例が無ければよく、`run` は例があればよい。`expect 1`（`expects` が 1）は解があればよく、`expect 0`（`expects` の欄が無い）は解が無ければよい。
   - Docker で `eclipse-temurin:21-jre` を使い、Alloy は v6.2.0（`org.alloytools.alloy.dist.jar`、2025-01-09 の安定版）を SHA-256 `6b8c1cb5bc93bedfc7c61435c4e1ab6e688a242dc702a394628d9a9801edb78d` で確かめて、`${XDG_CACHE_HOME:-~/.cache}/develop-v2/alloy-6.2.0.jar` にキャッシュする。ダウンロードは `curl` で一時ファイルに取り、確かめてから置き場所へ移す。
   - Alloy の出力（`receipt.json` と解のファイル）は、仕様のディレクトリの外のホストの一時ディレクトリに書かせ、読んだら消す。仕様のディレクトリは読み取り専用で mount する。
@@ -123,3 +123,4 @@ AC23 の手順のチェックリスト:
 |---|---|---|
 | 2026-12-05 | 制約: `verification` 全体を比べる既存のテスト 2 件は、期待値に `tools` を足して通すことを明記 | D-007 |
 | 2026-12-05 | AC24〜AC26 を追加、AC21 に `violation.text` の確認を追加、制約の出力に `violation.text` と `instance` の `values` の注意を追加 | D-010 |
+| 2026-12-05 | 制約と AC24: 2 回目の `-c` を違反のコマンドだけにする | D-011 |

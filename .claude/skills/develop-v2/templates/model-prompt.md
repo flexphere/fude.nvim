@@ -23,11 +23,11 @@
 - **小さく始める。** TLA+ の定数は集合の大きさ 2〜3、Alloy の大きさ（`for <n>`）は 3〜4 から始める。1 回の上限は 10 分（どちらのスクリプトも既定の 600 秒。`--timeout` で変えない）。時間切れ（`"result": "timeout"`）なら定数・大きさを小さくして走らせ直し、走らせるたびに使った定数・大きさを記録する。
 - **走らせ方。** どちらも出力は標準出力への JSON 1 つで、終了コードは 0 = 違反なし、1 = 違反あり、2 = 走らせられない・時間切れ・読めない出力。1 回で数分かかりうるので `run_in_background` で走らせ、出力を置き場所の `results/` に受ける（同じ設定・仕様を走らせ直したら上書きし、前の実行の結果は返す形に残す）。終了コード 2 で `error` や `detail` が出たら、構文や設定を直す。Docker が動いていなければ、そう返して止まる。
   - TLA+: `python3 -I <run-tlc.py> <spec.tla> [--config <cfg>] [--timeout <秒>] [--allow-deadlock] [--jar <path>]`
-  - Alloy: `python3 -I <run-alloy.py> <spec.als> [--command <名前>] [--timeout <秒>] [--jar <path>]`（`--command` を省くとすべてのコマンド。`commands[]` に `name`・`type`・`result`（`holds` / `counterexample` / `instance` / `no_instance`）・`expected`・`scope`、違反なら `violation` に `kind`（`counterexample` / `no_instance` / `expectation`）・`command`・`instance`・`text`（解のある違反の反例の本文。取れなければ null））
+  - Alloy: `python3 -I <run-alloy.py> <spec.als> [--command <名前>] [--timeout <秒>] [--jar <path>]`（`--command` を省くとすべてのコマンド。`commands[]` に `name`・`type`・`result`（`holds` / `counterexample` / `instance` / `no_instance`）・`expected`・`scope`、違反なら `violation` に `kind`（`counterexample` / `no_instance` / `expectation`）・`command`・`instance`・`text`（違反のコマンドだけの反例の本文。解の無い違反や取れなければ null））
 - **守りを外した版で確かめる。** 性質ごとに、その性質を支える守り（「draining 中は待つ」「親が見つからなければその親の ID をキーにする」のような条件）を外した版で違反（反例）が出ることを確かめる。出なければモデルが甘い（性質が守りに頼っていない、または行動・関係が足りない）ので、モデルか性質を直す。直せなければ、そう返す。
   - TLA+: 守りを定数 1 つで外せるようにし（例: `GuardDraining`）、守りを外した設定（例: `<Name>_unguarded.cfg`）で走らせる。
   - Alloy: 同じ `.als` に、守りを外した版の `assert` と `check <性質>_unguarded for <n> expect 1` を置く。1 回の実行で、守りありの成立（`holds`）と守り無しの反例（`expected: true` の `counterexample`）を両方確かめる。反例が出なければ `violation.kind` が `expectation` になる。`fact` で前提を絞ったときは、前提が空でない（性質が空回りしていない）ことを `run` で確かめる（例のモデルの `DeletedRootWithReplies`）。
-- **Alloy の反例の読み方。** 反例を日本語に直すとき・受け入れ基準のテストの入力にするときは `violation.text` を読む。`violation.instance` の `values` は使わない（Alloy 6.2.0 ではアトムがずれることがある。`skolems` は正しい）。守りを外した版は `expect 1` で反例が出ても違反にならず、本文が出力に出ない。その本文が要るときは、仕様を scratchpad に写して `expect 1` を外し、`--command <性質>_unguarded` で走らせると `violation.text` が得られる。その出力は `alloy/results/<性質>_unguarded.json` に置く（実装のテストの入力になる）。
+- **Alloy の反例の読み方。** 反例を日本語に直すとき・受け入れ基準のテストの入力にするときは `violation.text` を読む。`violation.instance` の `values` は使わない（Alloy 6.2.0 ではアトムがずれることがある。`skolems` は正しい）。守りを外した版は `expect 1` で反例が出ても違反にならず、本文が出力に出ない。その本文が要るときは、仕様を scratchpad に元と同じファイル名で写して（出力の `module` が元と合うように）`expect 1` を外し、`--command <性質>_unguarded` で走らせると `violation.text` が得られる。その出力は `alloy/results/<性質>_unguarded.json` に置く（実装のテストの入力になる）。この実行は本文を取るためのもので、返す形の実行の一覧には入れない。
 - **TLC 2.19 の癖。** 活性の違反では性質の名前が出ない（`violation.name` が null）ので、活性の性質の守りを外した版は、その性質だけを `PROPERTIES` に書いた設定で走らせる。質問の数などに上限を付けたモデルは、最後に止まる状態がデッドロックとして報告されるので `--allow-deadlock` を付ける（上限で止まる以外のデッドロックを見逃していないかは、上限に達していない状態で止まらないことを不変条件で確かめる）。
 - 守りを残した設計で性質が破れたら（反例が出たら）、それは設計の問題として返す（直すかどうかはメインが決める）。モデルの誤りで破れたなら、モデルを直す。
 
@@ -36,7 +36,7 @@
 - モデル: 置いたファイル（`.tla`・`.cfg`・`.als`）と、モデルにしたものとコードの対応（TLA+ の変数・行動、Alloy の `sig`・関係・`fun` → コードの `file:line`）。置いた仮定
 - 性質ごとに: 道具（`tla` / `alloy`）、名前、種類（TLA+ は `invariant` / `action`（`PROPERTY` の `[][A]_v`）/ `temporal`、Alloy は `assert`）、日本語の説明、守りを残した設計での結果（`holds` / `violated`）
 - 性質ごとの守りを外した版: 外した守りと結果（`violated` / `holds`）。TLA+ は設定のファイル名と、違反なら手数（`violation.steps`）。Alloy は `check` の名前（`<性質>_unguarded`）
-- 実行の一覧: 走らせるたびに 1 件（時間切れの実行も含める）。`report.json` の `verification.runs` にそのまま写せる形で
+- 実行の一覧: 走らせるたびに 1 件（時間切れの実行も含める。Alloy の反例の本文を取るために `expect 1` を外した写しを走らせた実行は含めない）。`report.json` の `verification.runs` にそのまま写せる形で
   - TLA+: `{ "tool": "tla", "config", "result", "states": { "generated", "distinct" }, "depth", "seconds", "violation"?: { "kind", "name", "steps" }, "constants" }`（`kind` は `invariant` / `action` / `temporal` / `deadlock`。定数は `{ "Users": 2 }` の形）
   - Alloy: `{ "tool": "alloy", "command", "scope", "result", "seconds", "violation"?: { "kind", "command" } }`（`command` は `--command` に渡した名前、省いたなら `*`。`scope` は使った大きさ（例 `for 4`））
 - 違反の日本語訳: 違反ごとに次を日本語に直したもの。守りを外した版の訳は、実装のテストの入力になる

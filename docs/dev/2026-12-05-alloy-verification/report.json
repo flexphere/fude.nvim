@@ -45,6 +45,12 @@
         "change": "AC24〜AC26 を追加、AC21 に violation.text の確認を追加、制約の出力に violation.text を追加",
         "reason": "D-010",
         "field": "AC24"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "制約と AC24: 2 回目の -c を違反のコマンドだけにする",
+        "reason": "D-011",
+        "field": "AC24"
       }
     ]
   },
@@ -403,6 +409,64 @@
       "impact": "run-alloy.py、test_run_alloy.py、PRD の制約と AC21・AC24〜AC26、SKILL.md・model-prompt.md",
       "revisit": "-t text の本文が安定して取れないと分かったとき、Alloy を上げて values が正しくなったとき",
       "refs": "AC21, AC24〜AC26"
+    },
+    {
+      "id": "D-011",
+      "title": "2 回目（-t text）は違反のコマンドだけを -c で選ぶ",
+      "at": "2026-12-05 01:35",
+      "phase": "実装",
+      "severity": "中",
+      "severityReason": "--command を省いた既定の実行で、PRD に書き戻す反例とテストの入力が正しいかに直結する",
+      "by": "判断役（fable）",
+      "prdChange": true,
+      "background": "PRD の「同じ -c」のままだと、--command を省いたとき（-c *）すべてのコマンドの解の本文がつながり、expect 1 の守りを外した版の反例（違反ではない）も混ざる。",
+      "options": [
+        "2 回目だけ -c <violation.command>",
+        "同じ -c でつながった本文をそのまま入れる"
+      ],
+      "decided": "2 回目だけ -c <violation.command>。AC24 にその確認を足す",
+      "reason": "violation は最初の違反 1 つを表すので、本文もその解だけにしないと読む側が別の反例を取り違える（目的 2）。",
+      "impact": "run-alloy.py、test_run_alloy.py、PRD の制約と AC24",
+      "revisit": "violation が複数の違反を表すようになったとき",
+      "refs": "AC24"
+    },
+    {
+      "id": "D-012",
+      "title": "Alloy の守りを外した版は guard.command に書き、ページは command か config を出す",
+      "at": "2026-12-05 01:35",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "表示の補助の欄 1 つで、後から変えやすい",
+      "by": "判断役（fable）",
+      "background": "文書は guard.command、報告のページと例は guard.config を使っていて食い違った（メインの伝え方がそろっていなかった）。",
+      "options": [
+        "ページと例を command に合わせる（g.command || g.config）",
+        "文書を config に戻す"
+      ],
+      "decided": "command にそろえる。ページは g.command || g.config を出し、例の Alloy の guard を <性質>_unguarded の名前にする",
+      "reason": "Alloy の守りを外した版はファイルではなく check の名前で、runs[].command と同じ語になる。config で書かれた既存の記録もそのまま出る。",
+      "impact": "report.html、report.src.html、report.example.json",
+      "revisit": "guard の名前の欄を指標が読むようになったとき",
+      "refs": "AC18"
+    },
+    {
+      "id": "D-013",
+      "title": "expect 1 を外して走らせた反例の出力は alloy/results/<性質>_unguarded.json に置く",
+      "at": "2026-12-05 01:35",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "記録のファイル名 1 つ",
+      "by": "判断役（fable）",
+      "background": "守りを外した版の反例の本文を取るための実行の置き場所を、文書を書いた実装役が決めて足していた。",
+      "options": [
+        "alloy/results/<性質>_unguarded.json",
+        "別の形"
+      ],
+      "decided": "そのまま。verification.runs に書くときは本文を取るための実行と分かるようにし、写しは元と同じファイル名にする",
+      "reason": "TLA+ の tla/results/<cfg の名前>.json と同じ形で、check の名前とファイル名が 1 対 1 になる。",
+      "impact": "SKILL.md、model-prompt.md",
+      "revisit": "1 つの開発の複数の .als に同じ名前の性質が出たとき",
+      "refs": "AC23"
     }
   ],
   "reviews": [],
@@ -438,6 +502,11 @@
       "kind": "PRD 変更",
       "text": "承認後に PRD を変えました（D-010）。Alloy 6.2.0 の JSON 出力では反例の中身（values）がずれるため、run-alloy.py が違反のときに -t text でも走らせ、正しい本文を violation.text に入れます。基準 AC24〜AC26 を足し、AC21 に確認を 1 つ足しました。元に戻すなら、PRD の AC24〜AC26 と制約の text の文を消し、run-alloy.py の 2 回目の実行と text の欄を除きます。",
       "ref": "D-010"
+    },
+    {
+      "kind": "PRD 変更",
+      "text": "承認後に PRD を変えました（D-011）。2 回目（-t text）の実行は、すべてのコマンドではなく違反のコマンドだけを -c で選びます（違反ではない反例が本文に混ざらないように）。AC24 にその確認を足しました。元に戻すなら、制約と AC24 の文面を戻し、2 回目の -c を 1 回目と同じにします。",
+      "ref": "D-011"
     }
   ],
   "revision": 1,
