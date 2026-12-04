@@ -3,7 +3,7 @@
   "title": "/develop-v2 で構造の制約が絡む開発を Alloy で設計検証する",
   "branch": "feat/alloy-verification",
   "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-dev-alloy-verification",
-  "phase": "prd_approval",
+  "phase": "implementing",
   "_phase_values": "hearing | prd_approval | implementing | reviewing | pr | reporting | revising | done（scripts/set-phase.py で進める）",
   "phase_history": [
     {
@@ -13,6 +13,10 @@
     {
       "phase": "prd_approval",
       "at": "2026-12-05T00:43:51+09:00"
+    },
+    {
+      "phase": "implementing",
+      "at": "2026-12-05T00:47:39+09:00"
     }
   ],
   "hearing": {

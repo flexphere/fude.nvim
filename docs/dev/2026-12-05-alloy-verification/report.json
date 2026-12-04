@@ -4,11 +4,11 @@
   "date": "2026-12-05",
   "branch": "feat/alloy-verification",
   "base": "origin/main",
-  "status": "PRD 承認待ち",
+  "status": "実装中",
   "generatedBy": "/develop-v2",
-  "summary": "PRD の承認を待っています。承認されたら、run-alloy.py と例のモデル、手順・報告・指標の変更を実装します。",
+  "summary": "PRD が承認されました（2026-12-05）。run-alloy.py と例のモデル、報告・指標、手順の変更を実装しています。",
   "prd": {
-    "approvedAt": "",
+    "approvedAt": "2026-12-05",
     "purpose": "順番に関係なく、ある時点のデータの形（親子の木、参照の解決、キーの名前空間、一意性、パスの包含）で壊れる設計を、PRD の承認前に Alloy でモデルにして検査する手順を /develop-v2 に任意で足す。TLA+ との線引きは性質ごと。",
     "users": "/develop-v2 のメインとモデル役、PRD を承認し報告を見るユーザー、/harness-audit で指標を集計する人。",
     "outOfScope": [

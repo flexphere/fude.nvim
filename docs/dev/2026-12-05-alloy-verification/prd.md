@@ -1,7 +1,7 @@
 # PRD: /develop-v2 で構造の制約が絡む開発を Alloy で設計検証する
 
-- 状態: 下書き
-- 承認日:
+- 状態: 承認
+- 承認日: 2026-12-05
 - ブランチ: feat/alloy-verification
 - PR:
 
