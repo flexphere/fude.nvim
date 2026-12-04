@@ -1170,6 +1170,14 @@ File opening position                                 *fude-file-position*
       their fold state. Without it, icons are omitted but arrows remain.
       Column widths include hidden descendants, so folding a directory
       does not shift the names or diff counts of other visible files.
+      A file with review comments shows `<icon> N` (the icon from
+      `sidepanel.comment_icon`) right before its diff counts, in
+      `DiagnosticHint` when some of them are in your pending review and
+      `DiagnosticInfo` otherwise. N counts every comment of the file,
+      replies, resolved and outdated ones included. A collapsed directory
+      shows the total of its files in the same column; an expanded one
+      shows none, since its files show their own. The count is the first
+      thing dropped on a narrow panel, before the diff counts.
       The header shows
       the viewed file count out of total (e.g., "Files (Reviewed: 3/10)").
 
@@ -1465,6 +1473,9 @@ Default configuration: >lua
       position = "left", -- "left", "right", "top", or "bottom"
       file_tree = "flat", -- "flat" or "tree"
       icons = true, -- Use nvim-web-devicons when available
+      -- Icon before each file's comment count ("" for the bare number,
+      -- false to hide the counts)
+      comment_icon = "\u{f41f}",
       nowait = true, -- Panel keys do not wait for longer mappings
       commit_message = {
         max_lines = 8, -- Rows shown before the rest is folded
@@ -1768,6 +1779,12 @@ Options:
 `sidepanel.icons`   Show file-type and folder icons using nvim-web-devicons
                   when installed (default: true). Set false to hide icons
                   and skip loading the icon provider. Requires a Nerd Font.
+
+`sidepanel.comment_icon`
+                  Icon shown before the review comment count of each file
+                  and collapsed directory in the Files section (default:
+                  the Nerd Font `nf-oct-comment` glyph, "\u{f41f}"). Set
+                  "" to show the bare number, or false to hide the counts.
 
 `sidepanel.nowait`  Register the `sidepanel.keymaps` mappings with |:map-nowait|
                   (default: true), so a panel key runs at once even when
