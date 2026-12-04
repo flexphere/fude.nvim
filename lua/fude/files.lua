@@ -328,6 +328,16 @@ function M.build_navigation_order(changed_files, tree_mode)
 	return ordered
 end
 
+--- The current scope's changed files in the order the side panel lists them: the
+--- panel's own `file_tree_mode` while it is open, else `sidepanel.file_tree`.
+--- @return table[] ordered list of file entries (each has .path)
+function M.current_navigation_order()
+	local state = config.state
+	local panel = state.sidepanel
+	local tree_mode = ((panel and panel.file_tree_mode) or config.opts.sidepanel.file_tree) == "tree"
+	return M.build_navigation_order(state.changed_files or {}, tree_mode)
+end
+
 --- Index of `path` in a navigation-ordered file list, or nil when it is absent
 --- (including when there is no current path at all).
 --- @param files table[] list of { path, ... }
@@ -460,9 +470,7 @@ local function goto_adjacent(direction, unviewed_only)
 		return
 	end
 
-	local panel = state.sidepanel
-	local tree_mode = ((panel and panel.file_tree_mode) or config.opts.sidepanel.file_tree) == "tree"
-	local nav_files = M.build_navigation_order(state.changed_files, tree_mode)
+	local nav_files = M.current_navigation_order()
 
 	local current_path = diff.make_relative(vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":p"), repo_root)
 	local idx
@@ -500,8 +508,7 @@ function M.open_first_file()
 
 	local sidepanel = require("fude.ui.sidepanel")
 	local panel = state.sidepanel
-	local tree_mode = ((panel and panel.file_tree_mode) or config.opts.sidepanel.file_tree) == "tree"
-	local target = sidepanel.find_first_file_entry(M.build_navigation_order(state.changed_files, tree_mode))
+	local target = sidepanel.find_first_file_entry(M.current_navigation_order())
 	if not target then
 		return
 	end

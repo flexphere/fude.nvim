@@ -17,7 +17,7 @@ PR code review inside Neovim. Review GitHub pull requests without leaving your e
 - **Resolve threads** - Resolve or unresolve the thread on the current line with `:FudeReviewResolve`, or with `R` in the comment viewer
 - **Pending review or single comment** - On submit, choose between adding the comment to a GitHub pending review (visible on PR page) or posting it immediately as a single comment
 - **Review submission** - Submit pending comments as a GitHub review with Comment/Approve/Request Changes
-- **Comment navigation** - Jump between comments with `]c` / `[c`
+- **Comment navigation** - Jump between comments with `]c` / `[c` in the current file, or with `]C` / `[C` across the changed files
 - **Review scope** - Review the entire PR or focus on a specific commit, navigate scopes with next/prev, mark commits as reviewed, statusline integration
 - **Changed files** - Browse PR changed files with Telescope (diff preview) or quickfix
 - **PR overview** - Split-pane view (its data is prefetched in the background when a GitHub review starts and on every reload, so it usually opens at once; `R` refetches; a `Loading PR overview…` placeholder with a spinner in both panes is shown while the PR is still being fetched; `q` cancels; the overview opens as soon as the PR body is in, and the reviewers, comments and CI checks fill in with their own spinners as they arrive) with YAML frontmatter (state, author, branches, URL, PR-wide `commit_count: 6`, `file_changed: 10` and `line_changed: "+70 -6"` counts), PR title, body, and comments (left), and reviewers, assignees, labels (side by side, each as a rounded pill filled with the label's GitHub colour), CI status (right). With `images.overview = true` (off by default) and snacks.nvim image support the avatars of the PR author, reviewers (in the reviewer picker too), assignees, and PR comment authors are drawn inline, cut into circles with ImageMagick like the GitHub web UI; `images.comment = true` does the same for the comment authors in the comment viewer, the reply/edit window and the comment browser's thread pane (`images = true` turns on both), and an approving review summary gets a green check icon before its `[approved]` badge. Commit and file counts, additions, and deletions are highlighted blue, green, and red respectively. Markdown headings are foldable with standard Neovim fold commands. Press `C` to write a new PR comment, request or remove reviewers, or add or remove labels: Reviewer and Label open a picker where `<Tab>` requests or removes a reviewer and adds or removes a label in place (the row's mark turns into a spinner while GitHub is being updated), and `<C-e>` re-requests a review from a reviewer who already reviewed. Copilot code review is listed as `@copilot`. Press `S` to hide the right pane so the PR body takes the whole width (`S` again shows it). Press `r` to re-request a review from a reviewer who has already reviewed
@@ -93,7 +93,7 @@ PR code review inside Neovim. Review GitHub pull requests without leaving your e
     { "<leader>eR", "<cmd>FudeReviewReload<cr>", desc = "Review: Reload data" },
     { "<leader>em", "<cmd>FudeReviewViewed<cr>", desc = "Review: Mark viewed" },
     { "<leader>eM", "<cmd>FudeReviewUnviewed<cr>", desc = "Review: Unmark viewed" },
-    -- ]c / [c (comments) and ]F / [F (unviewed files) are set automatically as
+    -- ]c / [c, ]C / [C (comments) and ]F / [F (unviewed files) are set automatically as
     -- buffer-local keymaps during review mode; change them under `keymaps`
     -- <Tab> toggles viewed state in FudeReviewFiles / reviewed state in FudeReviewScope
   },
@@ -131,6 +131,8 @@ Not sure which command you need? `:FudeCommandPalette` opens a command palette l
 | `:FudeReviewViewComment` | View comments on current line (`r` reply, `e` edit, `d` delete, `R` resolve/unresolve the thread, `+` add/remove a reaction) |
 | `:FudeReviewResolve` | Toggle resolved status of the thread on the current line (GitHub "Resolve conversation" in PR review mode, JSONL in local mode) |
 | `:FudeReviewReact` | Add/remove a reaction on the comment under the cursor: on a source line its comment (a choice when it has several), in the comment viewer / comment browser thread pane / PR overview what `+` reacts to there |
+| `:FudeReviewNextComment` | Move to the next comment across the changed files, opening the next file with comments after the current file's last one (`]C`, wraps around) |
+| `:FudeReviewPrevComment` | Move to the previous comment across the changed files (`[C`, wraps around) |
 | `:FudeReviewFiles` | List changed files with comment counts (Telescope/quickfix) |
 | `:FudeReviewNextFile` | Open the next changed file, following the side panel file list order (wraps around) |
 | `:FudeReviewPrevFile` | Open the previous changed file, following the side panel file list order (wraps around) |

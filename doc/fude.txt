@@ -226,6 +226,31 @@ Using lazy.nvim: >lua
     |:FudeReviewViewComment| float does the same for the thread of the
     comment under the cursor.
 
+:FudeReviewNextComment                          *:FudeReviewNextComment*
+    Move to the next review comment, across the changed files. After the
+    current file's last comment, opens the next changed file that has a
+    comment at its first one, and wraps around from the last file to the
+    first. Files follow the side panel's file list order (see
+    |:FudeReviewNextFile|), and the target file is revealed in the panel.
+    Only the files of the current scope are visited, and files deleted by
+    the PR are skipped. When the current buffer is not a changed file, the
+    first comment of the first file with comments is opened. When no
+    changed file has a comment, notifies and stays put. Lands on the
+    comment line like `]c`, so the comment viewer opens there when
+    `auto_view_comment` is on.
+    Bound to `]C` by default (see `keymaps.next_comment_across_files`).
+    Equivalent Lua API: `require("fude.comments").next_comment_across_files()`.
+    Requires an active review session.
+
+:FudeReviewPrevComment                          *:FudeReviewPrevComment*
+    Move to the previous review comment, across the changed files.
+    Mirrors |:FudeReviewNextComment| in the other direction: before the
+    current file's first comment, opens the last comment of the previous
+    file that has one.
+    Bound to `[C` by default (see `keymaps.prev_comment_across_files`).
+    Equivalent Lua API: `require("fude.comments").prev_comment_across_files()`.
+    Requires an active review session.
+
 :FudeReviewReact                                       *:FudeReviewReact*
     Open the reaction picker (see |fude-reactions|) for the comment under
     the cursor. On a source line it is the line's comment; when the line
@@ -1275,8 +1300,9 @@ File opening position                                 *fude-file-position*
 ==============================================================================
 5. KEYMAPS                                                *fude-keymaps*
 
-Comment navigation (]c / [c) and unviewed-file navigation (]F / [F) are
-set as buffer-local mappings during review mode and removed on stop.
+Comment navigation (]c / [c within the file, ]C / [C across the changed
+files) and unviewed-file navigation (]F / [F) are set as buffer-local
+mappings during review mode and removed on stop.
 Change them under `keymaps`, or set one to `false` to leave that key
 alone. Other keymaps are not set by the plugin. Configure them in your
 lazy.nvim spec or manually, or use |:FudeCommandPalette| instead of
@@ -1307,6 +1333,8 @@ command). Suggested mappings:
   `<leader>eM`  Unmark current file as viewed
   `]c`          Next comment
   `[c`          Previous comment
+  `]C`          Next comment across the changed files
+  `[C`          Previous comment across the changed files
   `]F`          Next unviewed changed file
   `[F`          Previous unviewed changed file
   `e`           Edit comment (in |:FudeReviewViewComment| float, own comments only)
@@ -1398,6 +1426,10 @@ Default configuration: >lua
     keymaps = {
       next_comment = "]c",
       prev_comment = "[c",
+      -- Next/previous comment across the changed files
+      -- (false leaves the key unmapped)
+      next_comment_across_files = "]C",
+      prev_comment_across_files = "[C",
       -- Jump between changed files that are not marked as viewed yet
       -- (false leaves the key unmapped)
       next_unviewed_file = "]F",
@@ -1612,6 +1644,20 @@ Options:
                   Buffer-local mapping for previous-comment navigation,
                   set during review mode and removed on stop (default: "[c").
 
+`keymaps.next_comment_across_files`
+                  Buffer-local mapping for |:FudeReviewNextComment|,
+                  set during review mode and removed on stop
+                  (default: "]C"). Also mapped in the
+                  |:FudeReviewViewComment| float. Set to false to leave
+                  the key unmapped.
+
+`keymaps.prev_comment_across_files`
+                  Buffer-local mapping for |:FudeReviewPrevComment|,
+                  set during review mode and removed on stop
+                  (default: "[C"). Also mapped in the
+                  |:FudeReviewViewComment| float. Set to false to leave
+                  the key unmapped.
+
 `keymaps.next_unviewed_file`
                   Buffer-local mapping for |:FudeReviewNextUnviewedFile|,
                   set during review mode and removed on stop
@@ -1624,7 +1670,7 @@ Options:
 
 `auto_view_comment` When true, automatically opens the comment viewer
                   float after navigating to a comment line via ]c, [c,
-                  or FudeReviewListComments (default: true).
+                  ]C, [C, or FudeReviewListComments (default: true).
 
 `comment_style`     Comment display style: "virtualText" or "inline"
                   (default: "virtualText").

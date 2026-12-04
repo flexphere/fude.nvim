@@ -115,6 +115,11 @@ M.defaults = {
 		reply_comment = "<leader>Rr",
 		next_comment = "]c",
 		prev_comment = "[c",
+		-- Jump to the next/previous comment across the changed files, moving on to
+		-- the next file with comments past the current file's last one.
+		-- Set to false to leave the key unmapped.
+		next_comment_across_files = "]C",
+		prev_comment_across_files = "[C",
 		-- Jump between changed files that are not marked as viewed yet.
 		-- Set to false to leave the key unmapped.
 		next_unviewed_file = "]F",

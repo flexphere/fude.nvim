@@ -2062,8 +2062,10 @@ describe("session lifecycle (start/reload/stop)", function()
 		comments.view_comments()
 		comments.next_comment()
 		comments.prev_comment()
+		comments.next_comment_across_files()
+		comments.prev_comment_across_files()
 		assert.is_false(opened)
-		assert.equals(4, #warned)
+		assert.equals(6, #warned)
 		for _, msg in ipairs(warned) do
 			assert.truthy(msg:find("read-only in the commit scope", 1, true))
 		end

@@ -541,6 +541,20 @@ function M.show_comments_float(comments, opts)
 			require("fude.comments").prev_comment()
 		end, { buffer = buf })
 	end
+	if km.next_comment_across_files then
+		vim.keymap.set("n", km.next_comment_across_files, function()
+			-- The viewer is read-only: the navigation closes it only once it found
+			-- a target, so it stays open when there is nowhere to go.
+			require("fude.comments").next_comment_across_files()
+		end, { buffer = buf })
+	end
+	if km.prev_comment_across_files then
+		vim.keymap.set("n", km.prev_comment_across_files, function()
+			-- The viewer is read-only: the navigation closes it only once it found
+			-- a target, so it stays open when there is nowhere to go.
+			require("fude.comments").prev_comment_across_files()
+		end, { buffer = buf })
+	end
 
 	setup_github_refs(buf, get_repo_base_url())
 end

@@ -102,6 +102,89 @@ function M.find_prev_comment_line(current_line, sorted_lines)
 	return sorted_lines[#sorted_lines]
 end
 
+--- Find the next/prev comment across the changed files, in their navigation order.
+--- Within the current file the comment after (or before) `current_line` wins; past
+--- the file's last (or first) comment the search moves on to the next (or previous)
+--- file that has comments, landing on its first (or last) comment, and wraps around
+--- the file list. The current file is reached last, so with no comment elsewhere the
+--- search wraps within it like `find_next_comment_line`. Files deleted by the PR are
+--- skipped, since they cannot be opened, and so are paths outside `files` (e.g. the
+--- PR's other files while one commit is in scope). When `current_path` is not in
+--- `files`, the first comment of the first file (or the last comment of the last
+--- file) is returned.
+--- @param files table[] navigation-ordered list of { path, status, ... }
+--- @param comment_map table<string, table<number, table[]>> path -> line -> comments
+--- @param current_path string|nil repo-relative path of the current buffer
+--- @param current_line number cursor line in the current buffer
+--- @param direction "next"|"prev"
+--- @param current_line_count number|nil line count of the current buffer: comments
+---   of the current file past it count as being on its last line when compared with
+---   `current_line` (the returned `line` is still the comment's own line)
+--- @return { path: string, line: number, file: table }|nil target, nil when no file has a comment
+function M.find_adjacent_comment_location(files, comment_map, current_path, current_line, direction, current_line_count)
+	local total = #files
+	if total == 0 then
+		return nil
+	end
+	comment_map = comment_map or {}
+	local is_next = direction ~= "prev"
+
+	local function lines_of(file)
+		if file.status == "removed" then
+			return {}
+		end
+		return M.get_comment_lines(comment_map, file.path)
+	end
+
+	local current_idx
+	if current_path then
+		for i, file in ipairs(files) do
+			if file.path == current_path then
+				current_idx = i
+				break
+			end
+		end
+	end
+
+	if current_idx then
+		local lines = lines_of(files[current_idx])
+		-- A comment past the end of the buffer (an outdated position) is reached
+		-- on the last line; without the clamp, a cursor already there would be
+		-- sent to that comment again and never leave the file.
+		local function clamp(line)
+			return current_line_count and math.min(line, current_line_count) or line
+		end
+		if is_next then
+			for _, line in ipairs(lines) do
+				if clamp(line) > current_line then
+					return { path = current_path, line = line, file = files[current_idx] }
+				end
+			end
+		else
+			for i = #lines, 1, -1 do
+				if clamp(lines[i]) < current_line then
+					return { path = current_path, line = lines[i], file = files[current_idx] }
+				end
+			end
+		end
+	end
+
+	-- With no current file, start just outside the list so the first step lands on
+	-- the first entry for "next" and the last one for "prev". With a current file
+	-- the walk reaches it again last (i == total), wrapping within it.
+	local start = current_idx or (is_next and 0 or total + 1)
+	local step = is_next and 1 or -1
+	for i = 1, total do
+		local idx = ((start - 1 + step * i) % total) + 1
+		local lines = lines_of(files[idx])
+		if #lines > 0 then
+			local file = files[idx]
+			return { path = file.path, line = is_next and lines[1] or lines[#lines], file = file }
+		end
+	end
+	return nil
+end
+
 --- Find a comment by its ID in the comment map.
 --- @param comment_id number
 --- @param comment_map table<string, table<number, table[]>>

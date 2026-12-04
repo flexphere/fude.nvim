@@ -4715,3 +4715,64 @@ describe("comment thread avatars in the comment viewer", function()
 		)
 	end)
 end)
+
+describe("comment viewer comment-across-files keys", function()
+	local config = require("fude.config")
+	local helpers = require("tests.helpers")
+
+	before_each(function()
+		config.setup({})
+	end)
+
+	after_each(function()
+		helpers.cleanup()
+	end)
+
+	-- Calls the mapping's callback, so this fails if the key is not wired.
+	local function press(buf, key)
+		for _, map in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
+			if map.lhs == key then
+				map.callback()
+				return
+			end
+		end
+		error("no mapping for " .. key)
+	end
+
+	it("runs the next/previous comment across files with ]C / [C", function()
+		local comments_mod = require("fude.comments")
+		local called = {}
+		helpers.mock(comments_mod, "next_comment_across_files", function()
+			table.insert(called, "next")
+		end)
+		helpers.mock(comments_mod, "prev_comment_across_files", function()
+			table.insert(called, "prev")
+		end)
+		local comment = { id = 1, user = { login = "a" }, created_at = "", body = "first" }
+
+		ui.show_comments_float({ comment })
+		local buf = vim.api.nvim_get_current_buf()
+		press(buf, "]C")
+		press(buf, "[C")
+
+		assert.are.same({ "next", "prev" }, called)
+		pcall(vim.api.nvim_win_close, vim.fn.bufwinid(buf), true)
+	end)
+
+	it("keeps the viewer open when ]C / [C have no comment to go to", function()
+		config.state.active = true
+		config.state.changed_files = { { path = "a.lua", status = "modified" } }
+		config.state.comment_map = {}
+		helpers.mock(vim, "notify", function() end)
+		local comment = { id = 1, user = { login = "a" }, created_at = "", body = "first" }
+
+		ui.show_comments_float({ comment })
+		local win = vim.api.nvim_get_current_win()
+		press(vim.api.nvim_win_get_buf(win), "]C")
+		assert.is_true(vim.api.nvim_win_is_valid(win))
+		press(vim.api.nvim_win_get_buf(win), "[C")
+		assert.is_true(vim.api.nvim_win_is_valid(win))
+
+		pcall(vim.api.nvim_win_close, win, true)
+	end)
+end)
