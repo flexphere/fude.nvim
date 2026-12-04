@@ -202,14 +202,37 @@ local function file_columns(file_entries, opts)
 		),
 		adds = 2,
 		dels = 2,
+		comments = 0,
 	}
+	local total_comments = 0
 	for _, entry in ipairs(file_entries) do
+		total_comments = total_comments + (tonumber(entry.comment_count) or 0)
 		columns.viewed = math.max(columns.viewed, vim.fn.strdisplaywidth(entry.viewed_icon or " "))
 		columns.icon = math.max(columns.icon, vim.fn.strdisplaywidth(entry.file_icon or ""))
 		columns.adds = math.max(columns.adds, #string.format("+%d", entry.additions or 0))
 		columns.dels = math.max(columns.dels, #string.format("-%d", entry.deletions or 0))
 	end
+	-- Sized for the total, which bounds every file's count and every collapsed
+	-- directory's sum, so folding never shifts the column.
+	local widest = M.format_comment_count(total_comments, opts.comment_icon)
+	columns.comments = widest and vim.fn.strdisplaywidth(widest) or 0
 	return columns
+end
+
+--- Text of a row's comment count: `<icon> <count>`, nil when there is no comment
+--- or the count is turned off (`icon` false or nil).
+--- @param count number|nil
+--- @param icon string|false|nil
+--- @return string|nil
+function M.format_comment_count(count, icon)
+	count = tonumber(count) or 0
+	if count <= 0 or type(icon) ~= "string" then
+		return nil
+	end
+	if icon == "" then
+		return tostring(count)
+	end
+	return icon .. " " .. count
 end
 
 -- Flat and tree rows share the same fixed columns and right-aligned stats.
@@ -219,8 +242,17 @@ local function format_file_row(row, width, columns)
 	local disclosure_width = row.tree and 2 or 0
 	local stats_width = columns.adds + 1 + columns.dels
 	-- Do not show partial numbers when even one name cell cannot fit.
-	local show_stats = row.additions ~= nil and width >= prefix_width + disclosure_width + stats_width + 2
-	local limit = width - (show_stats and stats_width + 1 or 0)
+	local stats_fit = width >= prefix_width + disclosure_width + stats_width + 2
+	local show_stats = row.additions ~= nil and stats_fit
+	-- Every row reserves the stats cells while they fit, directories included, so
+	-- the comment column lines up; it is dropped first when 4 name cells would not
+	-- fit beside it.
+	local stats_reserved = stats_fit and stats_width + 1 or 0
+	local comments_width = columns.comments or 0
+	local show_comments = comments_width > 0
+		and width >= prefix_width + disclosure_width + stats_reserved + comments_width + 1 + 4
+	local right_edge = width - (show_comments and stats_reserved or (show_stats and stats_width + 1 or 0))
+	local limit = right_edge - (show_comments and comments_width + 1 or 0)
 	local text, highlights = "", {}
 	local function append(value, hl)
 		value = truncate_display(value, limit - vim.fn.strdisplaywidth(text))
@@ -262,6 +294,13 @@ local function format_file_row(row, width, columns)
 		append(row.suffix, row.suffix_hl)
 	else
 		append(row.name, row.name_hl)
+	end
+
+	if show_comments and row.comments then
+		limit = right_edge
+		local cells = vim.fn.strdisplaywidth(row.comments)
+		append(string.rep(" ", math.max(0, right_edge - cells - vim.fn.strdisplaywidth(text))))
+		append(row.comments, row.comments_hl)
 	end
 
 	if show_stats then
@@ -320,6 +359,8 @@ function M.format_files_section(file_entries, width, format_path_fn, viewed_coun
 			name = type(raw) == "string" and raw or entry.path,
 			additions = entry.additions or 0,
 			deletions = entry.deletions or 0,
+			comments = M.format_comment_count(entry.comment_count, opts.comment_icon),
+			comments_hl = entry.comment_hl or "DiagnosticInfo",
 		}, width, columns)
 	end
 
@@ -374,6 +415,12 @@ function M.format_files_section_tree(tree_entries, total_file_count, width, view
 				row.suffix = string.format("(%d)", entry.total_files)
 				row.suffix_hl = "Comment"
 			end
+			-- Like the review mark, only a collapsed directory sums its files, since
+			-- an expanded one shows them on its own rows.
+			if entry.collapsed then
+				row.comments = M.format_comment_count(entry.comment_count, opts.comment_icon)
+				row.comments_hl = (entry.pending_comment_count or 0) > 0 and "DiagnosticHint" or "DiagnosticInfo"
+			end
 		else
 			local f = entry.file or {}
 			row.is_current = current_path ~= nil and entry.path == current_path
@@ -385,6 +432,8 @@ function M.format_files_section_tree(tree_entries, total_file_count, width, view
 			row.icon_hl = f.file_icon_hl
 			row.additions = f.additions or 0
 			row.deletions = f.deletions or 0
+			row.comments = M.format_comment_count(f.comment_count, opts.comment_icon)
+			row.comments_hl = f.comment_hl or "DiagnosticInfo"
 		end
 		append_file_row(lines, highlights, row, width, columns)
 	end
@@ -719,6 +768,7 @@ local function render(panel)
 		viewed_hl = (config.opts.signs and config.opts.signs.viewed_hl) or "DiagnosticOk",
 		unviewed_icon = (config.opts.signs and config.opts.signs.unviewed) or "○",
 		unviewed_hl = (config.opts.signs and config.opts.signs.unviewed_hl) or "Comment",
+		comment_icon = sp_opts.comment_icon,
 	}
 
 	-- Build scope entries: local review shows the available local diff scopes,
