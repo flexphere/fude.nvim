@@ -4715,3 +4715,51 @@ describe("comment thread avatars in the comment viewer", function()
 		)
 	end)
 end)
+
+describe("comment viewer comment-across-files keys", function()
+	local config = require("fude.config")
+	local helpers = require("tests.helpers")
+
+	before_each(function()
+		config.setup({})
+	end)
+
+	after_each(function()
+		helpers.cleanup()
+	end)
+
+	-- Calls the mapping's callback, so this fails if the key is not wired.
+	local function press(buf, key)
+		for _, map in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
+			if map.lhs == key then
+				map.callback()
+				return
+			end
+		end
+		error("no mapping for " .. key)
+	end
+
+	it("closes the viewer and moves to the next/previous comment across files with ]C / [C", function()
+		local comments_mod = require("fude.comments")
+		local called = {}
+		helpers.mock(comments_mod, "next_comment_across_files", function()
+			table.insert(called, "next")
+		end)
+		helpers.mock(comments_mod, "prev_comment_across_files", function()
+			table.insert(called, "prev")
+		end)
+		local comment = { id = 1, user = { login = "a" }, created_at = "", body = "first" }
+
+		ui.show_comments_float({ comment })
+		local win = vim.api.nvim_get_current_win()
+		press(vim.api.nvim_win_get_buf(win), "]C")
+		assert.is_false(vim.api.nvim_win_is_valid(win))
+
+		ui.show_comments_float({ comment })
+		win = vim.api.nvim_get_current_win()
+		press(vim.api.nvim_win_get_buf(win), "[C")
+		assert.is_false(vim.api.nvim_win_is_valid(win))
+
+		assert.are.same({ "next", "prev" }, called)
+	end)
+end)

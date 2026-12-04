@@ -1404,6 +1404,44 @@ describe("buffer-local review keymaps", function()
 		assert.is_true(called.prev)
 	end)
 
+	it("wires the default comment-across-files keys to the navigation functions", function()
+		config.setup({})
+		local buf = review_buf("keymap_comment_across.lua")
+
+		init.setup_buf_keymaps()
+
+		local comments_mod = require("fude.comments")
+		local called = {}
+		helpers.mock(comments_mod, "next_comment_across_files", function()
+			called.next = true
+		end)
+		helpers.mock(comments_mod, "prev_comment_across_files", function()
+			called.prev = true
+		end)
+
+		local next_cb = mapped_callback(buf, "]C")
+		local prev_cb = mapped_callback(buf, "[C")
+		assert.is_function(next_cb)
+		assert.is_function(prev_cb)
+
+		next_cb()
+		prev_cb()
+
+		assert.is_true(called.next)
+		assert.is_true(called.prev)
+	end)
+
+	it("honors a custom comment-across-files key and leaves it unmapped when set to false", function()
+		config.setup({ keymaps = { next_comment_across_files = "gC", prev_comment_across_files = false } })
+		local buf = review_buf("keymap_comment_across_custom.lua")
+
+		init.setup_buf_keymaps()
+
+		assert.is_function(mapped_callback(buf, "gC"))
+		assert.is_nil(mapped_callback(buf, "]C"))
+		assert.is_nil(mapped_callback(buf, "[C"))
+	end)
+
 	it("honors a custom key and leaves the key unmapped when set to false", function()
 		config.setup({ keymaps = { next_unviewed_file = "gU", prev_unviewed_file = false } })
 		local buf = review_buf("keymap_custom.lua")

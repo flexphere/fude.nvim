@@ -2077,3 +2077,262 @@ describe("find_comment_url", function()
 		)
 	end)
 end)
+
+describe("data.find_adjacent_comment_location", function()
+	local files = {
+		{ path = "a.lua", status = "modified" },
+		{ path = "b.lua", status = "modified" },
+		{ path = "c.lua", status = "modified" },
+	}
+	local comment_map = {
+		["a.lua"] = { [5] = { { id = 1 } }, [20] = { { id = 2 } } },
+		["c.lua"] = { [3] = { { id = 3 } }, [9] = { { id = 4 } } },
+	}
+
+	local function find(path, line, direction, map, list)
+		local target = data.find_adjacent_comment_location(list or files, map or comment_map, path, line, direction)
+		return target and { target.path, target.line } or nil
+	end
+
+	it("returns the next comment in the current file", function()
+		assert.are.same({ "a.lua", 20 }, find("a.lua", 5, "next"))
+	end)
+
+	it("moves past the current file's last comment to the next file with comments", function()
+		-- b.lua has no comments, so it is skipped
+		assert.are.same({ "c.lua", 3 }, find("a.lua", 20, "next"))
+	end)
+
+	it("returns the previous comment in the current file", function()
+		assert.are.same({ "c.lua", 3 }, find("c.lua", 9, "prev"))
+	end)
+
+	it("moves before the current file's first comment to the previous file's last comment", function()
+		assert.are.same({ "a.lua", 20 }, find("c.lua", 3, "prev"))
+	end)
+
+	it("wraps from the last file to the first one", function()
+		assert.are.same({ "a.lua", 5 }, find("c.lua", 9, "next"))
+	end)
+
+	it("wraps from the first file to the last one", function()
+		assert.are.same({ "c.lua", 9 }, find("a.lua", 5, "prev"))
+	end)
+
+	it("leaves a file without comments for the next file with comments", function()
+		assert.are.same({ "c.lua", 3 }, find("b.lua", 1, "next"))
+		assert.are.same({ "a.lua", 20 }, find("b.lua", 1, "prev"))
+	end)
+
+	it("wraps within the current file when no other file has comments", function()
+		local map = { ["a.lua"] = comment_map["a.lua"] }
+		assert.are.same({ "a.lua", 5 }, find("a.lua", 20, "next", map))
+		assert.are.same({ "a.lua", 20 }, find("a.lua", 5, "prev", map))
+	end)
+
+	it("starts from the first or last file when the current path is not a changed file", function()
+		assert.are.same({ "a.lua", 5 }, find("other.lua", 50, "next"))
+		assert.are.same({ "c.lua", 9 }, find(nil, 1, "prev"))
+	end)
+
+	it("skips files deleted by the PR", function()
+		local list = {
+			{ path = "a.lua", status = "modified" },
+			{ path = "b.lua", status = "removed" },
+			{ path = "c.lua", status = "modified" },
+		}
+		local map = { ["a.lua"] = comment_map["a.lua"], ["b.lua"] = { [1] = { { id = 9 } } } }
+		assert.are.same({ "a.lua", 5 }, find("a.lua", 20, "next", map, list))
+	end)
+
+	it("ignores comments on paths outside the file list", function()
+		local map = { ["outside.lua"] = { [1] = { { id = 9 } } } }
+		assert.is_nil(find("a.lua", 1, "next", map))
+	end)
+
+	it("returns nil for an empty file list", function()
+		assert.is_nil(find("a.lua", 1, "next", comment_map, {}))
+	end)
+
+	it("returns the changed-file entry of the target", function()
+		local target = data.find_adjacent_comment_location(files, comment_map, "a.lua", 20, "next")
+		assert.are.equal(files[3], target.file)
+	end)
+end)
+
+describe("next_comment_across_files / prev_comment_across_files", function()
+	local diff = require("fude.diff")
+	local files_mod = require("fude.files")
+	local helpers = require("tests.helpers")
+
+	local opened
+	local bufs
+
+	before_each(function()
+		config.setup({ auto_view_comment = false })
+		config.state.active = true
+		config.state.changed_files = {
+			{ path = "a.lua", status = "modified" },
+			{ path = "b.lua", status = "modified" },
+		}
+		config.state.comment_map = {
+			["a.lua"] = { [2] = { { id = 1 } } },
+			["b.lua"] = { [3] = { { id = 2 } } },
+		}
+		bufs = {
+			["a.lua"] = helpers.create_buf({ "1", "2", "3", "4" }, "/repo/a.lua"),
+			["b.lua"] = helpers.create_buf({ "1", "2", "3", "4" }, "/repo/b.lua"),
+		}
+		-- create_buf makes scratch (nofile) buffers; source files are normal ones.
+		for _, buf in pairs(bufs) do
+			vim.bo[buf].buftype = ""
+		end
+		helpers.mock(diff, "get_repo_root", function()
+			return "/repo"
+		end)
+		helpers.mock(diff, "make_relative", function(path, root)
+			return path:sub(#root + 2)
+		end)
+		opened = nil
+		helpers.mock(files_mod, "open_file", function(filename)
+			opened = filename
+			vim.api.nvim_set_current_buf(bufs[filename:sub(#"/repo/" + 1)])
+		end)
+		helpers.mock(require("fude.ui.sidepanel"), "reveal_file", function() end)
+		helpers.mock(require("fude.ui"), "flash_line", function() end)
+	end)
+
+	after_each(function()
+		helpers.cleanup()
+	end)
+
+	it("opens the next file with comments at its first comment", function()
+		vim.api.nvim_set_current_buf(bufs["a.lua"])
+		vim.api.nvim_win_set_cursor(0, { 2, 0 })
+
+		comments.next_comment_across_files()
+
+		assert.are.equal("/repo/b.lua", opened)
+		assert.are.equal(bufs["b.lua"], vim.api.nvim_get_current_buf())
+		assert.are.same({ 3, 0 }, vim.api.nvim_win_get_cursor(0))
+	end)
+
+	it("moves within the current file without opening it again", function()
+		vim.api.nvim_set_current_buf(bufs["b.lua"])
+		vim.api.nvim_win_set_cursor(0, { 4, 0 })
+
+		comments.prev_comment_across_files()
+
+		assert.is_nil(opened)
+		assert.are.same({ 3, 0 }, vim.api.nvim_win_get_cursor(0))
+	end)
+
+	it("notifies and stays put when no changed file has comments", function()
+		config.state.comment_map = {}
+		vim.api.nvim_set_current_buf(bufs["a.lua"])
+		local notification
+		helpers.mock(vim, "notify", function(msg)
+			notification = msg
+		end)
+
+		comments.next_comment_across_files()
+
+		assert.is_nil(opened)
+		assert.are.equal("fude.nvim: No comments in the changed files", notification)
+	end)
+
+	it("warns and does nothing outside a review", function()
+		config.state.active = false
+		vim.api.nvim_set_current_buf(bufs["a.lua"])
+		local notification
+		helpers.mock(vim, "notify", function(msg)
+			notification = msg
+		end)
+
+		comments.next_comment_across_files()
+
+		assert.is_nil(opened)
+		assert.are.equal("fude.nvim: Not active", notification)
+	end)
+
+	it("reports missing changed files rather than missing comments", function()
+		config.state.changed_files = {}
+		vim.api.nvim_set_current_buf(bufs["a.lua"])
+		local notification
+		helpers.mock(vim, "notify", function(msg)
+			notification = msg
+		end)
+
+		comments.next_comment_across_files()
+
+		assert.is_nil(opened)
+		assert.are.equal("fude.nvim: No changed files loaded", notification)
+	end)
+
+	it("opens the file in the source window, not in an editable float holding input", function()
+		vim.api.nvim_set_current_buf(bufs["a.lua"])
+		-- On a.lua's only comment, so the target is b.lua and a file is opened.
+		vim.api.nvim_win_set_cursor(0, { 2, 0 })
+		local source_win = vim.api.nvim_get_current_win()
+		local input_buf = helpers.create_buf({ "unsent text" })
+		local float =
+			vim.api.nvim_open_win(input_buf, true, { relative = "editor", row = 1, col = 1, width = 20, height = 2 })
+		helpers.mock(require("fude.ui.sidepanel"), "find_target_window", function()
+			return source_win
+		end)
+		local opened_in
+		helpers.mock(files_mod, "open_file", function(filename)
+			opened = filename
+			opened_in = vim.api.nvim_get_current_win()
+			vim.api.nvim_set_current_buf(bufs[filename:sub(#"/repo/" + 1)])
+		end)
+
+		comments.next_comment_across_files()
+
+		assert.are.equal(source_win, opened_in)
+		assert.is_true(vim.api.nvim_win_is_valid(float))
+		assert.are.same({ "unsent text" }, vim.api.nvim_buf_get_lines(input_buf, 0, -1, false))
+		pcall(vim.api.nvim_win_close, float, true)
+	end)
+
+	it("leaves the diff preview for the source window before opening the file", function()
+		vim.api.nvim_set_current_buf(bufs["a.lua"])
+		-- On a.lua's only comment, so the target is b.lua and a file is opened.
+		vim.api.nvim_win_set_cursor(0, { 2, 0 })
+		local source_win = vim.api.nvim_get_current_win()
+		vim.cmd("vsplit")
+		local preview_win = vim.api.nvim_get_current_win()
+		vim.api.nvim_win_set_buf(preview_win, helpers.create_buf({ "base" }, "[base] a.lua"))
+		config.state.preview_win = preview_win
+		helpers.mock(require("fude.ui.sidepanel"), "find_target_window", function()
+			return source_win
+		end)
+		local opened_in
+		helpers.mock(files_mod, "open_file", function(filename)
+			opened = filename
+			opened_in = vim.api.nvim_get_current_win()
+		end)
+
+		comments.next_comment_across_files()
+
+		assert.are.equal(source_win, opened_in)
+		pcall(vim.api.nvim_win_close, preview_win, true)
+	end)
+
+	it("reports an :edit failure instead of raising it", function()
+		vim.api.nvim_set_current_buf(bufs["a.lua"])
+		vim.api.nvim_win_set_cursor(0, { 2, 0 })
+		helpers.mock(files_mod, "open_file", function()
+			error("E37: No write since last change")
+		end)
+		local notification
+		helpers.mock(vim, "notify", function(msg)
+			notification = msg
+		end)
+
+		comments.next_comment_across_files()
+
+		assert.truthy(notification:find("Could not open b.lua", 1, true))
+		assert.are.equal(bufs["a.lua"], vim.api.nvim_get_current_buf())
+	end)
+end)
