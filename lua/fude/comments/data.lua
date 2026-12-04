@@ -551,6 +551,26 @@ function M.build_comment_entries(comment_map, repo_root, format_date_fn, pending
 	return entries
 end
 
+--- The key of the review thread a comment belongs to: its root comment's ID,
+--- following `in_reply_to_id`. When the root was deleted, the missing parent's ID,
+--- so surviving sibling replies stay one thread. Malformed reply cycles stop at
+--- the first comment seen twice.
+--- @param c table comment
+--- @param by_id table<any, table> comment ID -> comment
+--- @return any key
+local function resolve_thread_key(c, by_id)
+	local visited = {}
+	while not is_null(c.in_reply_to_id) and not visited[c] do
+		visited[c] = true
+		local parent = by_id[c.in_reply_to_id]
+		if not parent then
+			return c.in_reply_to_id
+		end
+		c = parent
+	end
+	return not is_null(c.id) and c.id or c
+end
+
 --- Build unified entries for comment browser (one per review thread + issue comments).
 --- @param comment_map table<string, table<number, table[]>> review comment map
 --- @param issue_comments table[] PR-level issue comments
@@ -602,30 +622,16 @@ function M.build_comment_browser_entries(
 		end
 	end
 
-	-- Resolve to the missing parent's ID too, so surviving sibling replies stay
-	-- together after their root was deleted. Guard malformed reply cycles.
-	local function thread_key(c)
-		local visited = {}
-		while not is_null(c.in_reply_to_id) and not visited[c] do
-			visited[c] = true
-			local parent = by_id[c.in_reply_to_id]
-			if not parent then
-				return c.in_reply_to_id
-			end
-			c = parent
-		end
-		return not is_null(c.id) and c.id or c
-	end
 	local groups = {}
 	for _, c in ipairs(candidates) do
-		local key = thread_key(c)
+		local key = resolve_thread_key(c, by_id)
 		groups[key] = groups[key] or {}
 		table.insert(groups[key], c)
 	end
 	-- Include replies without a usable position when their thread is visible.
 	for _, c in ipairs(all_comments or {}) do
 		if not is_null(c.id) and not included[c.id] then
-			local group = groups[thread_key(c)]
+			local group = groups[resolve_thread_key(c, by_id)]
 			if group then
 				table.insert(group, c)
 				included[c.id] = true
@@ -932,14 +938,24 @@ function M.is_outdated_comment(comment)
 	return is_null(comment.line) and not is_null(comment.original_line)
 end
 
---- Build comment counts per file from comments array and pending_comments.
---- Pending comments are excluded from submitted count to avoid double-counting,
---- since sync.lua merges pending review comments into state.comments.
+--- Build review thread counts per file from the comments array and pending_comments.
+--- A thread (a root comment and its replies, grouped like the comment browser) counts
+--- once whatever its number of replies. Pending comments are excluded from the
+--- submitted count to avoid double-counting, since sync.lua merges pending review
+--- comments into state.comments; each pending comment starts its own thread, since
+--- replies are posted at once rather than added to the pending review.
 --- @param comments table[]|nil flat array of comment objects
 --- @param pending_comments table<string, table>|nil pending comments (key = "path:start:end")
---- @return table<string, { submitted: number, pending: number, outdated: number }> path -> counts
+--- @return table<string, { submitted: number, pending: number, outdated: number }> path -> thread counts
+---   (`outdated`: submitted threads with an outdated comment)
 function M.build_file_comment_counts(comments, pending_comments)
 	local counts = {}
+	local function counts_of(path)
+		if not counts[path] then
+			counts[path] = { submitted = 0, pending = 0, outdated = 0 }
+		end
+		return counts[path]
+	end
 
 	-- Build a set of pending comment IDs to exclude from submitted count
 	local pending_ids = {}
@@ -949,19 +965,27 @@ function M.build_file_comment_counts(comments, pending_comments)
 		end
 	end
 
-	-- Count submitted comments and outdated comments (excluding pending)
+	local by_id = {}
 	for _, c in ipairs(comments or {}) do
-		-- Skip comments that are tracked as pending to avoid double-counting
-		if not (c.id and pending_ids[c.id]) then
-			local path = c.path
-			if path then
-				if not counts[path] then
-					counts[path] = { submitted = 0, pending = 0, outdated = 0 }
-				end
-				counts[path].submitted = counts[path].submitted + 1
-				if M.is_outdated_comment(c) then
-					counts[path].outdated = counts[path].outdated + 1
-				end
+		if not is_null(c.id) then
+			by_id[c.id] = by_id[c.id] or c
+		end
+	end
+
+	-- Count each submitted thread once, under the path of its first comment seen.
+	local threads = {}
+	for _, c in ipairs(comments or {}) do
+		local key = resolve_thread_key(c, by_id)
+		if not pending_ids[key] and not (c.id and pending_ids[c.id]) then
+			local thread = threads[key]
+			if not thread and type(c.path) == "string" then
+				thread = { path = c.path }
+				threads[key] = thread
+				counts_of(c.path).submitted = counts_of(c.path).submitted + 1
+			end
+			if thread and not thread.outdated and M.is_outdated_comment(c) then
+				thread.outdated = true
+				counts_of(thread.path).outdated = counts_of(thread.path).outdated + 1
 			end
 		end
 	end
@@ -971,10 +995,7 @@ function M.build_file_comment_counts(comments, pending_comments)
 		-- Parse path from key using pattern matching for last two :number:number
 		local path = key:match("^(.+):%d+:%d+$")
 		if path then
-			if not counts[path] then
-				counts[path] = { submitted = 0, pending = 0, outdated = 0 }
-			end
-			counts[path].pending = counts[path].pending + 1
+			counts_of(path).pending = counts_of(path).pending + 1
 		end
 	end
 
