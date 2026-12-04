@@ -543,13 +543,15 @@ function M.show_comments_float(comments, opts)
 	end
 	if km.next_comment_across_files then
 		vim.keymap.set("n", km.next_comment_across_files, function()
-			vim.api.nvim_win_close(win, true)
+			-- The viewer is read-only: the navigation closes it only once it found
+			-- a target, so it stays open when there is nowhere to go.
 			require("fude.comments").next_comment_across_files()
 		end, { buffer = buf })
 	end
 	if km.prev_comment_across_files then
 		vim.keymap.set("n", km.prev_comment_across_files, function()
-			vim.api.nvim_win_close(win, true)
+			-- The viewer is read-only: the navigation closes it only once it found
+			-- a target, so it stays open when there is nowhere to go.
 			require("fude.comments").prev_comment_across_files()
 		end, { buffer = buf })
 	end

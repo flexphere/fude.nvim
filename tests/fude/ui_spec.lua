@@ -4739,7 +4739,7 @@ describe("comment viewer comment-across-files keys", function()
 		error("no mapping for " .. key)
 	end
 
-	it("closes the viewer and moves to the next/previous comment across files with ]C / [C", function()
+	it("runs the next/previous comment across files with ]C / [C", function()
 		local comments_mod = require("fude.comments")
 		local called = {}
 		helpers.mock(comments_mod, "next_comment_across_files", function()
@@ -4751,15 +4751,28 @@ describe("comment viewer comment-across-files keys", function()
 		local comment = { id = 1, user = { login = "a" }, created_at = "", body = "first" }
 
 		ui.show_comments_float({ comment })
-		local win = vim.api.nvim_get_current_win()
-		press(vim.api.nvim_win_get_buf(win), "]C")
-		assert.is_false(vim.api.nvim_win_is_valid(win))
-
-		ui.show_comments_float({ comment })
-		win = vim.api.nvim_get_current_win()
-		press(vim.api.nvim_win_get_buf(win), "[C")
-		assert.is_false(vim.api.nvim_win_is_valid(win))
+		local buf = vim.api.nvim_get_current_buf()
+		press(buf, "]C")
+		press(buf, "[C")
 
 		assert.are.same({ "next", "prev" }, called)
+		pcall(vim.api.nvim_win_close, vim.fn.bufwinid(buf), true)
+	end)
+
+	it("keeps the viewer open when ]C / [C have no comment to go to", function()
+		config.state.active = true
+		config.state.changed_files = { { path = "a.lua", status = "modified" } }
+		config.state.comment_map = {}
+		helpers.mock(vim, "notify", function() end)
+		local comment = { id = 1, user = { login = "a" }, created_at = "", body = "first" }
+
+		ui.show_comments_float({ comment })
+		local win = vim.api.nvim_get_current_win()
+		press(vim.api.nvim_win_get_buf(win), "]C")
+		assert.is_true(vim.api.nvim_win_is_valid(win))
+		press(vim.api.nvim_win_get_buf(win), "[C")
+		assert.is_true(vim.api.nvim_win_is_valid(win))
+
+		pcall(vim.api.nvim_win_close, win, true)
 	end)
 end)

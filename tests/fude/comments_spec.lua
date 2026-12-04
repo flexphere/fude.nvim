@@ -2371,6 +2371,21 @@ describe("next_comment_across_files / prev_comment_across_files", function()
 		pcall(vim.api.nvim_win_close, panel_win, true)
 	end)
 
+	it("closes the comment viewer it was started from before opening the next file", function()
+		vim.api.nvim_set_current_buf(bufs["a.lua"])
+		vim.api.nvim_win_set_cursor(0, { 2, 0 })
+		local source_win = vim.api.nvim_get_current_win()
+		require("fude.ui").show_comments_float({ { id = 1, user = { login = "a" }, created_at = "", body = "x" } })
+		local viewer = vim.api.nvim_get_current_win()
+		assert.are_not.equal(source_win, viewer)
+
+		comments.next_comment_across_files()
+
+		assert.is_false(vim.api.nvim_win_is_valid(viewer))
+		assert.are.equal("/repo/b.lua", opened)
+		assert.are.equal(source_win, vim.api.nvim_get_current_win())
+	end)
+
 	it("reports an :edit failure instead of raising it", function()
 		vim.api.nvim_set_current_buf(bufs["a.lua"])
 		vim.api.nvim_win_set_cursor(0, { 2, 0 })
