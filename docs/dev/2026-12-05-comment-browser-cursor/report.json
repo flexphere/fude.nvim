@@ -4,9 +4,9 @@
   "date": "2026-12-05",
   "branch": "exp/cmp-c-v2-verify",
   "base": "origin/exp/verification-comparison",
-  "status": "実装中",
+  "status": "レビュー対応中",
   "commits": 0,
-  "summary": "PRD が承認されました。実装（テストを先に書く 2 段）に入ります。",
+  "summary": "draft の PR #353 を作りました。経緯を知らないレビュー役のレビューに入ります。",
   "generatedBy": "/develop-v2",
   "tests": [],
   "attention": [
@@ -276,8 +276,8 @@
   "revision": 1,
   "revisions": [],
   "pr": {
-    "number": null,
-    "url": null
+    "number": 353,
+    "url": "https://github.com/flexphere/fude.nvim/pull/353"
   },
   "copilot": {
     "status": "skipped",
