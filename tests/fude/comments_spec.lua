@@ -2160,7 +2160,8 @@ describe("data.find_adjacent_comment_location", function()
 			local target = data.find_adjacent_comment_location(files, map, "a.lua", line, direction, 10)
 			return { target.path, target.line }
 		end
-		assert.are.same({ "a.lua", 10 }, find_clamped(5, "next"))
+		-- Returned as the comment's own line; the caller clamps the cursor.
+		assert.are.same({ "a.lua", 30 }, find_clamped(5, "next"))
 		-- On the last line the comment past the end is passed, not hit again.
 		assert.are.same({ "c.lua", 3 }, find_clamped(10, "next"))
 		assert.are.same({ "a.lua", 5 }, find_clamped(10, "prev"))
@@ -2342,6 +2343,41 @@ describe("next_comment_across_files / prev_comment_across_files", function()
 		assert.are.same({ 4, 0 }, vim.api.nvim_win_get_cursor(0))
 
 		comments.next_comment_across_files()
+		assert.are.equal("/repo/b.lua", opened)
+	end)
+
+	it("shows the comments of a line past the end while the cursor stops on the last line", function()
+		config.setup({ auto_view_comment = true, comment_style = "virtualText" })
+		config.state.active = true
+		config.state.changed_files = { { path = "a.lua", status = "modified" } }
+		config.state.comment_map = { ["a.lua"] = { [9] = { { id = 1, path = "a.lua", line = 9 } } } }
+		helpers.mock(diff, "to_repo_relative", function()
+			return "a.lua"
+		end)
+		local shown
+		helpers.mock(require("fude.ui"), "show_comments_float", function(list)
+			shown = list
+		end)
+		vim.api.nvim_set_current_buf(bufs["a.lua"])
+		vim.api.nvim_win_set_cursor(0, { 1, 0 })
+
+		comments.next_comment_across_files()
+
+		assert.are.same({ 4, 0 }, vim.api.nvim_win_get_cursor(0))
+		assert.are.equal(1, shown and shown[1].id)
+	end)
+
+	it("opens files under the root the GitHub review started in after a :cd elsewhere", function()
+		config.state.review_mode = "github"
+		config.state.repo_root = "/repo"
+		helpers.mock(diff, "get_repo_root", function()
+			return "/other"
+		end)
+		vim.api.nvim_set_current_buf(bufs["a.lua"])
+		vim.api.nvim_win_set_cursor(0, { 2, 0 })
+
+		comments.next_comment_across_files()
+
 		assert.are.equal("/repo/b.lua", opened)
 	end)
 

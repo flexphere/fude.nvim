@@ -302,7 +302,9 @@ function M.create_comment(is_visual)
 end
 
 --- View comments on the current line.
-function M.view_comments()
+--- @param comment_line number|nil line whose comments to show (default: the cursor line);
+---   differs from the cursor line when the cursor was clamped to the buffer's end
+function M.view_comments(comment_line)
 	local state = config.state
 	if not state.active then
 		return
@@ -318,7 +320,7 @@ function M.view_comments()
 		return
 	end
 
-	local line = vim.fn.line(".")
+	local line = type(comment_line) == "number" and comment_line or vim.fn.line(".")
 	local comments = M.get_comments_at(rel_path, line)
 
 	if #comments == 0 then
@@ -650,14 +652,15 @@ end
 --- virtualText mode it opens the comment viewer when `auto_view_comment` is on.
 --- @param line number
 local function show_comment_line(line)
-	-- The comment map can be ahead of the file on disk (outdated positions).
-	line = math.min(line, vim.api.nvim_buf_line_count(0))
-	vim.api.nvim_win_set_cursor(0, { line, 0 })
+	-- The comment map can be ahead of the file on disk (outdated positions): the
+	-- cursor stops on the last line, while the viewer still shows that line's comments.
+	local cursor_line = math.min(line, vim.api.nvim_buf_line_count(0))
+	vim.api.nvim_win_set_cursor(0, { cursor_line, 0 })
 	local style = config.get_comment_style()
 	if style ~= "inline" and config.opts.auto_view_comment then
-		M.view_comments()
+		M.view_comments(line)
 	else
-		ui.flash_line(line)
+		ui.flash_line(cursor_line)
 	end
 end
 
@@ -747,7 +750,10 @@ local function goto_comment_across_files(direction)
 		vim.api.nvim_set_current_win(target_win)
 	end
 
-	local repo_root = diff.get_repo_root()
+	-- A GitHub review keeps the root it started in: after a :cd into another
+	-- repository, diff.get_repo_root() would open that repository's files at this
+	-- PR's comment positions. Local review already answers its worktree root.
+	local repo_root = (state.review_mode ~= "local" and state.repo_root) or diff.get_repo_root()
 	if not repo_root then
 		return
 	end

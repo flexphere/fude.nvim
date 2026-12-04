@@ -112,7 +112,7 @@ ranges get a separate draft row. The shared `build_comment_map` remains line-bas
 | `base_sha` | init | init |
 | `merge_base_sha` | init, local/session | init, preview |
 | `pr_url` | init | init, comments/sync, ui, ui/sidepanel, drafts, commands, overview, chat |
-| `repo_root` | init | chat |
+| `repo_root` | init | comments, chat |
 | `pr_title` | init, overview, pr | ui/sidepanel |
 | `changed_files` | init, init(reload), scope, local/session | files, scope, preview, ui/sidepanel, local/session, all_diffs |
 | `file_views` | files | files |

@@ -118,7 +118,8 @@ end
 --- @param current_line number cursor line in the current buffer
 --- @param direction "next"|"prev"
 --- @param current_line_count number|nil line count of the current buffer: comments
----   of the current file past it count as being on its last line
+---   of the current file past it count as being on its last line when compared with
+---   `current_line` (the returned `line` is still the comment's own line)
 --- @return { path: string, line: number, file: table }|nil target, nil when no file has a comment
 function M.find_adjacent_comment_location(files, comment_map, current_path, current_line, direction, current_line_count)
 	local total = #files
@@ -156,13 +157,13 @@ function M.find_adjacent_comment_location(files, comment_map, current_path, curr
 		if is_next then
 			for _, line in ipairs(lines) do
 				if clamp(line) > current_line then
-					return { path = current_path, line = clamp(line), file = files[current_idx] }
+					return { path = current_path, line = line, file = files[current_idx] }
 				end
 			end
 		else
 			for i = #lines, 1, -1 do
 				if clamp(lines[i]) < current_line then
-					return { path = current_path, line = clamp(lines[i]), file = files[current_idx] }
+					return { path = current_path, line = lines[i], file = files[current_idx] }
 				end
 			end
 		end
