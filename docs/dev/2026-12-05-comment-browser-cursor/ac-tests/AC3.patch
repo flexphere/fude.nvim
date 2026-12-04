@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -568,7 +568,7 @@
+ 	-- (by key, else the thread recreated under a new key meanwhile, else the
+ 	-- nearest row), else the first one
+ 	if #entries > 0 then
+-		local saved = positions[state]
++		local saved = nil
+ 		local idx = 1
+ 		if saved then
+ 			local recreated_idx = M.find_recreated_index(saved.keys, entries, saved.hint)

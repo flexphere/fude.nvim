@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -108,7 +108,7 @@
+ 	if entry.type == "draft" then
+ 		return "draft:" .. tostring(entry.draft_key)
+ 	end
+-	return "review:" .. tostring(entry.thread_key)
++	return "review:" .. tostring(entry.comments and entry.comments[1] and entry.comments[1].id)
+ end
+ 
+ --- The row to select in `entries`: the one whose key is `key`, else

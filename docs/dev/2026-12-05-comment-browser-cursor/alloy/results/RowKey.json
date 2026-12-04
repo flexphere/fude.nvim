@@ -1,0 +1,254 @@
+{
+  "module": "RowKey",
+  "at": "2026-12-04T23:40:00+00:00",
+  "result": "violation",
+  "commands": [
+    {
+      "name": "KeyUnique",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4 but 8 Str, 8 Row"
+    },
+    {
+      "name": "KeyStable",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4 but 8 Str, 8 Row"
+    },
+    {
+      "name": "KeyFaithful",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4 but 8 Str, 8 Row"
+    },
+    {
+      "name": "KeyUnique_g1_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but 8 Str, 8 Row",
+      "expected": true
+    },
+    {
+      "name": "KeyStable_g2_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but 8 Str, 8 Row",
+      "expected": true
+    },
+    {
+      "name": "KeyUnique_g3_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but 8 Str, 8 Row",
+      "expected": true
+    },
+    {
+      "name": "Rich",
+      "type": "run",
+      "result": "instance",
+      "scope": "for 4 but 8 Str, 8 Row"
+    },
+    {
+      "name": "RecreatedPicksNew",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4 but 8 Str, 8 Row"
+    },
+    {
+      "name": "RecreatedPicksNew_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but 8 Str, 8 Row",
+      "expected": true
+    },
+    {
+      "name": "RecreatedPicksNew_one_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but 8 Str, 8 Row",
+      "expected": true
+    },
+    {
+      "name": "ExistingThreadNotPicked",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4 but 8 Str, 8 Row"
+    },
+    {
+      "name": "ExistingThreadNotPicked_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but 8 Str, 8 Row",
+      "expected": true
+    },
+    {
+      "name": "RecreatedFound",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4 but 8 Str, 8 Row"
+    },
+    {
+      "name": "PickedIsReview",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4 but 8 Str, 8 Row"
+    },
+    {
+      "name": "PickedIsReview_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but 8 Str, 8 Row",
+      "expected": true
+    },
+    {
+      "name": "PickedIsSameThread",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but 8 Str, 8 Row"
+    },
+    {
+      "name": "OtherThreadOnlyWhenVanished",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but 8 Str, 8 Row"
+    },
+    {
+      "name": "OtherThreadOnlyWhenNotAtSamePlace",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4 but 8 Str, 8 Row"
+    },
+    {
+      "name": "AC18Shape",
+      "type": "run",
+      "result": "instance",
+      "scope": "for 4 but 8 Str, 8 Row"
+    },
+    {
+      "name": "AC19Shape",
+      "type": "run",
+      "result": "instance",
+      "scope": "for 4 but 8 Str, 8 Row"
+    }
+  ],
+  "violation": {
+    "kind": "counterexample",
+    "command": "PickedIsSameThread",
+    "instance": {
+      "skolems": {
+        "$PickedIsSameThread_r": {
+          "arity": 1,
+          "data": [
+            [
+              "RRow$2"
+            ]
+          ]
+        }
+      },
+      "values": {
+        "0": {},
+        "1": {},
+        "2": {},
+        "3": {},
+        "Age/Ord$0": {
+          "Next": [
+            [
+              "Comment$0",
+              "Comment$1"
+            ],
+            [
+              "Comment$1",
+              "Comment$2"
+            ],
+            [
+              "Comment$2",
+              "Comment$3"
+            ]
+          ],
+          "First": [
+            [
+              "Comment$0"
+            ]
+          ]
+        },
+        "Comment$0": {
+          "id": [
+            [
+              "Str$2"
+            ]
+          ],
+          "in_reply_to": []
+        },
+        "Comment$1": {
+          "id": [
+            [
+              "Str$1"
+            ]
+          ],
+          "in_reply_to": []
+        },
+        "Comment$2": {
+          "id": [
+            [
+              "Str$0"
+            ]
+          ],
+          "in_reply_to": []
+        },
+        "Comment$3": {
+          "id": [
+            [
+              "IssueStr$0"
+            ]
+          ],
+          "in_reply_to": []
+        },
+        "IssueStr$0": {},
+        "Line$2": {},
+        "Line$3": {},
+        "New$0": {},
+        "Old$0": {},
+        "Path$1": {},
+        "Path$2": {},
+        "Path$3": {},
+        "Row$3": {
+          "hpath": [],
+          "hline": [],
+          "root": [],
+          "hstart": [],
+          "thread": []
+        },
+        "Row$4": {
+          "hpath": [],
+          "hline": [],
+          "root": [],
+          "hstart": [],
+          "thread": []
+        },
+        "Row$5": {},
+        "Row$6": {},
+        "Row$7": {
+          "hpath": [],
+          "hline": [],
+          "root": [],
+          "hstart": [],
+          "thread": []
+        },
+        "Sel$0": {
+          "row": [
+            [
+              "RRow$1"
+            ]
+          ]
+        },
+        "Thread$2": {},
+        "Thread$3": {},
+        "Yes$0": {}
+      }
+    },
+    "text": "---Trace---\n------State 0 (loop)-------\nuniv={IssueStr$0, Str$0, Str$1, Str$2, Path$0, Path$1, Path$2, Line$0, Line$1, Thread$0, Thread$1, Comment$0, Comment$1, Comment$2, Comment$3, Yes$0, Old$0, New$0, RRow$0, RRow$1, IRow$0, IRow$1, RRow$2, Sel$0, Age/Ord$0, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nInt={-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nseq/Int={0, 1, 2, 3}\nString={}\nnone={}\nthis/IssueStr={IssueStr$0}\nthis/Str={IssueStr$0, Str$0, Str$1, Str$2}\nthis/Path={Path$0, Path$1, Path$2}\nthis/Line={Line$0, Line$1}\nthis/Thread={Thread$0, Thread$1}\nthis/Comment={Comment$0, Comment$1, Comment$2, Comment$3}\nthis/Comment<:id={Comment$0->Str$2, Comment$1->Str$1, Comment$2->Str$0, Comment$3->IssueStr$0}\nthis/Comment<:in_reply_to={}\nthis/Draft={}\nthis/Draft<:dk={}\nthis/Draft<:path={}\nthis/Draft<:start={}\nthis/Draft<:finish={}\nthis/Yes={Yes$0}\nthis/Old={Old$0}\nthis/New={New$0}\nthis/Snap={Old$0, New$0}\nthis/Snap<:present={Old$0->Comment$0, Old$0->Comment$2, New$0->Comment$3}\nthis/Snap<:drows={}\nthis/Snap<:hasIssue={Old$0->Yes$0, New$0->Yes$0}\nthis/RRow={RRow$0, RRow$1, RRow$2}\nthis/RRow<:root={RRow$0->Comment$0, RRow$1->Comment$2, RRow$2->Comment$3}\nthis/RRow<:thread={RRow$0->Thread$1, RRow$1->Thread$0, RRow$2->Thread$1}\nthis/RRow<:hpath={RRow$0->Path$2, RRow$1->Path$1, RRow$2->Path$1}\nthis/RRow<:hstart={RRow$0->Line$1, RRow$1->Line$0, RRow$2->Line$0}\nthis/RRow<:hline={RRow$0->Line$1, RRow$1->Line$0, RRow$2->Line$0}\nthis/DRow={}\nthis/DRow<:d={}\nthis/IRow={IRow$0, IRow$1}\nthis/Row={RRow$0, RRow$1, IRow$0, IRow$1, RRow$2}\nthis/Row<:at={RRow$0->Old$0, RRow$1->Old$0, IRow$0->Old$0, IRow$1->New$0, RRow$2->New$0}\nthis/Sel={Sel$0}\nthis/Sel<:row={Sel$0->RRow$1}\nAge/Ord={Age/Ord$0}\nAge/Ord<:First={Age/Ord$0->Comment$0}\nAge/Ord<:Next={Age/Ord$0->Comment$0->Comment$1, Age/Ord$0->Comment$1->Comment$2, Age/Ord$0->Comment$2->Comment$3}\nskolem $PickedIsSameThread_r={RRow$2}\n\n"
+  },
+  "seconds": 4.3,
+  "detail": null,
+  "error": null
+}

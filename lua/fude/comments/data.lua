@@ -681,6 +681,8 @@ function M.build_comment_browser_entries(
 		local author = type(first.user) == "table" and first.user.login or "unknown"
 		table.insert(entries, {
 			type = "review",
+			-- The grouping key (root ID, or the deleted root's ID): the row's identity across rebuilds
+			thread_key = key,
 			path = path,
 			line = line,
 			start_line = start_line,
@@ -910,6 +912,8 @@ function M.merge_draft_entries(entries, drafts_list, repo_root, format_date_fn)
 			local entry = {
 				type = "draft",
 				kind = d.kind,
+				-- The drafts.json key: the row's identity across rebuilds
+				draft_key = d.key,
 				last_ts = d.saved_at or "",
 				last_date = format_date_fn(d.saved_at or ""),
 				body = d.body,

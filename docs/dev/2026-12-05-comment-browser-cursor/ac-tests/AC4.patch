@@ -1,0 +1,19 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -549,6 +549,7 @@
+ 			hint = M.build_entry_hint(entries[idx]),
+ 			keys = M.build_entry_keys(entries),
+ 		}
++		M._last_position = positions[state]
+ 	end
+ 
+ 	-- WinClosed autocmd
+@@ -568,7 +569,7 @@
+ 	-- (by key, else the thread recreated under a new key meanwhile, else the
+ 	-- nearest row), else the first one
+ 	if #entries > 0 then
+-		local saved = positions[state]
++		local saved = positions[state] or M._last_position
+ 		local idx = 1
+ 		if saved then
+ 			local recreated_idx = M.find_recreated_index(saved.keys, entries, saved.hint)

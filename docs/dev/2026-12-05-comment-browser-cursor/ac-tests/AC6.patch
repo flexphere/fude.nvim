@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -572,7 +572,7 @@
+ 		local idx = 1
+ 		if saved then
+ 			local recreated_idx = M.find_recreated_index(saved.keys, entries, saved.hint)
+-			idx = M.find_entry_index(entries, saved.key, recreated_idx or saved.index)
++			idx = M.find_entry_index(entries, saved.key, recreated_idx or 1)
+ 		end
+ 		browser.current_entry_idx = idx
+ 		pcall(vim.api.nvim_win_set_cursor, left_win, { idx, 0 })

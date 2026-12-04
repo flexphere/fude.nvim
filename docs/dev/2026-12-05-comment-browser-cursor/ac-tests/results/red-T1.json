@@ -1,0 +1,91 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T02:37:56+09:00",
+  "results": [
+    {
+      "ac": "AC1",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC2",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC3",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC4",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC5",
+      "red": "pass",
+      "detail": "exit 1 (fail_marker に合わない): re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC6",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC7",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC8",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC9",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC10",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC11",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC12",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC13",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC14",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC15",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC16",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC17",
+      "red": "fail",
+      "detail": "exit 1: re/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1065: in function <...here/fude.nvim-exp-c/tests/fude/comment_browser_spec.lua:1053>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t19\t\n\u001b[31mFailed : \u001b[0m\t16\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    }
+  ]
+}

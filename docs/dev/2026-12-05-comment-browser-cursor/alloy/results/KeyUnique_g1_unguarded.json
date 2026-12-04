@@ -1,0 +1,229 @@
+{
+  "module": "RowKey",
+  "at": "2026-12-04T17:02:21+00:00",
+  "result": "violation",
+  "commands": [
+    {
+      "name": "KeyUnique_g1_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4 but exactly 2 Snap, 8 Str, 8 Row"
+    }
+  ],
+  "violation": {
+    "kind": "counterexample",
+    "command": "KeyUnique_g1_unguarded",
+    "instance": {
+      "skolems": {
+        "$KeyUnique_g1_unguarded_r1": {
+          "arity": 1,
+          "data": [
+            [
+              "DRow$1"
+            ]
+          ]
+        },
+        "$KeyUnique_g1_unguarded_r2": {
+          "arity": 1,
+          "data": [
+            [
+              "DRow$0"
+            ]
+          ]
+        }
+      },
+      "values": {
+        "0": {},
+        "1": {},
+        "2": {},
+        "3": {},
+        "Age/Ord$0": {
+          "Next": [
+            [
+              "Comment$0",
+              "Comment$1"
+            ],
+            [
+              "Comment$1",
+              "Comment$2"
+            ],
+            [
+              "Comment$2",
+              "Comment$3"
+            ]
+          ],
+          "First": [
+            [
+              "Comment$0"
+            ]
+          ]
+        },
+        "Comment$0": {
+          "id": [
+            [
+              "IssueStr$0"
+            ]
+          ],
+          "in_reply_to": [
+            [
+              "Comment$2"
+            ]
+          ]
+        },
+        "Comment$1": {
+          "id": [
+            [
+              "Str$2"
+            ]
+          ],
+          "in_reply_to": []
+        },
+        "Comment$2": {
+          "id": [
+            [
+              "Str$1"
+            ]
+          ],
+          "in_reply_to": []
+        },
+        "Comment$3": {
+          "id": [
+            [
+              "Str$0"
+            ]
+          ],
+          "in_reply_to": [
+            [
+              "Comment$2"
+            ]
+          ]
+        },
+        "Draft$0": {
+          "path": [
+            [
+              "Path$0"
+            ]
+          ],
+          "dk": [
+            [
+              "Str$1"
+            ]
+          ],
+          "start": [
+            [
+              "Line$0"
+            ]
+          ],
+          "finish": [
+            [
+              "Line$1"
+            ]
+          ]
+        },
+        "Draft$1": {
+          "path": [
+            [
+              "Path$0"
+            ]
+          ],
+          "dk": [
+            [
+              "IssueStr$0"
+            ]
+          ],
+          "start": [
+            [
+              "Line$0"
+            ]
+          ],
+          "finish": [
+            [
+              "Line$0"
+            ]
+          ]
+        },
+        "Draft$2": {
+          "path": [
+            [
+              "Path$0"
+            ]
+          ],
+          "dk": [
+            [
+              "Str$0"
+            ]
+          ],
+          "start": [
+            [
+              "Line$1"
+            ]
+          ],
+          "finish": [
+            [
+              "Line$0"
+            ]
+          ]
+        },
+        "Draft$3": {
+          "path": [
+            [
+              "Path$0"
+            ]
+          ],
+          "dk": [
+            [
+              "Str$2"
+            ]
+          ],
+          "start": [
+            [
+              "Line$1"
+            ]
+          ],
+          "finish": [
+            [
+              "Line$1"
+            ]
+          ]
+        },
+        "IssueStr$0": {},
+        "Line$2": {},
+        "Line$3": {},
+        "Path$3": {},
+        "Row$5": {},
+        "Row$6": {
+          "d": []
+        },
+        "Row$7": {
+          "d": []
+        },
+        "Snap$0": {
+          "hasIssue": [],
+          "drows": [
+            [
+              "Draft$2"
+            ],
+            [
+              "Draft$3"
+            ]
+          ],
+          "present": []
+        },
+        "Snap$1": {
+          "hasIssue": [
+            [
+              "Yes$0"
+            ]
+          ],
+          "drows": [],
+          "present": []
+        },
+        "Yes$0": {}
+      }
+    },
+    "text": "---Trace---\n------State 0 (loop)-------\nuniv={IssueStr$0, Str$0, Str$1, Str$2, Path$0, Line$0, Line$1, Comment$0, Comment$1, Comment$2, Comment$3, Draft$0, Draft$1, Draft$2, Draft$3, Yes$0, Snap$0, Snap$1, IRow$0, DRow$0, DRow$1, Age/Ord$0, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nInt={-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nseq/Int={0, 1, 2, 3}\nString={}\nnone={}\nthis/IssueStr={IssueStr$0}\nthis/Str={IssueStr$0, Str$0, Str$1, Str$2}\nthis/Path={Path$0}\nthis/Line={Line$0, Line$1}\nthis/Comment={Comment$0, Comment$1, Comment$2, Comment$3}\nthis/Comment<:id={Comment$0->IssueStr$0, Comment$1->Str$2, Comment$2->Str$1, Comment$3->Str$0}\nthis/Comment<:in_reply_to={Comment$0->Comment$2, Comment$3->Comment$2}\nthis/Draft={Draft$0, Draft$1, Draft$2, Draft$3}\nthis/Draft<:dk={Draft$0->Str$1, Draft$1->IssueStr$0, Draft$2->Str$0, Draft$3->Str$2}\nthis/Draft<:path={Draft$0->Path$0, Draft$1->Path$0, Draft$2->Path$0, Draft$3->Path$0}\nthis/Draft<:start={Draft$0->Line$0, Draft$1->Line$0, Draft$2->Line$1, Draft$3->Line$1}\nthis/Draft<:finish={Draft$0->Line$1, Draft$1->Line$0, Draft$2->Line$0, Draft$3->Line$1}\nthis/Yes={Yes$0}\nthis/Snap={Snap$0, Snap$1}\nthis/Snap<:present={}\nthis/Snap<:drows={Snap$0->Draft$2, Snap$0->Draft$3}\nthis/Snap<:hasIssue={Snap$1->Yes$0}\nthis/RRow={}\nthis/RRow<:root={}\nthis/DRow={DRow$0, DRow$1}\nthis/DRow<:d={DRow$0->Draft$3, DRow$1->Draft$2}\nthis/IRow={IRow$0}\nthis/Row={IRow$0, DRow$0, DRow$1}\nthis/Row<:at={IRow$0->Snap$1, DRow$0->Snap$0, DRow$1->Snap$0}\nAge/Ord={Age/Ord$0}\nAge/Ord<:First={Age/Ord$0->Comment$0}\nAge/Ord<:Next={Age/Ord$0->Comment$0->Comment$1, Age/Ord$0->Comment$1->Comment$2, Age/Ord$0->Comment$2->Comment$3}\nskolem $KeyUnique_g1_unguarded_r1={DRow$1}\nskolem $KeyUnique_g1_unguarded_r2={DRow$0}\n\n"
+  },
+  "seconds": 2.0,
+  "detail": null,
+  "error": null
+}

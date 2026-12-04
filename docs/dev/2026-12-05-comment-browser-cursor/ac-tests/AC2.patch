@@ -1,0 +1,10 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -746,6 +746,7 @@
+ 			if vim.api.nvim_win_is_valid(left_win) then
+ 				vim.api.nvim_set_current_win(left_win)
+ 			end
++			browser.current_entry_idx = 1
+ 			-- Re-render only after the draft is gone: the local backend calls back
+ 			-- synchronously, so a refresh run by the caller would still see it and
+ 			-- keep the `✎draft` marker in the list and the diff.

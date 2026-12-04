@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -571,7 +571,7 @@
+ 		local saved = positions[state]
+ 		local idx = 1
+ 		if saved then
+-			local recreated_idx = M.find_recreated_index(saved.keys, entries, saved.hint)
++			local recreated_idx = nil
+ 			idx = M.find_entry_index(entries, saved.key, recreated_idx or saved.index)
+ 		end
+ 		browser.current_entry_idx = idx

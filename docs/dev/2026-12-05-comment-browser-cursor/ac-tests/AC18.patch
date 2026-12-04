@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -701,7 +701,7 @@
+ 
+ 			-- Follow the selected thread to its new row: by key, else the thread
+ 			-- recreated under a new key, else the nearest row
+-			local recreated_idx = M.find_recreated_entry_index(old_entries, new_entries, old_entries[selected_idx])
++			local recreated_idx = nil
+ 			local new_idx = M.find_entry_index(new_entries, selected_key, recreated_idx or selected_idx)
+ 			browser.current_entry_idx = new_idx
+ 			if vim.api.nvim_win_is_valid(left_win) then

@@ -1,0 +1,12 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -173,8 +173,7 @@
+ 	local found
+ 	for i, entry in ipairs(new_entries or {}) do
+ 		if
+-			entry.type == "review"
+-			and entry.path == hint.path
++			entry.path == hint.path
+ 			and entry.line == hint.line
+ 			and (entry.start_line or entry.line) == hint.start_line
+ 			and not keys[M.build_entry_key(entry)]

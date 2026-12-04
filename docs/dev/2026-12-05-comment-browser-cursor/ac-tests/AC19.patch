@@ -1,0 +1,10 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -177,7 +177,6 @@
+ 			and entry.path == hint.path
+ 			and entry.line == hint.line
+ 			and (entry.start_line or entry.line) == hint.start_line
+-			and not keys[M.build_entry_key(entry)]
+ 		then
+ 			if found then
+ 				return nil
