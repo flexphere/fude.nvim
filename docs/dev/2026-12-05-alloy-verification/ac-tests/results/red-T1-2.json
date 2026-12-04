@@ -1,0 +1,21 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T01:00:53+09:00",
+  "results": [
+    {
+      "ac": "AC24",
+      "red": "fail",
+      "detail": "exit 1: private/tmp/run-alloy-dqyaxtq0:/out', '-w', '/spec', 'eclipse-temurin:21-jre', 'java', '-jar', '/opt/alloy.jar', 'exec', '-f', '-q', '-t', 'json', '-o', '/out', '-c', '*', 'Spec.als']]\n\n----------------------------------------------------------------------\nRan 18 tests in 4.434s\n\nFAILED (failures=3)"
+    },
+    {
+      "ac": "AC25",
+      "red": "fail",
+      "detail": "exit 1: private/tmp/run-alloy-40obqzks:/out', '-w', '/spec', 'eclipse-temurin:21-jre', 'java', '-jar', '/opt/alloy.jar', 'exec', '-f', '-q', '-t', 'json', '-o', '/out', '-c', '*', 'Spec.als']]\n\n----------------------------------------------------------------------\nRan 18 tests in 4.441s\n\nFAILED (failures=3)"
+    },
+    {
+      "ac": "AC26",
+      "red": "fail",
+      "detail": "exit 1: private/tmp/run-alloy-nl2764tc:/out', '-w', '/spec', 'eclipse-temurin:21-jre', 'java', '-jar', '/opt/alloy.jar', 'exec', '-f', '-q', '-t', 'json', '-o', '/out', '-c', '*', 'Spec.als']]\n\n----------------------------------------------------------------------\nRan 18 tests in 4.417s\n\nFAILED (failures=3)"
+    }
+  ]
+}

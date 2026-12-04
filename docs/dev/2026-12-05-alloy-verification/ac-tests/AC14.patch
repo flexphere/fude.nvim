@@ -1,6 +1,6 @@
 --- a/.claude/skills/develop-v2/scripts/run-alloy.py
 +++ b/.claude/skills/develop-v2/scripts/run-alloy.py
-@@ -102,7 +102,7 @@
+@@ -106,7 +106,7 @@
          if r.returncode != 0:
              raise Failure(f"Alloy の jar のダウンロードに失敗しました: {r.stderr.strip() or r.returncode}")
          got = sha256(tmp)

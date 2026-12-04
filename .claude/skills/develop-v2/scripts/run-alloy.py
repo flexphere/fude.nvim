@@ -24,7 +24,11 @@ Alloy は Docker のイメージ IMAGE で `java -jar <jar> exec -f -q -t json -
 result は ok / violation / timeout / error。commands は各コマンドの { name, type, result（holds /
 counterexample / instance / no_instance）, expected（expect を書いたコマンドだけ。結果が expect と合えば true）,
 scope（source の `for` から後。読めなければ null）}。violation（最初の違反だけ）は { kind（counterexample /
-no_instance / expectation）, command, instance（解の最初の instance。無ければ null）}。
+no_instance / expectation）, command, instance（解の最初の instance。無ければ null）, text }。
+text は、違反に解があるとき、同じ jar・同じ mount で `-t text -o - -c <violation.command>` に変えてもう一度
+走らせた標準出力（取れなければ null、理由は detail。result・kind・終了コードは 1 回目のまま）。解の無い違反
+では走らせず null。2 回目の時間の上限は残りの持ち時間（全体の上限は延ばさない）。Alloy 6.2.0 の
+`receipt.json` の `instances[].values` はアトムがずれることがある（`skolems` は正しい）ので、反例は text で読む。
 判定: expect の無い check は反例が無ければよく、run は例があればよい。expect 1 は解があればよく、
 expect 0 は解が無ければよい。
 終了コード: 0 = 違反なし、1 = 違反あり、2 = 走らせられない・時間切れ・読めない出力。
@@ -111,7 +115,8 @@ def ensure_jar():
             os.unlink(tmp)
 
 
-def build_docker_args(name, spec, jar, out_dir, command):
+def build_docker_args(name, spec, jar, out_dir, command, fmt="json", output=CONTAINER_OUT):
+    """docker run の引数。fmt は Alloy の `-t`、output は `-o`（`-` で標準出力）。"""
     spec_dir = spec.parent
     for p in (spec_dir, jar, out_dir):
         if ":" in str(p):
@@ -137,13 +142,76 @@ def build_docker_args(name, spec, jar, out_dir, command):
         "-f",
         "-q",
         "-t",
-        "json",
+        fmt,
         "-o",
-        CONTAINER_OUT,
+        output,
         "-c",
         command or "*",
         spec.name,
     ]
+
+
+class Timeout(Exception):
+    """コンテナが時間内に終わらなかった（コンテナは止めた）。args: (stdout, stderr)。"""
+
+
+def run_container(docker, name, args, timeout):
+    """docker run を走らせ、(stdout, stderr, returncode) を返す。時間切れでは `docker kill <名前>` で止めて Timeout。"""
+    proc = subprocess.Popen(
+        [docker, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace"
+    )
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+    except (subprocess.TimeoutExpired, KeyboardInterrupt) as e:
+        try:
+            subprocess.run([docker, "kill", name], capture_output=True, timeout=KILL_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            stdout, stderr = proc.communicate(timeout=KILL_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            stdout, stderr = proc.communicate()
+        if isinstance(e, KeyboardInterrupt):
+            raise Failure("中断されました（コンテナを止めました）")
+        raise Timeout(stdout or "", stderr or "")
+    return stdout or "", stderr or "", proc.returncode
+
+
+def new_name():
+    return f"run-alloy-{uuid.uuid4().hex[:12]}"
+
+
+def add_text(out, docker, spec, jar, out_dir, remaining):
+    """解のある違反に、`-t text -c <違反のコマンド>` で走らせた本文を violation.text として付ける。
+    取れなければ null のまま、理由を detail に書く。result・kind・終了コードは変えない。"""
+    violation = out["violation"]
+    violation["text"] = None
+    if violation["instance"] is None:
+        return
+    if remaining <= 0:
+        out["detail"] = "反例の本文（-t text）を取る時間が残っていませんでした"
+        return
+    name = new_name()
+    args = build_docker_args(name, spec, jar, out_dir, violation["command"], fmt="text", output="-")
+    try:
+        stdout, stderr, rc = run_container(docker, name, args, remaining)
+    except Timeout as e:
+        out["detail"] = f"反例の本文（-t text）が時間内に終わりませんでした（コンテナ {name} を止めました）"
+        last = tail(e.args[1]) or tail(e.args[0])
+        if last:
+            out["detail"] += "\n" + last
+        return
+    if rc != 0:
+        out["detail"] = (
+            f"反例の本文（-t text）を取れませんでした（docker の終了コード {rc}）\n" + (tail(stderr) or tail(stdout))
+        ).rstrip()
+        return
+    if not stdout.strip():
+        out["detail"] = "反例の本文（-t text）が空でした\n" + tail(stderr)
+        out["detail"] = out["detail"].rstrip()
+        return
+    violation["text"] = stdout
 
 
 def tail(text, n=DETAIL_LINES):
@@ -209,7 +277,7 @@ def parse_receipt(receipt, out):
                 bad = "expectation"
         results.append(entry)
         if bad and violation is None:
-            violation = {"kind": bad, "command": name, "instance": first_instance(cmd)}
+            violation = {"kind": bad, "command": name, "instance": first_instance(cmd), "text": None}
     out["commands"] = results
     out["violation"] = violation
     out["result"] = "violation" if violation else "ok"
@@ -254,45 +322,31 @@ def run(argv):
         out_dir = pathlib.Path(tempfile.mkdtemp(prefix="run-alloy-")).resolve()
         if out_dir == spec.parent or spec.parent in out_dir.parents:
             raise Failure(f"出力の一時ディレクトリが仕様のディレクトリの中にできました: {out_dir}")
-        name = f"run-alloy-{uuid.uuid4().hex[:12]}"
+        name = new_name()
         args = build_docker_args(name, spec, jar, out_dir, a.command)
-        proc = subprocess.Popen(
-            [docker, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace"
-        )
         try:
-            stdout, stderr = proc.communicate(timeout=a.timeout)
-        except (subprocess.TimeoutExpired, KeyboardInterrupt) as e:
-            try:
-                subprocess.run([docker, "kill", name], capture_output=True, timeout=KILL_TIMEOUT)
-            except subprocess.TimeoutExpired:
-                pass
-            try:
-                stdout, stderr = proc.communicate(timeout=KILL_TIMEOUT)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                stdout, stderr = proc.communicate()
-            if isinstance(e, KeyboardInterrupt):
-                raise Failure("中断されました（コンテナを止めました）")
+            stdout, stderr, rc = run_container(docker, name, args, a.timeout)
+        except Timeout as e:
             out["result"] = "timeout"
             out["error"] = f"Alloy が {a.timeout:g} 秒で終わりませんでした（コンテナ {name} を止めました）"
-            out["detail"] = tail((stdout or "") + "\n" + (stderr or "")) or None
+            out["detail"] = tail(e.args[0] + "\n" + e.args[1]) or None
         else:
             receipt_path = out_dir / "receipt.json"
             if not receipt_path.is_file():
                 out["result"] = "error"
                 out["error"] = (
-                    f"Alloy が receipt.json を書きませんでした（docker の終了コード {proc.returncode}。"
+                    f"Alloy が receipt.json を書きませんでした（docker の終了コード {rc}。"
                     "構文エラーか、Docker が動いていない可能性があります）"
                 )
-                out["detail"] = (
-                    tail(stderr or "") or tail(stdout or "") or f"docker の終了コード {proc.returncode}（出力なし）"
-                )
+                out["detail"] = tail(stderr or "") or tail(stdout or "") or f"docker の終了コード {rc}（出力なし）"
             else:
                 try:
                     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
                 except ValueError as e:
                     raise Failure(f"receipt.json を読めません: {e}")
                 parse_receipt(receipt, out)
+                if out["violation"] is not None:
+                    add_text(out, docker, spec, jar, out_dir, a.timeout - (time.monotonic() - started))
     except Failure as e:
         out["result"] = "error"
         out["error"] = str(e)

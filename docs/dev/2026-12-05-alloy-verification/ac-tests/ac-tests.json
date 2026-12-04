@@ -90,6 +90,24 @@
     "patch": "AC15.patch"
   },
   {
+    "ac": "AC24",
+    "command": "python3 -I .claude/skills/develop-v2/scripts/test_run_alloy.py",
+    "fail_marker": "(?m)^(FAIL|ERROR): test_counterexample_includes_text \\(",
+    "patch": "AC24.patch"
+  },
+  {
+    "ac": "AC25",
+    "command": "python3 -I .claude/skills/develop-v2/scripts/test_run_alloy.py",
+    "fail_marker": "(?m)^(FAIL|ERROR): test_no_instance_runs_docker_once \\(",
+    "patch": "AC25.patch"
+  },
+  {
+    "ac": "AC26",
+    "command": "python3 -I .claude/skills/develop-v2/scripts/test_run_alloy.py",
+    "fail_marker": "(?m)^(FAIL|ERROR): test_text_failure_keeps_result \\(",
+    "patch": "AC26.patch"
+  },
+  {
     "ac": "AC16",
     "command": "python3 -I .claude/skills/develop-v2/scripts/test_verification_metrics.py",
     "fail_marker": "(?m)^(FAIL|ERROR): test_build_metrics_counts_verification_tools \\(",

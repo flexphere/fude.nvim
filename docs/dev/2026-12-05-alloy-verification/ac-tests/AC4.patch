@@ -1,6 +1,6 @@
 --- a/.claude/skills/develop-v2/scripts/run-alloy.py
 +++ b/.claude/skills/develop-v2/scripts/run-alloy.py
-@@ -159,7 +159,7 @@
+@@ -227,7 +227,7 @@
      first = solution[0]
      instances = first.get("instances") if isinstance(first, dict) else None
      if isinstance(instances, list) and instances:

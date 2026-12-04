@@ -1,0 +1,11 @@
+--- a/.claude/skills/develop-v2/scripts/run-alloy.py
++++ b/.claude/skills/develop-v2/scripts/run-alloy.py
+@@ -202,7 +202,7 @@
+         if last:
+             out["detail"] += "\n" + last
+         return
+-    if rc != 0:
++    if False:
+         out["detail"] = (
+             f"反例の本文（-t text）を取れませんでした（docker の終了コード {rc}）\n" + (tail(stderr) or tail(stdout))
+         ).rstrip()

@@ -1,0 +1,11 @@
+--- a/.claude/skills/develop-v2/scripts/run-alloy.py
++++ b/.claude/skills/develop-v2/scripts/run-alloy.py
+@@ -187,8 +187,6 @@
+     取れなければ null のまま、理由を detail に書く。result・kind・終了コードは変えない。"""
+     violation = out["violation"]
+     violation["text"] = None
+-    if violation["instance"] is None:
+-        return
+     if remaining <= 0:
+         out["detail"] = "反例の本文（-t text）を取る時間が残っていませんでした"
+         return

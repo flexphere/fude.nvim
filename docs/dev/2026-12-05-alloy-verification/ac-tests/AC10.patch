@@ -1,8 +1,8 @@
 --- a/.claude/skills/develop-v2/scripts/run-alloy.py
 +++ b/.claude/skills/develop-v2/scripts/run-alloy.py
-@@ -141,7 +141,7 @@
+@@ -146,7 +146,7 @@
          "-o",
-         CONTAINER_OUT,
+         output,
          "-c",
 -        command or "*",
 +        "*",

@@ -1,6 +1,6 @@
 --- a/.claude/skills/develop-v2/scripts/run-alloy.py
 +++ b/.claude/skills/develop-v2/scripts/run-alloy.py
-@@ -200,7 +200,7 @@
+@@ -268,7 +268,7 @@
          bad = None
          if expects == -1:
              if kind == "check" and solved:

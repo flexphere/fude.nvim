@@ -13,6 +13,8 @@
   決められた出力（`FAKE_DOCKER_OUT` を標準出力へ、`FAKE_DOCKER_ERR` を標準エラーへ）を書き、
   `FAKE_DOCKER_RC` の終了コードで終わる。`FAKE_DOCKER_SLEEP` があれば、その前にその秒数眠る
   （時間切れの試験）。`kill <名前>` は、眠っている `run` のプロセスを止める。
+- 引数に `-t text` を含む `run`（反例の本文を取る 2 回目）では `receipt.json` を書かず、`FAKE_TEXT_OUT` の
+  ファイルの中身を標準出力へ、`FAKE_TEXT_ERR` を標準エラーへ書き、`FAKE_TEXT_RC` の終了コードで終わる。
 - jar のキャッシュは `XDG_CACHE_HOME` を一時ディレクトリにして分ける。
 
 `receipt.json` の形は、実際の Alloy 6.2.0 の `exec -f -q -t json` が書いたものを写したもの。
@@ -36,7 +38,7 @@ JAR_NAME = "alloy-6.2.0.jar"
 def _load_tlc_tests():
     # 読み込みで scripts/__pycache__/ を作らない（未追跡のファイルが残ると check-ac-tests.py mutate が走らない）。
     sys.dont_write_bytecode = True
-    spec =importlib.util.spec_from_file_location("test_run_tlc", HERE / "test_run_tlc.py")
+    spec = importlib.util.spec_from_file_location("test_run_tlc", HERE / "test_run_tlc.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -87,6 +89,13 @@ if args and args[0] == "run":
     sleep = float(os.environ.get("FAKE_DOCKER_SLEEP") or 0)
     if sleep:
         time.sleep(sleep)
+    if any(a == "-t" and b == "text" for a, b in zip(args, args[1:])):
+        for env, stream in (("FAKE_TEXT_OUT", sys.stdout), ("FAKE_TEXT_ERR", sys.stderr)):
+            if os.environ.get(env):
+                stream.write(pathlib.Path(os.environ[env]).read_text(encoding="utf-8"))
+        sys.stdout.flush()
+        sys.stderr.flush()
+        sys.exit(int(os.environ.get("FAKE_TEXT_RC") or 0))
     receipt = os.environ.get("FAKE_RECEIPT")
     if receipt and "-o" in args:
         out = args[args.index("-o") + 1].rstrip("/")
@@ -145,6 +154,22 @@ SYNTAX_STDERR = (
     "edu.mit.csail.sdg.alloy4.ErrorSyntax: Syntax error at line 3 column 9\n"
 )
 SYNTAX_LAST_LINE = "edu.mit.csail.sdg.alloy4.ErrorSyntax: Syntax error at line 3 column 9"
+
+# 実際の Alloy 6.2.0 の `exec -f -q -t text -o -` が標準出力に書いた反例の本文（例のモデルの守りを外した版）。
+TEXT_SOLUTION = """---Trace---
+------State 0 (loop)-------
+univ={Comment$0, Comment$1, Comment$2, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}
+Int={-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}
+seq/Int={0, 1, 2, 3}
+String={}
+none={}
+this/Comment={Comment$0, Comment$1, Comment$2}
+this/Comment<:in_reply_to={Comment$1->Comment$0, Comment$2->Comment$0}
+this/Deleted={Comment$0}
+skolem $SameRootSameKey_unguarded_c1={Comment$2}
+skolem $SameRootSameKey_unguarded_c2={Comment$1}
+
+"""
 
 _UNSET = object()
 
@@ -251,6 +276,22 @@ class RunAlloy(unittest.TestCase):
         self.env["FAKE_DOCKER_RC"] = str(rc)
         if sleep:
             self.env["FAKE_DOCKER_SLEEP"] = str(sleep)
+
+    def fake_text(self, output=TEXT_SOLUTION, stderr=ARM64_STDERR, rc=0):
+        """2 回目（`-t text`）の docker run が返す標準出力・標準エラー・終了コード。"""
+        out = self.tmp / "text.out"
+        out.write_text(output, encoding="utf-8")
+        self.env["FAKE_TEXT_OUT"] = str(out)
+        err = self.tmp / "text.err"
+        err.write_text(stderr, encoding="utf-8")
+        self.env["FAKE_TEXT_ERR"] = str(err)
+        self.env["FAKE_TEXT_RC"] = str(rc)
+
+    def docker_runs(self):
+        return [c for c in self.calls(self.docker_log) if c and c[0] == "run"]
+
+    def has_pair(self, args, flag, value):
+        return any(a == flag and b == value for a, b in zip(args, args[1:]))
 
     def fake_curl(self, body="not the real jar"):
         self.fake("curl", FAKE_CURL)
@@ -527,6 +568,59 @@ class RunAlloy(unittest.TestCase):
         self.assertTrue(
             any(real(src) == real(self.jar) for src, _, _ in ms), f"--jar の mount がありません: {ms}"
         )
+
+    # --- AC24 ----------------------------------------------------------------------
+
+    def test_counterexample_includes_text(self):
+        self.fake_docker(
+            receipt(
+                command("SameRootSameKey", "check"),
+                command("SameRootSameKey_unguarded", "check", instances=[COUNTEREXAMPLE_INSTANCE]),
+            )
+        )
+        self.fake_text(TEXT_SOLUTION)
+        code, out, r = self.run_alloy()
+        self.assert_violation(out, r, code, "counterexample", "SameRootSameKey_unguarded")
+        runs = self.docker_runs()
+        self.assertEqual(len(runs), 2, f"docker run の呼び出し: {runs}")
+        self.assertTrue(self.has_pair(runs[0], "-t", "json"), runs[0])
+        self.assertTrue(self.has_pair(runs[1], "-t", "text"), runs[1])
+        self.assertFalse(self.has_pair(runs[1], "-t", "json"), runs[1])
+        self.assertTrue(self.has_pair(runs[0], "-c", "*"), runs[0])
+        self.assertTrue(self.has_pair(runs[1], "-c", "SameRootSameKey_unguarded"), runs[1])
+        self.assertEqual(out["violation"].get("text"), TEXT_SOLUTION)
+
+    # --- AC25 ----------------------------------------------------------------------
+
+    def test_no_instance_runs_docker_once(self):
+        self.fake_docker(
+            receipt(
+                command("RootIsTop", "check"),
+                command("Possible", "run", scope="for 3"),
+            )
+        )
+        self.fake_text(TEXT_SOLUTION)
+        code, out, r = self.run_alloy()
+        self.assert_violation(out, r, code, "no_instance", "Possible")
+        self.assertEqual(len(self.docker_runs()), 1, f"docker run の呼び出し: {self.docker_runs()}")
+        self.assertIn("text", out["violation"])
+        self.assertIsNone(out["violation"]["text"])
+
+    # --- AC26 ----------------------------------------------------------------------
+
+    def test_text_failure_keeps_result(self):
+        self.fake_docker(
+            receipt(
+                command("SameRootSameKey", "check"),
+                command("SameRootSameKey_unguarded", "check", instances=[COUNTEREXAMPLE_INSTANCE]),
+            )
+        )
+        self.fake_text("---Trace---\n", stderr=SYNTAX_STDERR, rc=1)
+        code, out, r = self.run_alloy()
+        self.assert_violation(out, r, code, "counterexample", "SameRootSameKey_unguarded")
+        self.assertEqual(len(self.docker_runs()), 2, f"docker run の呼び出し: {self.docker_runs()}")
+        self.assertIn("text", out["violation"])
+        self.assertIsNone(out["violation"]["text"])
 
 
 if __name__ == "__main__":
