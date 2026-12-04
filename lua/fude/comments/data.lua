@@ -914,6 +914,8 @@ function M.merge_draft_entries(entries, drafts_list, repo_root, format_date_fn)
 				last_date = format_date_fn(d.saved_at or ""),
 				body = d.body,
 				has_draft = true,
+				-- The draft's storage key, which identifies the row across refreshes
+				draft_key = d.key,
 			}
 			if d.kind == "line" or d.kind == "suggest" then
 				entry.path = d.path

@@ -722,6 +722,14 @@ File opening position                                 *fude-file-position*
       cannot be edited or deleted here.
 
     Cursor movement in the left pane auto-updates the right side.
+    The selected thread is kept: after `R` or a reply, edit or delete
+    refreshes the list (a reply moves its thread to the top), the
+    cursor follows that thread. Reopening the browser in the same
+    review session starts on the thread selected when it was closed
+    (also after `<CR>` jumped to the file). When that thread is gone,
+    the cursor stays on the same row number (the last row when the
+    list got shorter). The position is forgotten when the review
+    stops (|:FudeReviewStop|).
     `o` opens on GitHub the thread's first comment (the PR on the
     PR-level row) from the left pane, and the comment under the cursor
     from the right upper pane.

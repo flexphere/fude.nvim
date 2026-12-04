@@ -92,6 +92,76 @@ function M.find_entry_open_target(entry, pr_url)
 	return first, nil, first == nil and "No comment under cursor" or nil
 end
 
+--- Identity of a browser row that survives a rebuild of the list: the list is
+--- sorted by latest activity, so a reply moves its thread and the row number
+--- no longer names it. A review thread is named by its root comment (the
+--- first comment's `in_reply_to_id`, or its own id when it is the root, so the
+--- key stays when the root is deleted), the PR-level row by `"issue"` (a
+--- PR-level draft row too, since posting it turns it into that row), another
+--- draft row by its draft key. Nil when the row has none. Pure.
+--- @param entry table|nil browser entry
+--- @return string|nil
+function M.find_entry_key(entry)
+	if type(entry) ~= "table" then
+		return nil
+	end
+	if entry.type == "issue" or (entry.type == "draft" and entry.kind == "issue") then
+		return "issue"
+	end
+	if entry.type == "draft" then
+		return type(entry.draft_key) == "string" and ("draft:" .. entry.draft_key) or nil
+	end
+	local first = type(entry.comments) == "table" and entry.comments[1] or nil
+	if type(first) ~= "table" then
+		return nil
+	end
+	local root = util.null_to(first.in_reply_to_id, first.id)
+	if root == nil then
+		return nil
+	end
+	return "review:" .. tostring(root)
+end
+
+--- The row to select in a (re)built list: the row whose `find_entry_key` is
+--- `key`, else `fallback_index` clamped to the list (the same row number, or
+--- the last row when the list got shorter). Nil for an empty list. Pure.
+--- @param entries table[]
+--- @param key string|nil
+--- @param fallback_index number|nil
+--- @return number|nil
+function M.find_entry_index(entries, key, fallback_index)
+	local count = #(entries or {})
+	if count == 0 then
+		return nil
+	end
+	if key ~= nil then
+		for i, entry in ipairs(entries) do
+			if M.find_entry_key(entry) == key then
+				return i
+			end
+		end
+	end
+	local index = math.floor(tonumber(fallback_index) or 1)
+	return math.max(1, math.min(index, count))
+end
+
+--- Remember the selected row for this review session
+--- (`state.comment_browser_position`, cleared by `reset_state()`), so a
+--- reopened browser starts there. Skipped for a browser left open across
+--- :FudeReviewStop, whose rows belong to the session that opened it.
+--- @param browser table comment_browser state
+local function remember_position(browser)
+	if browser.closing or config.state ~= browser.state then
+		return
+	end
+	local index = browser.current_entry_idx
+	local entry = browser.entries[index]
+	if not entry then
+		return
+	end
+	config.state.comment_browser_position = { key = M.find_entry_key(entry), index = index }
+end
+
 --- Close the comment browser and clean up all windows.
 local function close_browser()
 	local state = config.state
@@ -414,6 +484,8 @@ local function create_browser(entries, issue_comments)
 		-- Review state the shown comments came from, for `o` (see
 		-- ui.capture_open_context); retaken by refresh with the new data
 		open_ctx = get_ui().capture_open_context(),
+		-- Session the browser was opened in, where its selected row is remembered
+		state = state,
 	}
 	state.comment_browser = browser
 
@@ -430,10 +502,15 @@ local function create_browser(entries, issue_comments)
 		end,
 	})
 
-	-- Show first entry
-	if #entries > 0 then
-		browser.current_entry_idx = 1
-		update_right_panes(browser, entries[1], state.comments or {}, issue_comments)
+	-- Start on the row selected when the browser was last open in this session
+	-- (the same thread, else the same row number), or on the first row
+	local position = state.comment_browser_position
+	local start_idx = M.find_entry_index(entries, position and position.key, position and position.index)
+	if start_idx then
+		browser.current_entry_idx = start_idx
+		pcall(vim.api.nvim_win_set_cursor, left_win, { start_idx, 0 })
+		update_right_panes(browser, entries[start_idx], state.comments or {}, issue_comments)
+		remember_position(browser)
 	end
 
 	-- CursorMoved handler on left pane
@@ -453,6 +530,7 @@ local function create_browser(entries, issue_comments)
 			end
 			browser.current_entry_idx = cursor_line
 			update_right_panes(browser, entries[cursor_line], state.comments or {}, issue_comments)
+			remember_position(browser)
 		end,
 	})
 
@@ -501,6 +579,11 @@ local function create_browser(entries, issue_comments)
 				return
 			end
 
+			-- The row selected now (not when the refresh was requested: the user
+			-- may have moved meanwhile), to select the same thread again
+			local prev_idx = browser.current_entry_idx
+			local prev_key = M.find_entry_key(entries[prev_idx])
+
 			-- Rebuild left pane
 			browser.entries = new_entries
 			browser.open_ctx = get_ui().capture_open_context()
@@ -538,16 +621,15 @@ local function create_browser(entries, issue_comments)
 				})
 			end
 
-			-- Clamp cursor
-			local new_idx = math.min(browser.current_entry_idx, #new_entries)
-			if new_idx < 1 then
-				new_idx = 1
-			end
+			-- Keep the selected thread (it moves when a reply makes it the newest);
+			-- when it is gone, stay on the same row number, clamped to the list
+			local new_idx = M.find_entry_index(new_entries, prev_key, prev_idx)
 			browser.current_entry_idx = new_idx
 			if vim.api.nvim_win_is_valid(left_win) then
 				pcall(vim.api.nvim_win_set_cursor, left_win, { new_idx, 0 })
 			end
 			update_right_panes(browser, new_entries[new_idx], state.comments or {}, new_issue_comments)
+			remember_position(browser)
 		end)
 	end
 
