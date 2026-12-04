@@ -24,7 +24,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser cursor position R で並びが変わっても見ていたスレッドを選んだままにする」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC2",
@@ -33,7 +34,8 @@
       "how": "同ファイル「comment browser cursor position 返信の送信後も返信したスレッドを選んだままにする」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC3",
@@ -42,7 +44,8 @@
       "how": "同ファイル「comment browser cursor position 編集の送信後も編集したスレッドを選んだままにする」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC4",
@@ -51,7 +54,8 @@
       "how": "同ファイル「comment browser cursor position 返信を消した後もスレッドを選んだままにする」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC5",
@@ -60,7 +64,8 @@
       "how": "同ファイル「comment browser cursor position R で並びが変わっても PR 全体のコメントの行を選んだままにする」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC6",
@@ -69,7 +74,8 @@
       "how": "同ファイル「comment browser cursor position R で並びが変わっても下書きの行を選んだままにする」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC7",
@@ -78,7 +84,8 @@
       "how": "同ファイル「comment browser cursor position 見ていたスレッドが消えたら元の行番号の行を選ぶ」",
       "result": "",
       "evidence": "",
-      "red": "skipped"
+      "red": "skipped",
+      "mutation": "killed"
     },
     {
       "id": "AC8",
@@ -87,7 +94,8 @@
       "how": "同ファイル「comment browser cursor position 見ていたスレッドが消えて件数が減ったら最後の行を選ぶ」",
       "result": "",
       "evidence": "",
-      "red": "skipped"
+      "red": "skipped",
+      "mutation": "killed"
     },
     {
       "id": "AC9",
@@ -96,7 +104,8 @@
       "how": "同ファイル「comment browser cursor position 開き直すと閉じる前のスレッドを選んで開く」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC10",
@@ -105,7 +114,8 @@
       "how": "同ファイル「comment browser cursor position 閉じる前のスレッドが無ければ同じ行番号で開く」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC11",
@@ -114,7 +124,8 @@
       "how": "同ファイル「comment browser cursor position レビューを止めた後は 1 行目で開く」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC12",
@@ -123,7 +134,8 @@
       "how": "同ファイル「comment browser cursor position 閉じた後に届いた refresh の結果は開き直す位置を変えない」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC13",
@@ -148,7 +160,8 @@
       "how": "同ファイル「comment browser cursor position 閉じる前のスレッドが無く件数が減っていれば最後の行で開く」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC16",
@@ -157,7 +170,8 @@
       "how": "同ファイル「comment browser cursor position 新規 PR コメントの送信後も PR 全体のコメントの行を選んだままにする」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     }
   ],
   "verification": {
