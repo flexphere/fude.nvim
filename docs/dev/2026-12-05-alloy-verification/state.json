@@ -1,0 +1,39 @@
+{
+  "slug": "alloy-verification",
+  "title": "/develop-v2 で構造の制約が絡む開発を Alloy で設計検証する",
+  "branch": "feat/alloy-verification",
+  "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-dev-alloy-verification",
+  "phase": "prd_approval",
+  "_phase_values": "hearing | prd_approval | implementing | reviewing | pr | reporting | revising | done（scripts/set-phase.py で進める）",
+  "phase_history": [
+    {
+      "phase": "hearing",
+      "at": "2026-12-05T00:36:17+09:00"
+    },
+    {
+      "phase": "prd_approval",
+      "at": "2026-12-05T00:43:51+09:00"
+    }
+  ],
+  "hearing": {
+    "questions_asked": 2,
+    "prd_drafts": 1,
+    "ac_checks": 2,
+    "ac_check_findings": 3
+  },
+  "agents": {
+    "reviewer": "ae7b8f7fc12c46a99",
+    "judge": null,
+    "_note": "SendMessage で続けて頼むための ID（セッションをまたぐと使えない）"
+  },
+  "review_outcomes": [],
+  "_review_outcomes_note": "レビューが終わるたびに {\"revision\": 1, \"ended\": \"must0\" | \"capped\", \"rounds\": 3} を足す（Copilot 対応のあとのレビューには \"after\": \"copilot\" も付ける）",
+  "pr": {
+    "number": null,
+    "url": null
+  },
+  "revision": 1,
+  "report_url": "https://claude.ai/artifact/LZG1SKz6tzknPNBt7b72Cq",
+  "report_slug": "9e5eaf13-f23b-4423-bca5-97bc4e88df62",
+  "report_version": "1796399047-dcd7"
+}
