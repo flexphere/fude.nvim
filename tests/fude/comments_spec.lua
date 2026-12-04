@@ -2469,3 +2469,62 @@ describe("next_comment_across_files / prev_comment_across_files", function()
 		assert.are.equal(bufs["a.lua"], vim.api.nvim_get_current_buf())
 	end)
 end)
+
+describe("comment browser entry keys", function()
+	local id_fn = function(s)
+		return s or ""
+	end
+	local function build(input, issues)
+		return data.build_comment_browser_entries(
+			data.build_comment_map(input),
+			issues or {},
+			"/repo",
+			id_fn,
+			nil,
+			nil,
+			input
+		)
+	end
+	local function key_of(entries, comment_id)
+		for _, e in ipairs(entries) do
+			if e.comments[1].id == comment_id then
+				return e.key
+			end
+		end
+	end
+
+	it("keeps a thread's key when a new reply moves it to the top", function()
+		local a = { id = 1, path = "a.lua", line = 3, body = "a", created_at = "2026-01-01" }
+		local b = { id = 2, path = "b.lua", line = 3, body = "b", created_at = "2026-01-02" }
+		local before = build({ a, b })
+		assert.are.equal(2, before[1].comments[1].id)
+		local reply = { id = 3, in_reply_to_id = 1, path = "a.lua", line = 3, body = "r", created_at = "2026-01-03" }
+		local after = build({ a, b, reply })
+		assert.are.equal(1, after[1].comments[1].id)
+		assert.are.equal(key_of(before, 1), key_of(after, 1))
+		assert.are.equal(key_of(before, 2), key_of(after, 2))
+		assert.are_not.equal(key_of(after, 1), key_of(after, 2))
+	end)
+
+	it("gives the issue entry a fixed key", function()
+		local entries = build({}, { { id = 9, body = "x", created_at = "2026-01-01" } })
+		assert.are.equal("issue", entries[1].key)
+	end)
+
+	it("keys draft rows by their storage key", function()
+		local entries = data.merge_draft_entries(
+			{},
+			{ { key = "k1", kind = "issue", body = "d", saved_at = "2026-01-01" } },
+			"/repo",
+			id_fn
+		)
+		assert.are.equal("draft:k1", entries[1].key)
+	end)
+
+	it("find_entry_index finds, misses and ignores nil", function()
+		local entries = { { key = "a" }, { key = "b" } }
+		assert.are.equal(2, data.find_entry_index(entries, "b"))
+		assert.is_nil(data.find_entry_index(entries, "c"))
+		assert.is_nil(data.find_entry_index(entries, nil))
+	end)
+end)

@@ -579,7 +579,8 @@ end
 --- @param pending_review_id number|nil pending review ID for labeling
 --- @param github_user string|nil authenticated user for ownership marking
 --- @param all_comments table[]|nil all review comments (outdated roots and unpositioned replies included)
---- @return table[] entries sorted by last_ts descending (newest first)
+--- @return table[] entries sorted by last_ts descending (newest first); each carries a stable `key`
+---   (`review:<root id>` / `issue`) that survives re-sorting
 function M.build_comment_browser_entries(
 	comment_map,
 	issue_comments,
@@ -681,6 +682,7 @@ function M.build_comment_browser_entries(
 		local author = type(first.user) == "table" and first.user.login or "unknown"
 		table.insert(entries, {
 			type = "review",
+			key = "review:" .. tostring(key),
 			path = path,
 			line = line,
 			start_line = start_line,
@@ -708,6 +710,7 @@ function M.build_comment_browser_entries(
 		end
 		table.insert(entries, {
 			type = "issue",
+			key = "issue",
 			path = nil,
 			line = nil,
 			filename = nil,
@@ -909,6 +912,7 @@ function M.merge_draft_entries(entries, drafts_list, repo_root, format_date_fn)
 		elseif d.kind == "line" or d.kind == "suggest" or d.kind == "issue" then
 			local entry = {
 				type = "draft",
+				key = "draft:" .. tostring(d.key),
 				kind = d.kind,
 				last_ts = d.saved_at or "",
 				last_date = format_date_fn(d.saved_at or ""),
@@ -929,6 +933,22 @@ function M.merge_draft_entries(entries, drafts_list, repo_root, format_date_fn)
 		return (a.last_ts or "") > (b.last_ts or "")
 	end)
 	return entries
+end
+
+--- Index of the entry with the given stable identity `key` (nil when `key` is nil or absent).
+--- @param entries table[]|nil comment browser entries
+--- @param key string|nil
+--- @return number|nil
+function M.find_entry_index(entries, key)
+	if key == nil then
+		return nil
+	end
+	for i, e in ipairs(entries or {}) do
+		if e.key == key then
+			return i
+		end
+	end
+	return nil
 end
 
 --- Check if a comment is outdated (line is nil/vim.NIL but original_line exists).
