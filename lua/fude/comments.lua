@@ -633,8 +633,35 @@ function M.delete_comment(comment_id)
 	end)
 end
 
---- Navigate to the next comment in the current file.
-function M.next_comment()
+--- Close the float the cursor is in, unless it takes input (e.g. a comment
+--- input), so that comment navigation started from a viewer moves in the source.
+local function close_readonly_float()
+	local win_config = vim.api.nvim_win_get_config(0)
+	if win_config.relative and win_config.relative ~= "" then
+		local buf = vim.api.nvim_get_current_buf()
+		if not vim.bo[buf].modifiable then
+			vim.api.nvim_win_close(0, true)
+		end
+	end
+end
+
+--- Put the cursor on a comment line of the current window and show it: in inline
+--- mode the comments are already visible below the line, so it only flashes; in
+--- virtualText mode it opens the comment viewer when `auto_view_comment` is on.
+--- @param line number
+local function show_comment_line(line)
+	vim.api.nvim_win_set_cursor(0, { line, 0 })
+	local style = config.get_comment_style()
+	if style ~= "inline" and config.opts.auto_view_comment then
+		M.view_comments()
+	else
+		ui.flash_line(line)
+	end
+end
+
+--- Move to the next/prev comment in the current file (wraps around).
+--- @param direction "next"|"prev"
+local function goto_comment_in_file(direction)
 	local state = config.state
 	if not state.active then
 		return
@@ -643,14 +670,7 @@ function M.next_comment()
 		return
 	end
 
-	-- Close float window if called from within one, but avoid closing modifiable floats (e.g. comment input)
-	local win_config = vim.api.nvim_win_get_config(0)
-	if win_config.relative and win_config.relative ~= "" then
-		local buf = vim.api.nvim_get_current_buf()
-		if not vim.bo[buf].modifiable then
-			vim.api.nvim_win_close(0, true)
-		end
-	end
+	close_readonly_float()
 
 	local buf = vim.api.nvim_get_current_buf()
 	local filepath = vim.api.nvim_buf_get_name(buf)
@@ -661,20 +681,108 @@ function M.next_comment()
 
 	local current_line = vim.fn.line(".")
 	local comment_lines = M.get_comment_lines(rel_path)
-	local target = data.find_next_comment_line(current_line, comment_lines)
-	if target then
-		vim.api.nvim_win_set_cursor(0, { target, 0 })
-		-- In inline mode, comments are already visible below the line, so just flash
-		-- In virtualText mode, open the comment viewer if auto_view_comment is enabled
-		local style = config.get_comment_style()
-		if style == "inline" then
-			ui.flash_line(target)
-		elseif config.opts.auto_view_comment then
-			M.view_comments()
-		else
-			ui.flash_line(target)
-		end
+	local target
+	if direction == "next" then
+		target = data.find_next_comment_line(current_line, comment_lines)
+	else
+		target = data.find_prev_comment_line(current_line, comment_lines)
 	end
+	if target then
+		show_comment_line(target)
+	end
+end
+
+--- Move to the next/prev comment across the changed files, in the side panel's
+--- file order (`files.current_navigation_order`), wrapping around the list.
+--- @param direction "next"|"prev"
+local function goto_comment_across_files(direction)
+	local state = config.state
+	if not state.active then
+		vim.notify("fude.nvim: Not active", vim.log.levels.WARN)
+		return
+	end
+	if blocked_by_commit_scope() then
+		return
+	end
+
+	local files = require("fude.files")
+	local nav_files = files.current_navigation_order()
+	-- Checked before leaving the float or the side panel: bailing out afterwards
+	-- would move the user away only to report that there is nowhere to go.
+	if #nav_files == 0 then
+		vim.notify("fude.nvim: No changed files loaded", vim.log.levels.INFO)
+		return
+	end
+	if not data.find_adjacent_comment_location(nav_files, state.comment_map, nil, 0, direction) then
+		vim.notify("fude.nvim: No comments in the changed files", vim.log.levels.INFO)
+		return
+	end
+
+	close_readonly_float()
+	-- :edit must not run in the side panel, a chat pane, the diff preview, a
+	-- float left open (a comment input holding unsent text) or another special
+	-- buffer: none of them is a changed file, so the target is always another
+	-- file and would replace that UI. Leave it for a source window instead.
+	local current_win = vim.api.nvim_get_current_win()
+	if
+		current_win == state.preview_win
+		or vim.api.nvim_win_get_config(current_win).relative ~= ""
+		or vim.bo[vim.api.nvim_win_get_buf(current_win)].buftype ~= ""
+	then
+		local panel = state.sidepanel
+		local target_win = require("fude.ui.sidepanel").find_target_window(panel and panel.win)
+		if not target_win or target_win == current_win or vim.api.nvim_win_get_config(target_win).relative ~= "" then
+			vim.notify("fude.nvim: No source window available", vim.log.levels.WARN)
+			return
+		end
+		vim.api.nvim_set_current_win(target_win)
+	end
+
+	local repo_root = diff.get_repo_root()
+	if not repo_root then
+		return
+	end
+	local name = vim.api.nvim_buf_get_name(0)
+	local current_path = name ~= "" and diff.make_relative(vim.fn.fnamemodify(name, ":p"), repo_root) or nil
+	local target =
+		data.find_adjacent_comment_location(nav_files, state.comment_map, current_path, vim.fn.line("."), direction)
+	if not target then
+		return
+	end
+
+	if target.path ~= current_path then
+		-- :edit can fail (E37 on a modified buffer without 'hidden'); report it
+		-- instead of a stack trace from the mapping.
+		local ok, err = pcall(files.open_file, repo_root .. "/" .. target.path, target.file)
+		if not ok then
+			vim.notify("fude.nvim: Could not open " .. target.path .. ": " .. tostring(err), vim.log.levels.WARN)
+			return
+		end
+		-- An autocmd of the :edit may have stopped or restarted the session.
+		if config.state ~= state or not state.active then
+			return
+		end
+		-- open_file returns without opening when the window or buffer changed under it.
+		local opened = vim.api.nvim_buf_get_name(0)
+		if opened == "" or diff.make_relative(vim.fn.fnamemodify(opened, ":p"), repo_root) ~= target.path then
+			return
+		end
+		require("fude.ui.sidepanel").reveal_file(target.path)
+	end
+	-- The comment map can be ahead of the file on disk (outdated positions).
+	local line = math.min(target.line, vim.api.nvim_buf_line_count(0))
+	show_comment_line(line)
+end
+
+--- Navigate to the next comment in the current file.
+function M.next_comment()
+	goto_comment_in_file("next")
+end
+
+--- Navigate to the next comment across the changed files: past the current file's
+--- last comment, the first comment of the next file that has one.
+function M.next_comment_across_files()
+	goto_comment_across_files("next")
 end
 
 --- Suggest a change on the current line or visual selection.
@@ -845,46 +953,13 @@ end
 
 --- Navigate to the previous comment in the current file.
 function M.prev_comment()
-	local state = config.state
-	if not state.active then
-		return
-	end
-	if blocked_by_commit_scope() then
-		return
-	end
+	goto_comment_in_file("prev")
+end
 
-	-- Close float window if called from within one, but avoid closing modifiable floats (e.g. comment input)
-	local win_config = vim.api.nvim_win_get_config(0)
-	if win_config.relative and win_config.relative ~= "" then
-		local buf = vim.api.nvim_get_current_buf()
-		if not vim.bo[buf].modifiable then
-			vim.api.nvim_win_close(0, true)
-		end
-	end
-
-	local buf = vim.api.nvim_get_current_buf()
-	local filepath = vim.api.nvim_buf_get_name(buf)
-	local rel_path = diff.to_repo_relative(filepath)
-	if not rel_path then
-		return
-	end
-
-	local current_line = vim.fn.line(".")
-	local comment_lines = M.get_comment_lines(rel_path)
-	local target = data.find_prev_comment_line(current_line, comment_lines)
-	if target then
-		vim.api.nvim_win_set_cursor(0, { target, 0 })
-		-- In inline mode, comments are already visible below the line, so just flash
-		-- In virtualText mode, open the comment viewer if auto_view_comment is enabled
-		local style = config.get_comment_style()
-		if style == "inline" then
-			ui.flash_line(target)
-		elseif config.opts.auto_view_comment then
-			M.view_comments()
-		else
-			ui.flash_line(target)
-		end
-	end
+--- Navigate to the previous comment across the changed files: before the current
+--- file's first comment, the last comment of the previous file that has one.
+function M.prev_comment_across_files()
+	goto_comment_across_files("prev")
 end
 
 return M

@@ -395,6 +395,24 @@ M.list = {
 		end,
 	},
 	{
+		name = "FudeReviewNextComment",
+		desc = "Move to next comment across changed files",
+		category = "Comments",
+		available = when_active,
+		run = function()
+			require("fude.comments").next_comment_across_files()
+		end,
+	},
+	{
+		name = "FudeReviewPrevComment",
+		desc = "Move to previous comment across changed files",
+		category = "Comments",
+		available = when_active,
+		run = function()
+			require("fude.comments").prev_comment_across_files()
+		end,
+	},
+	{
 		name = "FudeReviewNextFile",
 		desc = "Move to next changed file",
 		category = "Files",

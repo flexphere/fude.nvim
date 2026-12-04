@@ -434,6 +434,20 @@ local BUF_KEYMAPS = {
 		end,
 	},
 	{
+		opt = "next_comment_across_files",
+		desc = "Review: Next comment across files",
+		run = function()
+			require("fude.comments").next_comment_across_files()
+		end,
+	},
+	{
+		opt = "prev_comment_across_files",
+		desc = "Review: Prev comment across files",
+		run = function()
+			require("fude.comments").prev_comment_across_files()
+		end,
+	},
+	{
 		opt = "next_unviewed_file",
 		desc = "Review: Next unviewed file",
 		run = function()
