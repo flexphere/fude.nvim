@@ -38,7 +38,7 @@ fude.nvim の開発者。`/develop-v2 <やりたいこと>` と打って、計�
 | AC2 | 作り直したあと、`templates/judge-prompt.md`・`templates/implement-prompt.md`・`scripts/check-ac-tests.py`・`scripts/test_check_ac_tests.py` が無い | 自動 | `ls` の 4 ファイルがすべて「No such file」 | | |
 | AC3 | `scripts/run-alloy.py` と `templates/alloy-example/ThreadRoot.als` があり、`run-alloy.py` のテストが通る | 自動 | `python3 -I -m unittest discover -s .claude/skills/develop-v2/scripts -p 'test_run_alloy.py'` → `OK` | | |
 | AC4 | `report.json` の `verification` に TLA+ と Alloy の性質を両方書いて `build-metrics.py` を走らせると、検証に使った道具と、道具ごとの性質の数が `metrics.json` に出る | 自動 | `scripts/test_verification_metrics.py` に足すテスト「TLA+ と Alloy の性質を道具ごとに数える」 | | |
-| AC5 | `red`・`mutation`・`mutateByReviewer`・`hearing.ac_checks` の無い `report.json`・`state.json` で `build-metrics.py` と `build-report.py` が終了コード 0 で終わる | 自動 | `scripts/test_verification_metrics.py` に足すテスト「red・mutate・基準の点検の記録が無くても指標とページを作れる」 | | |
+| AC5 | `red`・`mutation`・`mutateByReviewer`・`hearing.ac_checks` の無い `report.json`・`state.json` で `build-metrics.py` と `build-report.py` が終了コード 0 で終わる | 自動 | `scripts/test_verification_metrics.py` に足すテスト「red・壊しての確認・基準の点検の記録が無くても指標とページを作れる」 | | |
 | AC6 | `scripts/` のテストがすべて通る | 自動 | `python3 -I -m unittest discover -s .claude/skills/develop-v2/scripts -p 'test_*.py'` → `OK` | | |
 | AC7 | `templates/report.example.json` から作ったページに、「設計の検証」の節として TLA+ の性質と Alloy の性質の両方が出る | 自動 | `scripts/test_verification_metrics.py` に足すテスト「例の報告のページに TLA+ と Alloy の性質が出る」 | | |
 | AC8 | SKILL.md が、計画の段階で非同期の入口ごとに「閉じた／止めた／止めて再開した／重なった／取得中に動かした」ときの振る舞いを書くよう求めている | 手動 | SKILL.md の計画の段階を読む → 5 つの場面が書かれている | | |
@@ -119,3 +119,4 @@ fude.nvim の開発者。`/develop-v2 <やりたいこと>` と打って、計�
 
 | 日付 | 変更 | 理由 |
 |---|---|---|
+| 2026-12-05 | AC5 のテストの名前を「red・壊しての確認・基準の点検の記録が無くても指標とページを作れる」に変えた | D-006。元の名前の「mutate」が AC1 の検索に当たるため |
