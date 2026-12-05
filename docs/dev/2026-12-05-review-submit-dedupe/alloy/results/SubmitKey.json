@@ -1,0 +1,69 @@
+{
+  "module": "SubmitKey",
+  "at": "2026-12-05T01:12:00+00:00",
+  "result": "ok",
+  "commands": [
+    {
+      "name": "SamePRSameKey",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4"
+    },
+    {
+      "name": "SamePRSameKey_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4",
+      "expected": true
+    },
+    {
+      "name": "AtMostOnePerPR",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4"
+    },
+    {
+      "name": "AtMostOnePerPR_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4",
+      "expected": true
+    },
+    {
+      "name": "DistinctPRsDistinctKeys",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4"
+    },
+    {
+      "name": "DistinctPRsDistinctKeys_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4",
+      "expected": true
+    },
+    {
+      "name": "DistinctPRsDistinctKeys_noSlugFallback",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4",
+      "expected": true
+    },
+    {
+      "name": "SharedPRAndSameNumber",
+      "type": "run",
+      "result": "instance",
+      "scope": "for 4"
+    },
+    {
+      "name": "SharedPRWithNoSlug",
+      "type": "run",
+      "result": "instance",
+      "scope": "for 4"
+    }
+  ],
+  "violation": null,
+  "seconds": 2.3,
+  "detail": null,
+  "error": null
+}
