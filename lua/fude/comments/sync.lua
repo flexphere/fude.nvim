@@ -286,10 +286,54 @@ function M.fetch_pr_level_comments(pr_number, callback)
 	end
 end
 
+--- Error returned by `submit_as_review` while an earlier submit is in flight.
+M.SUBMIT_IN_PROGRESS_ERROR = "A review is already being submitted"
+
+-- PRs with a review submit request in flight, keyed by `submit_key`. Module-
+-- local rather than on `config.state`: a stop -> start during the request
+-- replaces the state table, and the new session must still not send the same
+-- review again. Every request reports back (`gh.run` calls its callback even
+-- when the process cannot start), so an entry never outlives its request.
+local submitting = {}
+
+--- The key a PR's in-flight submit is tracked under: the PR URL (owner/repo
+--- and number), else the number alone.
+--- @param state table
+--- @return string|nil
+local function submit_key(state)
+	if state.pr_url then
+		return state.pr_url
+	end
+	if state.pr_number then
+		return "#" .. tostring(state.pr_number)
+	end
+	return nil
+end
+
+--- Whether a review submit request is in flight for the current PR.
+--- @return boolean
+function M.is_submitting_review()
+	local key = submit_key(config.state)
+	return key ~= nil and submitting[key] == true
+end
+
+--- Forget every in-flight submit (tests only).
+function M._reset_submitting()
+	submitting = {}
+end
+
 --- Submit pending review or create a new review with event and body.
 --- If a pending review exists on GitHub, submits it (with or without comments).
 --- Otherwise, creates a new review. APPROVE works without body; COMMENT and
 --- REQUEST_CHANGES require a body (GitHub API constraint).
+--- Only one submit per PR runs at a time: the input closes before the request
+--- is sent, so a second `:FudeReviewSubmit` during a slow request would post
+--- the same review again (a second APPROVE). The second call fails with
+--- `SUBMIT_IN_PROGRESS_ERROR` until the first one's response arrives, also
+--- across a stop -> start of the review.
+--- A response that arrives after the session was reset still reports its
+--- outcome through `callback` (the review was or was not posted on GitHub,
+--- and the caller's draft is not session state), but changes no state.
 --- @param event string "COMMENT", "APPROVE", or "REQUEST_CHANGES"
 --- @param body string|nil review body (optional for APPROVE, required for others)
 --- @param callback fun(err: string|nil)
@@ -299,22 +343,33 @@ function M.submit_as_review(event, body, callback)
 		callback("Not active")
 		return
 	end
+	local key = submit_key(state)
+	if submitting[key] then
+		callback(M.SUBMIT_IN_PROGRESS_ERROR)
+		return
+	end
+
+	local captured_state = state
 
 	-- If we have a pending review on GitHub, submit it
 	if state.pending_review_id then
+		submitting[key] = true
 		gh.submit_review(state.pr_number, state.pending_review_id, event, body, function(err, _)
+			submitting[key] = nil
 			if err then
 				callback(err)
 				return
 			end
 
-			-- Clear pending state
-			state.pending_review_id = nil
-			state.pending_review_node_id = nil
-			state.pending_comments = {}
+			if config.state == captured_state then
+				-- Clear pending state
+				state.pending_review_id = nil
+				state.pending_review_node_id = nil
+				state.pending_comments = {}
 
-			require("fude.ui").refresh_extmarks()
-			fetch_comments()
+				require("fude.ui").refresh_extmarks()
+				fetch_comments()
+			end
 
 			callback(nil)
 		end)
@@ -335,13 +390,17 @@ function M.submit_as_review(event, body, callback)
 		return
 	end
 
+	submitting[key] = true
 	gh.create_review(state.pr_number, sha, body, event, {}, function(err, _)
+		submitting[key] = nil
 		if err then
 			callback(err)
 			return
 		end
 
-		fetch_comments()
+		if config.state == captured_state then
+			fetch_comments()
+		end
 
 		callback(nil)
 	end)

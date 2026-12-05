@@ -739,6 +739,182 @@ describe("sync integration", function()
 		end)
 	end)
 
+	describe("submit_as_review in-flight guard", function()
+		local gh = require("fude.gh")
+		local held, create_calls, submit_calls, notifications
+
+		--- Mock both review endpoints so their callbacks are held until released.
+		local function hold_requests()
+			held = {}
+			create_calls = 0
+			submit_calls = 0
+			helpers.mock(gh, "create_review", function(_, _, _, _, _, callback)
+				create_calls = create_calls + 1
+				table.insert(held, callback)
+			end)
+			helpers.mock(gh, "submit_review", function(_, _, _, _, callback)
+				submit_calls = submit_calls + 1
+				table.insert(held, callback)
+			end)
+			helpers.mock_gh({
+				["api:repos/{owner}/{repo}/pulls/42/comments"] = {},
+			})
+			notifications = {}
+			helpers.mock(vim, "notify", function(msg, level)
+				table.insert(notifications, { msg = msg, level = level })
+			end)
+		end
+
+		before_each(function()
+			config.state.active = true
+			config.state.pr_number = 42
+			hold_requests()
+		end)
+
+		it("refuses a second APPROVE while the first create request is in flight", function()
+			local first_err = "unset"
+			sync.submit_as_review("APPROVE", nil, function(err)
+				first_err = err
+			end)
+			assert.is_true(sync.is_submitting_review())
+
+			local second_err
+			sync.submit_as_review("APPROVE", nil, function(err)
+				second_err = err
+			end)
+			assert.are.equal(sync.SUBMIT_IN_PROGRESS_ERROR, second_err)
+			assert.are.equal(1, create_calls)
+
+			held[1](nil, { id = 1 })
+			assert.is_nil(first_err)
+			assert.is_false(sync.is_submitting_review())
+		end)
+
+		it("refuses a second submit while a pending review submit is in flight", function()
+			config.state.pending_review_id = 100
+			sync.submit_as_review("APPROVE", nil, function() end)
+
+			local second_err
+			sync.submit_as_review("APPROVE", nil, function(err)
+				second_err = err
+			end)
+			assert.are.equal(sync.SUBMIT_IN_PROGRESS_ERROR, second_err)
+			assert.are.equal(1, submit_calls)
+			assert.are.equal(0, create_calls)
+		end)
+
+		it("accepts the next submit after a successful one", function()
+			sync.submit_as_review("APPROVE", nil, function() end)
+			held[1](nil, { id = 1 })
+
+			sync.submit_as_review("APPROVE", nil, function() end)
+			assert.are.equal(2, create_calls)
+		end)
+
+		it("releases the guard when the pending review submit fails", function()
+			local first_err
+			config.state.pending_review_id = 100
+			sync.submit_as_review("APPROVE", nil, function(err)
+				first_err = err
+			end)
+			held[1]("network error", nil)
+			assert.are.equal("network error", first_err)
+			assert.is_false(sync.is_submitting_review())
+			-- The pending review is kept for the retry
+			assert.are.equal(100, config.state.pending_review_id)
+
+			sync.submit_as_review("APPROVE", nil, function() end)
+			assert.are.equal(2, submit_calls)
+		end)
+
+		it("releases the guard when the create request fails", function()
+			local first_err
+			sync.submit_as_review("APPROVE", nil, function(err)
+				first_err = err
+			end)
+			held[1]("network error", nil)
+			assert.are.equal("network error", first_err)
+			assert.is_false(sync.is_submitting_review())
+
+			sync.submit_as_review("APPROVE", nil, function() end)
+			assert.are.equal(2, create_calls)
+		end)
+
+		it("does not set the guard when the submit is refused before sending", function()
+			local err
+			sync.submit_as_review("COMMENT", nil, function(e)
+				err = e
+			end)
+			assert.are.equal("Review body is required for COMMENT", err)
+			assert.is_false(sync.is_submitting_review())
+
+			helpers.mock_head_sha(nil, "not a git repository")
+			sync.submit_as_review("APPROVE", nil, function(e)
+				err = e
+			end)
+			assert.are.equal("not a git repository", err)
+			assert.is_false(sync.is_submitting_review())
+			assert.are.equal(0, create_calls)
+		end)
+
+		it("keeps refusing a second APPROVE for the same PR across a stop and start", function()
+			config.state.pr_url = "https://github.com/owner/repo/pull/42"
+			sync.submit_as_review("APPROVE", nil, function() end)
+			config.reset_state()
+			config.state.active = true
+			config.state.pr_number = 42
+			config.state.pr_url = "https://github.com/owner/repo/pull/42"
+
+			assert.is_true(sync.is_submitting_review())
+			local err
+			sync.submit_as_review("APPROVE", nil, function(e)
+				err = e
+			end)
+			assert.are.equal(sync.SUBMIT_IN_PROGRESS_ERROR, err)
+			assert.are.equal(1, create_calls)
+
+			held[1](nil, { id = 1 })
+			assert.is_false(sync.is_submitting_review())
+		end)
+
+		it("does not block another PR's submit", function()
+			config.state.pr_url = "https://github.com/owner/repo/pull/42"
+			sync.submit_as_review("APPROVE", nil, function() end)
+			config.state.pr_url = "https://github.com/owner/repo/pull/43"
+			config.state.pr_number = 43
+			assert.is_false(sync.is_submitting_review())
+			sync.submit_as_review("APPROVE", nil, function() end)
+			assert.are.equal(2, create_calls)
+		end)
+
+		for _, case in ipairs({ { "success", nil }, { "failure", "network error" } }) do
+			it("reports a late " .. case[1] .. " response after a reset without touching state", function()
+				config.state.pending_review_id = 100
+				local result = "unset"
+				sync.submit_as_review("APPROVE", nil, function(err)
+					result = err
+				end)
+				config.reset_state()
+				config.state.active = true
+				config.state.pr_number = 42
+				config.state.pending_review_id = 200
+				local fetched = false
+				helpers.mock(gh, "get_pr_comments", function()
+					fetched = true
+				end)
+
+				held[1](case[2], case[2] == nil and {} or nil)
+				-- The outcome on GitHub is still reported to the caller
+				assert.are.equal(case[2], result)
+				-- The new session's state is untouched and not refreshed
+				assert.are.equal(200, config.state.pending_review_id)
+				assert.is_false(fetched)
+				assert.is_false(sync.is_submitting_review())
+				assert.are.same({}, notifications)
+			end)
+		end
+	end)
+
 	describe("sync_pending_review", function()
 		it("creates a pending review on GitHub", function()
 			local gh = require("fude.gh")

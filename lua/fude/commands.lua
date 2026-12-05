@@ -180,6 +180,14 @@ local function submit_review()
 	local ui = require("fude.ui")
 	local comments = require("fude.comments")
 	local drafts = require("fude.drafts")
+	local sync = require("fude.comments.sync")
+
+	-- Refused again by submit_as_review (the flow below can be started before
+	-- the first request is sent); checked here so the user learns it at once.
+	if sync.is_submitting_review() then
+		vim.notify("fude.nvim: " .. sync.SUBMIT_IN_PROGRESS_ERROR, vim.log.levels.WARN)
+		return
+	end
 
 	-- Step 1: Select review event type
 	ui.select_review_event(function(event)
@@ -207,17 +215,37 @@ local function submit_review()
 				return
 			end
 			-- Step 3: Submit review. "cancel"/"discard" skip the body as before.
-			-- The input is already closed, so :FudeReviewSubmit can be reopened
-			-- and a new draft saved while the request is in flight; keep that one.
+			-- A new :FudeReviewSubmit is refused while the request is in flight,
+			-- but a float opened before it was sent can still save a draft, so
+			-- the draft is removed only if unchanged since the send.
 			local draft_snapshot = drafts.revision(draft_key)
+			local settled = false
 			comments.submit_as_review(event, body, function(err)
-				if err then
+				settled = true
+				if err == sync.SUBMIT_IN_PROGRESS_ERROR then
+					-- Another float's submit is in flight (it was opened before that
+					-- request was sent); keep this float's body instead of losing it.
+					if body and draft_key and drafts.enabled() then
+						drafts.set(draft_key, body)
+						vim.notify("fude.nvim: " .. err .. " (body saved as draft)", vim.log.levels.WARN)
+					else
+						vim.notify("fude.nvim: " .. err, vim.log.levels.WARN)
+					end
+					return
+				elseif err then
 					vim.notify("fude.nvim: " .. err, vim.log.levels.ERROR)
 					return
 				end
 				drafts.remove_if_unchanged(draft_key, draft_snapshot)
 				vim.notify("fude.nvim: Review submitted", vim.log.levels.INFO)
 			end)
+			-- A refusal (in flight, no body, ...) answers synchronously and has
+			-- notified already; a sent request answers only with the response.
+			-- The flag alone cannot tell: it is also set by another float's
+			-- submit that is in flight while this one is refused.
+			if not settled then
+				vim.notify("fude.nvim: Submitting review...", vim.log.levels.INFO)
+			end
 		end, {
 			title = " Review Body (optional) ",
 			footer = " <CR> submit | q skip body ",
