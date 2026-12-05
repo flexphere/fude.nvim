@@ -9,7 +9,18 @@
   "summary": "実装を終え draft の PR を作りました。レビュー役のレビュー中です。",
   "generatedBy": "/develop-v2",
   "tests": [],
-  "attention": [],
+  "attention": [
+    {
+      "text": "承認後に PRD を変えた点 1: AC18 を足しました。送る直前に「送信中」で断ったとき、入力した本文を review の下書きとして保存し、WARN に (body saved as draft) を添えます（レビューの SHOULD R1-1、D-007）。元に戻すには AC18 とそのテスト、commands.lua の保存の数行を消し、doc の一文を「入力した本文は捨てられる」に直します。",
+      "ref": "D-007 · AC18",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "承認後に PRD を変えた点 2: スコープ外に「gh のプロセスが返事をしないまま終わらない場合に送信中の印を外すこと」を足しました（レビューの SHOULD R1-2、D-008）。gh が止まると、そのプロセスを終わらせるか Neovim を再起動するまで :FudeReviewSubmit は断られます。タイムアウトを入れるなら、遅れて成功した送信と二重になる道をどう塞ぐかと合わせて別に決める必要があります。",
+      "ref": "D-008",
+      "kind": "PRD 変更"
+    }
+  ],
   "acceptance": [
     {
       "id": "AC1",
@@ -178,6 +189,14 @@
       "evidence": "",
       "red": "skipped",
       "mutation": "killed"
+    },
+    {
+      "id": "AC18",
+      "text": "AC6 の場面で、本文を入力して <CR> で閉じたとき（下書きが有効で下書きのキーがある）、入力した本文が review の下書きとして保存され、WARN `fude.nvim: Review submission already in progress (body saved as draft)` が出る",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit refused submit saves the typed body as a review draft」",
+      "result": "unverified",
+      "evidence": ""
     }
   ],
   "verification": {
@@ -191,7 +210,8 @@
     "outOfScope": [
       "1 回目の送信が終わった後の再送信を止めること・確認すること",
       "gh がエラーを返したのに投稿できていた場合の再送信の重複の判定",
-      ":FudeReviewSubmit 以外の投稿の二重送信"
+      ":FudeReviewSubmit 以外の投稿の二重送信",
+      "gh のプロセスが返事をしないまま終わらない場合に送信中の印を外すこと（承認後に追加）"
     ],
     "constraints": [
       "送信中の印は config.state に置かない（stop → start で守りが外れないように）",
@@ -199,7 +219,20 @@
       "送信が終わった後の再送信は今までどおり送る",
       "open_comment_input の既存の action を変えない"
     ],
-    "changes": [],
+    "changes": [
+      {
+        "date": "2026-12-05",
+        "change": "AC18 を追加（送る直前に断ったとき、入力した本文を review の下書きに保存する）",
+        "reason": "D-007。レビュー 1 周目の SHOULD R1-1",
+        "field": "AC18"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "スコープ外に「gh が返事をしない場合の印の解除」を追加",
+        "reason": "D-008。レビュー 1 周目の SHOULD R1-2",
+        "field": "スコープ外"
+      }
+    ],
     "verification": [
       "固定のテスト: make all"
     ],
@@ -319,9 +352,177 @@
       "impact": "なし",
       "revisit": "返信・編集の窓を閉じるときにエラーが報告されたとき",
       "refs": "T2"
+    },
+    {
+      "id": "D-007",
+      "title": "送る直前に断ったとき、入力した本文を review の下書きとして保存する",
+      "at": "2026-12-05 10:40",
+      "phase": "レビュー",
+      "severity": "中",
+      "severityReason": "端の場面だが、起きれば書いた本文を取り戻せない",
+      "by": "判断役",
+      "background": "レビュー 1 周目の SHOULD R1-1: 送る直前の確認で断られると入力した本文が消え、doc の説明と合わない。",
+      "options": [
+        "断ったときに本文を下書きとして保存し WARN で伝える",
+        "doc を実際の挙動に合わせる"
+      ],
+      "decided": "本文を下書きとして保存し WARN で伝える（action が submit、本文が空でない、下書きのキーがあり有効なときだけ。discard では保存しない）",
+      "reason": "新しく入る断りが、書いた本文を黙って消す後退を生まないようにする（目的・既存の利用者を壊さない）。数行で済み戻しやすい。",
+      "impact": "commands.lua の送る直前の断り、doc/fude.txt、AC18",
+      "revisit": "断られた本文は捨ててよいと言われたとき",
+      "refs": "R1-1, AC18",
+      "prdChange": true
+    },
+    {
+      "id": "D-008",
+      "title": "gh が返事をしない場合の印の解除はスコープ外にする",
+      "at": "2026-12-05 10:40",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "稀で、止まった gh を終わらせるか再起動で戻る",
+      "by": "判断役",
+      "background": "レビュー 1 周目の SHOULD R1-2: gh.run にタイムアウトが無く、gh が終わらないと印が外れず送信が断られ続ける。",
+      "options": [
+        "時間の上限で印を外し WARN",
+        "直さずスコープ外に書く",
+        "bang で強制送信"
+      ],
+      "decided": "直さずスコープ外に書く",
+      "reason": "タイムアウトや強制送信は、遅れて成功した送信と合わせて二重投稿の抜け道を開け、目的と制約にぶつかる。範囲を広げない。",
+      "impact": "PRD のスコープ外に 1 行",
+      "revisit": "実際に印が外れなくなったという報告が来たとき、gh.run 全体にタイムアウトが入るとき",
+      "refs": "R1-2",
+      "prdChange": true
     }
   ],
-  "reviews": [],
+  "reviews": [
+    {
+      "round": 1,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 0,
+      "should": 2,
+      "may": 6,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC13",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC14",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC15",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC17",
+          "mutation": "killed"
+        }
+      ],
+      "findings": [
+        {
+          "id": "R1-1",
+          "severity": "SHOULD",
+          "text": "送る直前の確認で断られると入力した本文が消え、doc の説明（a refused send keeps any review body draft）と合わない（commands.lua:222、doc/fude.txt:1043）",
+          "handling": "直した（D-007、AC18 を追加）"
+        },
+        {
+          "id": "R1-2",
+          "severity": "SHOULD",
+          "text": "gh が返事をしないと印が外れず、Neovim を再起動するまで :FudeReviewSubmit が断られ続ける（sync.lua:330, 366）",
+          "handling": "直さない（D-008、PRD のスコープ外に追加）"
+        },
+        {
+          "id": "R1-3",
+          "severity": "MAY",
+          "text": "印が PR ごとでなく Neovim 全体で 1 つ",
+          "handling": "直さない（任意）"
+        },
+        {
+          "id": "R1-4",
+          "severity": "MAY",
+          "text": "ui_spec の新しいテストが vim.ui.select を手で差し替えている",
+          "handling": "直さない（任意）"
+        },
+        {
+          "id": "R1-5",
+          "severity": "MAY",
+          "text": "呼ばれないことを固定の vim.wait(50) で待つテスト",
+          "handling": "直さない（任意）"
+        },
+        {
+          "id": "R1-6",
+          "severity": "MAY",
+          "text": "（既存）pending review の送信中に stop → start すると新しいセッションに pending_review_id が残りうる",
+          "handling": "直さない（スコープ外）"
+        },
+        {
+          "id": "R1-7",
+          "severity": "MAY",
+          "text": "（既存）pending review の送信中の sync_pending_review が submitting を見ない",
+          "handling": "直さない（スコープ外）"
+        },
+        {
+          "id": "R1-8",
+          "severity": "MAY",
+          "text": "（既存）閉じる確認が開いたままフロートを :q で閉じてから選ぶとエラー",
+          "handling": "直さない（任意）"
+        }
+      ]
+    }
+  ],
   "unresolved": [],
   "tasks": [
     {

@@ -37,11 +37,13 @@ GitHub の PR をレビューする fude.nvim の利用者。`:FudeReviewSubmit`
 | AC15 | 本文の入力フロート（`ui.open_comment_input`、`allow_draft = true`、本文を編集済み）で `q` を押し、閉じる確認の `vim.ui.select` のコールバックが「Discard & close」の選択で 2 回届いたとき、`open_comment_input` の callback は 1 回だけ呼ばれる | 自動 | `tests/fude/ui_spec.lua`「open_comment_input calls the callback once when the discard choice is delivered twice」 | | |
 | AC16 | 実際の PR で Approve を送信し、その返事が届く前にもう一度 `:FudeReviewSubmit` を実行したとき、この手順で PR に増える自分の Approve は 1 件になる | 手動 | 自分のレビューがまだ無い、approve できる PR でレビューを start → `:nmap <F5> <CR>:FudeReviewSubmit<CR>` を定義 → `:FudeReviewSubmit` → Approve → 本文を空のまま normal モードで `<F5>`（送信と 2 回目の実行が続けて走る）→ 出た種類の選択があれば Approve を選び本文を空で `<CR>` → 1 分待って PR の Conversation を開く → 自分の Approve が 1 件だけ表示される | | |
 | AC17 | `:FudeReviewSubmit` からの送信が gh のエラーで終わった後にもう一度 `:FudeReviewSubmit` を実行したとき、レビューの種類の選択（`ui.select_review_event`）が呼ばれる（既存の挙動） | 自動 | `tests/fude/commands_spec.lua`「FudeReviewSubmit opens the event select again after the submit failed」 | | |
+| AC18 | AC6 の場面で、本文を入力して `<CR>` で閉じたとき（下書きが有効で下書きのキーがある）、入力した本文が review の下書きとして保存され（`drafts.get(drafts.current_key("review"))` が入力した本文と等しい）、WARN `fude.nvim: Review submission already in progress (body saved as draft)` が出る | 自動 | `tests/fude/commands_spec.lua`「FudeReviewSubmit refused submit saves the typed body as a review draft」 | | |
 
 ## スコープ外
 - 1 回目の送信が終わった後の再送信を止めること・確認すること（GitHub は同じ人の Approve を何度でも受け付け、新しいコミットを再び Approve する使い方もある。確認の問い合わせも足さない）。
 - gh がエラーを返したのに GitHub 側では投稿できていた場合（タイムアウトなど）の再送信の重複の判定（投稿前にレビューの一覧を取ることはしない）。
 - `:FudeReviewSubmit` 以外の投稿（単独コメント、返信、PR コメント）の二重送信。
+- gh のプロセスが返事をしないまま終わらない場合に、送信中の印を外すこと（タイムアウトや強制送信は足さない。止まった gh のプロセスを終わらせるか Neovim を再起動すれば印は外れる）。（承認後に追加、D-008）
 
 ## 制約
 - 送信中の印は `config.state` に置かない（`reset_state()` で消え、stop → start で守りが外れるため。AC11〜AC13）。送信中の印は gh の返事（成功・失敗）が届いたら必ず外す。
@@ -62,3 +64,5 @@ GitHub の PR をレビューする fude.nvim の利用者。`:FudeReviewSubmit`
 
 | 日付 | 変更 | 理由 |
 |---|---|---|
+| 2026-12-05 | AC18 を追加（送る直前に断ったとき、入力した本文を review の下書きに保存する） | D-007（レビュー 1 周目の SHOULD R1-1） |
+| 2026-12-05 | スコープ外に「gh が返事をしない場合の印の解除」を追加 | D-008（レビュー 1 周目の SHOULD R1-2） |
