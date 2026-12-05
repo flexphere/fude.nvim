@@ -196,7 +196,9 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit refused submit saves the typed body as a review draft」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "mutation": "killed",
+      "red": "fail"
     }
   ],
   "verification": {
