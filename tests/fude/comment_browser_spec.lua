@@ -865,6 +865,119 @@ describe("comment browser d on a draft row", function()
 		assert.are.equal(0, draft_marks())
 	end)
 
+	it("clears the diff marker when the browser was closed before Yes", function()
+		local a = env.key("line", "a.lua", 1, 1)
+		local b = env.key("line", "b.lua", 2, 2)
+		env.store({
+			{ key = a, body = "draft body A", offset = -10 },
+			{ key = b, body = "draft body B", offset = -20 },
+		})
+		helpers.mock_diff({ ["a.lua"] = "a.lua" })
+		local buf = helpers.create_buf({ "line 1", "line 2" }, "/repo/a.lua")
+		vim.bo[buf].buftype = ""
+		vim.api.nvim_win_set_buf(0, buf)
+		require("fude.ui").refresh_extmarks()
+		local function draft_marks()
+			local found = 0
+			for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, config.state.ns_id, 0, -1, { details = true })) do
+				for _, chunk in ipairs(m[4].virt_text or {}) do
+					if type(chunk[1]) == "string" and chunk[1]:find("draft", 1, true) then
+						found = found + 1
+						break
+					end
+				end
+			end
+			return found
+		end
+		assert.are.equal(1, draft_marks())
+		local browser = env.open()
+		local idx = env.row_of(browser, function(e)
+			return e.type == "draft" and e.path == "a.lua"
+		end)
+		env.select_row(browser, idx)
+		press(browser.left_buf, "d")
+		-- the confirmation is still open when the browser goes away
+		browser_mod.close()
+		assert.is_nil(config.state.comment_browser)
+		env.answer("Yes")
+		assert.is_nil(env.drafts.get(a))
+		assert.are.equal(0, draft_marks())
+	end)
+
+	it("reports an error and keeps the row when the draft cannot be removed", function()
+		local a, b = env.key("line", "a.lua", 1, 1), env.key("line", "b.lua", 2, 2)
+		env.store({
+			{ key = a, body = "draft body A", offset = -10 },
+			{ key = b, body = "draft body B", offset = -20 },
+		})
+		local notified = {}
+		helpers.mock(vim, "notify", function(msg, level)
+			table.insert(notified, { msg = msg, level = level })
+		end)
+		-- drafts.json cannot be written: saving silently does nothing
+		helpers.mock(env.drafts, "save", function() end)
+		local browser = env.open()
+		local count = #browser.entries
+		env.select_row(browser, 2)
+		press(browser.left_buf, "d")
+		env.answer("Yes")
+		assert.are.equal("draft body B", env.drafts.get(b))
+		assert.are.equal(count, #browser.entries)
+		local errors, deleted = 0, 0
+		for _, n in ipairs(notified) do
+			if n.level == vim.log.levels.ERROR then
+				errors = errors + 1
+			end
+			if n.msg:find("Draft deleted", 1, true) then
+				deleted = deleted + 1
+			end
+		end
+		assert.are.equal(1, errors)
+		assert.are.equal(0, deleted)
+	end)
+
+	it("refuses to delete a draft whose restored text was edited in the input pane", function()
+		local issue = env.key("issue")
+		local line = env.key("line", "a.lua", 1, 1)
+		env.store({
+			{ key = issue, body = "issue draft body", offset = -10 },
+			{ key = line, body = "line draft body", offset = -20 },
+		})
+		local browser = env.open()
+		local idx = env.row_of(browser, function(e)
+			return e.type == "draft" and e.kind == "issue"
+		end)
+		env.select_row(browser, idx)
+		assert.are.same({ "issue draft body" }, vim.api.nvim_buf_get_lines(browser.lower_buf, 0, -1, false))
+		vim.api.nvim_buf_set_lines(browser.lower_buf, 0, -1, false, { "issue draft body, edited" })
+		press(browser.left_buf, "d")
+		assert.are.same({}, env.selects)
+		assert.are.equal("issue draft body", env.drafts.get(issue))
+		assert.are.same({ "issue draft body, edited" }, vim.api.nvim_buf_get_lines(browser.lower_buf, 0, -1, false))
+		env.check_invariant()
+	end)
+
+	it("still asks to delete a draft whose PR comment is being submitted", function()
+		local issue = env.key("issue")
+		local line = env.key("line", "a.lua", 1, 1)
+		env.store({
+			{ key = issue, body = "issue draft body", offset = -10 },
+			{ key = line, body = "line draft body", offset = -20 },
+		})
+		local browser = env.open()
+		local idx = env.row_of(browser, function(e)
+			return e.type == "draft" and e.kind == "issue"
+		end)
+		env.select_row(browser, idx)
+		env.server.hold = true
+		press(browser.lower_buf, "<CR>")
+		assert.are.same({ "Submitting..." }, vim.api.nvim_buf_get_lines(browser.lower_buf, 0, -1, false))
+		press(browser.left_buf, "d")
+		assert.are.equal(1, #env.selects)
+		env.answer("Yes")
+		assert.is_nil(env.drafts.get(issue))
+	end)
+
 	it("clears the restored draft from the input pane", function()
 		local issue = env.key("issue")
 		local line = env.key("line", "a.lua", 1, 1)

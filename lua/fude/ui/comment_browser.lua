@@ -564,10 +564,14 @@ local function create_browser(entries, issue_comments)
 	-- if it wasn't re-saved in the meantime (a mid-flight save is newer intent).
 	local pending_submit_key
 	local pending_submit_snapshot
+	-- True while the input pane shows the "Submitting..." placeholder (until the
+	-- request reports success or failure); the placeholder is not user text.
+	local submitting = false
 
 	-- Restore lower pane to default state after successful submit
 	local function restore_lower_after_submit()
 		vim.schedule(function()
+			submitting = false
 			if pending_submit_key then
 				drafts.remove_if_unchanged(pending_submit_key, pending_submit_snapshot)
 				pending_submit_key = nil
@@ -604,6 +608,7 @@ local function create_browser(entries, issue_comments)
 	-- Restore text to lower buffer on error
 	local function restore_lower_text(saved_lines)
 		vim.schedule(function()
+			submitting = false
 			if vim.api.nvim_buf_is_valid(lower_buf) then
 				vim.api.nvim_buf_set_lines(lower_buf, 0, -1, false, saved_lines)
 			end
@@ -734,6 +739,7 @@ local function create_browser(entries, issue_comments)
 		end
 
 		-- Show submitting state
+		submitting = true
 		if vim.api.nvim_buf_is_valid(lower_buf) then
 			vim.api.nvim_buf_set_lines(lower_buf, 0, -1, false, { "Submitting..." })
 		end
@@ -839,12 +845,34 @@ local function create_browser(entries, issue_comments)
 		if not key then
 			return
 		end
+		-- The input pane holds this draft with unsent changes: deleting would let
+		-- the rebuild drop or retarget that text, so ask to send or close it first.
+		local lower_text = vim.api.nvim_buf_is_valid(lower_buf) and get_lower_text(lower_buf) or ""
+		if
+			not submitting
+			and lower_text ~= ""
+			and lower_text ~= vim.trim(browser.restored_draft or "")
+			and lower_key_for_entry(entry, browser.mode, browser.edit_target) == key
+		then
+			vim.notify(
+				"fude.nvim: The input pane has unsent text for this draft. Submit or close it before deleting the draft",
+				vim.log.levels.WARN
+			)
+			return
+		end
 		vim.ui.select({ "Yes", "No" }, { prompt = "Delete this draft?" }, function(choice)
 			if choice ~= "Yes" then
 				return
 			end
 			drafts.remove(key)
+			-- drafts.save swallows write errors, so check the draft is really gone
+			if drafts.get(key) ~= nil then
+				vim.notify("fude.nvim: Failed to delete the draft", vim.log.levels.ERROR)
+				return
+			end
 			vim.notify("fude.nvim: Draft deleted", vim.log.levels.INFO)
+			-- The diff's draft marker goes even when the browser closed meanwhile
+			get_ui().refresh_visible_extmarks()
 			if browser.closing then
 				return
 			end
@@ -861,7 +889,6 @@ local function create_browser(entries, issue_comments)
 				browser.restored_draft = nil
 			end
 			rebuild(issue_comments)
-			get_ui().refresh_visible_extmarks()
 		end)
 	end
 

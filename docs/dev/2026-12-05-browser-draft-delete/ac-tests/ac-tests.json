@@ -103,5 +103,11 @@
     "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
     "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row updates the Threads count in the title at once\\s*$",
     "patch": "AC18.patch"
+  },
+  {
+    "ac": "AC19",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row refuses to delete a draft whose restored text was edited in the input pane\\s*$",
+    "patch": "AC19.patch"
   }
 ]

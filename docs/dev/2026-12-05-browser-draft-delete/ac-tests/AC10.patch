@@ -1,6 +1,6 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -1079,6 +1079,7 @@
+@@ -1106,6 +1106,7 @@
  						end)
  					end)
  				else

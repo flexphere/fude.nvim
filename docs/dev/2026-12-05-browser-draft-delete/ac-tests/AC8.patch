@@ -1,6 +1,6 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -848,19 +848,7 @@
+@@ -876,19 +876,7 @@
  			if browser.closing then
  				return
  			end
@@ -18,6 +18,6 @@
 -			end
 -			rebuild(issue_comments)
 +			refresh()
- 			get_ui().refresh_visible_extmarks()
  		end)
  	end
+ 

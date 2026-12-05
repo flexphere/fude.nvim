@@ -1,6 +1,6 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -905,7 +905,7 @@
+@@ -932,7 +932,7 @@
  	vim.keymap.set("n", "d", function()
  		local entry = current_entry()
  		if entry and entry.type == "draft" then

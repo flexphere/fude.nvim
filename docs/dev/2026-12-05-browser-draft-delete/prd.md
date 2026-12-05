@@ -18,7 +18,7 @@ comment browser（`:FudeReviewListComments`）に並ぶ、まだ投稿してい�
 fude.nvim でレビューする人（GitHub の PR レビュー・ローカルレビューの両方）。comment browser で書きかけの下書きを見返し、要らなくなったものを片付ける場面。
 
 ## 受け入れ基準
-用語: 「下書きの行」= `comments/data.merge_draft_entries` が作る `type = "draft"` の行（kind が `line` / `suggest` / `issue`）。行はその下書きのキーを `draft_key` の欄に持つ。テストは AC1〜AC13 と AC18 が `tests/fude/comment_browser_spec.lua`、AC14〜AC16 が `tests/fude/comments_spec.lua`。comment browser のテストは、断りがなければ GitHub のモード（`helpers.mock_gh` で gh を差し替え）で、下書きはそれぞれ別の本文にする。確認の選択は `vim.ui.select` をテストで差し替えて選ぶ。
+用語: 「下書きの行」= `comments/data.merge_draft_entries` が作る `type = "draft"` の行（kind が `line` / `suggest` / `issue`）。行はその下書きのキーを `draft_key` の欄に持つ。テストは AC1〜AC13・AC18・AC19 が `tests/fude/comment_browser_spec.lua`、AC14〜AC16 が `tests/fude/comments_spec.lua`。comment browser のテストは、断りがなければ GitHub のモード（`helpers.mock_gh` で gh を差し替え）で、下書きはそれぞれ別の本文にする。確認の選択は `vim.ui.select` をテストで差し替えて選ぶ。
 
 | # | 基準 | 種類 | 確かめる方法 | 結果 | 根拠 |
 |---|---|---|---|---|---|
@@ -40,6 +40,7 @@ fude.nvim でレビューする人（GitHub の PR レビュー・ローカル�
 | AC16 | （設計の検証から。形の性質 `MatchedKeyNotOnRow`）既存のスレッドの行（path `P0`、`line = 1`、`start_line` なし、コメント `c0`）があり、下書きが `line`・`P0`・L1-L1、`line`・`P0`・L1-L7、`reply`・`comment_id = c0` の 3 件のとき、どの下書きの行の `draft_key` も、L1-L1 の下書きと `reply` の下書きの `key` にならない | 自動 | `tests/fude/comments_spec.lua` `merge_draft_entries draft key`「never puts a matched draft's key on a draft row」 | | |
 | AC17 | 実際の Neovim で、下書きの行で `d` を押すと確認が出て、`Yes` で行が一覧から消える | 手動 | GitHub の PR かローカルレビューで `:FudeReviewStart`（ローカルなら `:FudeReviewLocal`）→ ある行で `:FudeReviewComment` に本文を書き「Save draft & close」→ `:FudeReviewListComments` → リストで `[draft]` の行にカーソルを置き `d` → `Delete this draft?` が出る → `Yes` → 行が一覧から消え、ファイルのその行の `draft` の印も消えている | 未確認 | |
 | AC18 | AC6 と同じ場面で `d` → `Yes` を選んだとき、gh の応答を返す前に、リストのペインの窓のタイトルが ` Threads (<残りの行数>) `（消す前より 1 少ない数）になる | 自動 | `comment browser d on a draft row`「updates the Threads count in the title at once」 | | |
+| AC19 | 下の入力欄に `issue` の下書きが復元され、その本文を書き換えた状態でその下書きの行で `d` を押したとき、`vim.ui.select` が呼ばれず、`drafts.get` で下書きが元の本文のまま残り、入力欄の本文も書き換えたまま残る | 自動 | `tests/fude/comment_browser_spec.lua` `comment browser d on a draft row`「refuses to delete a draft whose restored text was edited in the input pane」 | | |
 
 ## 設計の検証
 TLA+ と Alloy で検証した。仕様と出力は `docs/dev/2026-12-05-browser-draft-delete/tla/`（`BrowserDraftDelete.tla`、守りは定数 `GuardCapture`・`GuardConfirm`・`GuardLower`・`GuardSync`）と `docs/dev/2026-12-05-browser-draft-delete/alloy/`（`DraftRowKey.als`）にある。TLA+ の大きさ: 下書きのキー 3 つ（PR コメントの I、行の L1・L2）、スレッドの行 T、PR 全体のコメントの行 P（送信か他人の書き込みでできる）、`MaxClock = 8`（守りあり）/ `7`（守りを外した版）。Alloy の大きさ: `for 4`。
@@ -90,6 +91,7 @@ TLA+ と Alloy で検証した。仕様と出力は `docs/dev/2026-12-05-browser
 - 既存のスレッドの行・PR 全体の行に付いた下書き（`✎draft` の印。`reply` / `edit` / PR コメントの下書き）の削除。それらの行の `d` は今どおりコメントを削除する。
 - リストのペインの下書きでない行での `d`（コメントの削除をリストから行うこと）。
 - 複数の下書きをまとめて消すこと、消した下書きを元に戻すこと。
+- 編集中（`e`）に一覧が作り直されたとき（`R`・送信後・下書きの削除）に編集の状態（mode と `edit_target`）が失われ、`<CR>` で新しい返信として投稿されうる問題（以前からある。別 Issue で扱う）。
 - `:FudeReviewSubmit` の本文（`review`）・PR 作成 / 編集（`pr_create` / `pr_edit`）の下書き（comment browser に出ない）。
 
 ## 制約
@@ -99,6 +101,7 @@ TLA+ と Alloy で検証した。仕様と出力は `docs/dev/2026-12-05-browser
 - 既存のスレッドの行の `d`（コメント削除の流れ、保留中のレビューがあるときの止め方）を変えない。
 - GitHub に何も送らない（下書きはローカルだけのもの）。
 - `Yes` で下の入力欄を空にするのは、入力欄の対象が消した下書きで、復元したまま手を加えていないときだけ。打ち直した本文は残す（閉じるときに新しい本文として保存できる）。その場の作り直しが `update_right_panes` で入力欄を置き換えることで満たしてもよい。
+- 下の入力欄の対象が `d` を押した行の下書きで、入力欄の本文に手が加わっているときは、`d` は確認を出さずに WARN（入力欄に未送信の本文があるので、送信するか閉じてから消す、の趣旨）で拒み、何も消さない。
 - `Yes` で消したら、GitHub からの再取得（`fetch_issue_comments`）を待たずに、手元のデータ（今のコメント・PR 全体のコメントと `drafts.list_drafts()`）で一覧をその場で作り直し、行と件数（窓のタイトル ` Threads (<n>) `）をすぐに合わせる。GitHub からの再取得は、してもしなくてもよい（するなら、その結果でもう一度作り直す）。
 - CLAUDE.md の規則: 純粋な関数はテストを足す、`make all` が通る、`README.md`・`doc/fude.txt`・`CLAUDE.md` の Architecture（`ui/comment_browser.lua`、`drafts.lua`、`comments/data.lua` の記述）を更新する。
 - 関係するモジュール: `lua/fude/ui/comment_browser.lua`（`d` の割り当て、`refresh`、下の入力欄）、`lua/fude/comments/data.lua`（`merge_draft_entries`）、`lua/fude/drafts.lua`（`remove`・`list_drafts`）、`lua/fude/ui/extmarks.lua`（`draft` の印）。
@@ -115,3 +118,5 @@ TLA+ と Alloy で検証した。仕様と出力は `docs/dev/2026-12-05-browser
 
 | 日付 | 変更 | 理由 |
 |---|---|---|
+| 2026-12-05 | 制約に「入力欄の対象が押した行の下書きで本文に手が加わっているときは d を WARN で拒む」を足し、AC19 を追加 | D-010（レビュー 1 周目の MUST R1-1） |
+| 2026-12-05 | スコープ外に「編集中に一覧が作り直されると編集の状態が失われる問題（以前から）」を追加 | D-011（レビュー 1 周目の SHOULD R1-4） |

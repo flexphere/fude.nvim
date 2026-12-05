@@ -1,0 +1,24 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -845,21 +845,6 @@
+ 		if not key then
+ 			return
+ 		end
+-		-- The input pane holds this draft with unsent changes: deleting would let
+-		-- the rebuild drop or retarget that text, so ask to send or close it first.
+-		local lower_text = vim.api.nvim_buf_is_valid(lower_buf) and get_lower_text(lower_buf) or ""
+-		if
+-			not submitting
+-			and lower_text ~= ""
+-			and lower_text ~= vim.trim(browser.restored_draft or "")
+-			and lower_key_for_entry(entry, browser.mode, browser.edit_target) == key
+-		then
+-			vim.notify(
+-				"fude.nvim: The input pane has unsent text for this draft. Submit or close it before deleting the draft",
+-				vim.log.levels.WARN
+-			)
+-			return
+-		end
+ 		vim.ui.select({ "Yes", "No" }, { prompt = "Delete this draft?" }, function(choice)
+ 			if choice ~= "Yes" then
+ 				return

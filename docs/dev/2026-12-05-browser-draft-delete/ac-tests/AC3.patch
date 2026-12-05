@@ -1,7 +1,7 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -839,7 +839,7 @@
- 		if not key then
+@@ -860,7 +860,7 @@
+ 			)
  			return
  		end
 -		vim.ui.select({ "Yes", "No" }, { prompt = "Delete this draft?" }, function(choice)

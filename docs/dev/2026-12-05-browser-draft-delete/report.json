@@ -15,7 +15,18 @@
       "detail": "lint・format-check・テスト（43 spec、失敗 0）・check-state-deps・check-purity・check-docs・check-doc-lang すべて通過"
     }
   ],
-  "attention": [],
+  "attention": [
+    {
+      "text": "承認後に PRD を変えた点（1）: 下の入力欄で書き換え中の下書きの行で d を押すと、確認を出さずに WARN で拒み、何も消さないようにしました（AC19）。レビューで、書き換えた本文が 0 件で閉じて失われる、または無関係なスレッドへの返信として投稿されうると分かったためです。戻すには PRD の制約の該当の 1 文と AC19 を消し、delete_draft の拒む分岐を外します（その場合は別の直し方が要ります）。",
+      "ref": "D-010 · 重要度 高",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "承認後に PRD を変えた点（2）: 編集中（e）に一覧が作り直されると編集が返信に変わる以前からの問題を、スコープ外に書きました（直していません）。直すなら別の作業として指示してください。",
+      "ref": "D-011 · 重要度 中",
+      "kind": "PRD 変更"
+    }
+  ],
   "acceptance": [
     {
       "id": "AC1",
@@ -160,6 +171,12 @@
       "how": "`comment browser d on a draft row`「updates the Threads count in the title at once」",
       "red": "fail",
       "mutation": "killed"
+    },
+    {
+      "id": "AC19",
+      "text": "下の入力欄に issue の下書きが復元され、その本文を書き換えた状態でその下書きの行で d を押したとき、vim.ui.select が呼ばれず、drafts.get で下書きが元の本文のまま残り、入力欄の本文も書き換えたまま残る",
+      "verify": "auto",
+      "how": "tests/fude/comment_browser_spec.lua comment browser d on a draft row「refuses to delete a draft whose restored text was edited in the input pane」"
     }
   ],
   "prd": {
@@ -170,7 +187,8 @@
       "既存のスレッドの行・PR 全体の行に付いた下書き（✎draft）の削除",
       "リストのペインの下書きでない行での d（コメント削除）",
       "複数の下書きのまとめての削除、元に戻すこと",
-      "review / pr_create / pr_edit の下書き"
+      "review / pr_create / pr_edit の下書き",
+      "編集中（e）に一覧が作り直されたとき編集の状態が失われ、返信として投稿されうる問題（以前から。別 Issue）"
     ],
     "constraints": [
       "消す前に Delete this draft?（Yes / No）で確かめ、Yes のときだけ消す",
@@ -179,9 +197,23 @@
       "GitHub に何も送らない",
       "Yes で入力欄を空にするのは復元したまま手を加えていないときだけ",
       "README.md・doc/fude.txt・CLAUDE.md を更新する",
-      "Yes で消したら、GitHub からの再取得を待たずに手元のデータで一覧を作り直し、行と件数をすぐ合わせる"
+      "Yes で消したら、GitHub からの再取得を待たずに手元のデータで一覧を作り直し、行と件数をすぐ合わせる",
+      "入力欄の対象が押した行の下書きで本文に手が加わっているときは、d は確認を出さず WARN で拒み、何も消さない"
     ],
-    "changes": [],
+    "changes": [
+      {
+        "date": "2026-12-05",
+        "change": "制約に「書き換え中の下書きの d は WARN で拒む」を足し、AC19 を追加",
+        "reason": "D-010（R1-1）",
+        "field": "AC19"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "スコープ外に「編集中に一覧が作り直されると編集の状態が失われる問題（以前から）」を追加",
+        "reason": "D-011（R1-4）",
+        "field": "スコープ外"
+      }
+    ],
     "verification": [
       "固定のテスト: make all"
     ],
@@ -360,9 +392,169 @@
       "impact": "lua/fude/ui/comment_browser.lua の rebuild",
       "revisit": "close_browser が閉じる対象を引数で受け取るように変わったとき",
       "refs": "T2"
+    },
+    {
+      "id": "D-010",
+      "title": "入力欄で書き換え中の下書きの d は WARN で拒む",
+      "at": "2026-12-05 11:05",
+      "phase": "レビュー",
+      "severity": "高",
+      "severityReason": "直さないと打った本文が失われるか、無関係なスレッドへ誤って公開投稿されうる",
+      "by": "判断役",
+      "background": "レビュー 1 周目の MUST（R1-1）: 復元した PR コメントの下書きを書き換えてから d → Yes すると、0 件で閉じて本文が失われるか、次のスレッドの返信として投稿されうる。",
+      "options": [
+        "書き換え中は d を拒む（WARN、何も消さない）",
+        "書き換え中でも入力欄を空にする（本文を失う）",
+        "消したあとも入力欄を PR コメントの入力として保ち、0 件でも閉じない"
+      ],
+      "decided": "書き換え中は d を拒む（WARN、何も消さない）",
+      "reason": "打った本文を黙って捨てない。保存先は同じキーなので消す意味が薄い。条件 1 つで済み、既存の流れに手を入れない。",
+      "impact": "PRD の制約と AC19、comment_browser の delete_draft",
+      "revisit": "入力欄の対象を選んでいる行と切り離して持つ仕組みが入ったとき／書き換え中でも消したいという要望が来たとき",
+      "refs": "R1-1, AC19",
+      "prdChange": true
+    },
+    {
+      "id": "D-011",
+      "title": "編集中に一覧が作り直されると編集が返信に変わる問題は直さない（スコープ外）",
+      "at": "2026-12-05 11:05",
+      "phase": "レビュー",
+      "severity": "中",
+      "severityReason": "起きると編集のつもりの本文が返信として公開されうるが、以前からあり、今回の変更で頻度は変わらない",
+      "by": "判断役",
+      "background": "レビュー 1 周目の SHOULD（R1-4）。作り直す前の refresh でも同じ動きだった。",
+      "options": [
+        "直さない（スコープ外として報告に載せる）",
+        "直す（作り直しでも編集の状態を保つ）"
+      ],
+      "decided": "直さない（スコープ外として報告に載せる）",
+      "reason": "PRD の範囲を広げない。直すと R と送信後の流れの挙動も変わり、別 Issue で設計するべき大きさ。",
+      "impact": "PRD のスコープ外に 1 行",
+      "revisit": "新しい経路がカーソルを動かさずに編集中の rebuild を呼ぶようになったとき／誤投稿の報告が来たとき",
+      "refs": "R1-4",
+      "prdChange": true
     }
   ],
-  "reviews": [],
+  "reviews": [
+    {
+      "round": 1,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 1,
+      "should": 3,
+      "may": 2,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC13",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC14",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC15",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC16",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC18",
+          "mutation": "killed"
+        }
+      ],
+      "findings": [
+        {
+          "id": "R1-1",
+          "severity": "MUST",
+          "text": "手を加えた PR コメントの下書きを d で消すと、0 件で閉じて本文が失われるか、別スレッドの返信として投稿されうる（comment_browser.lua delete_draft / rebuild）",
+          "response": "（対応中）"
+        },
+        {
+          "id": "R1-2",
+          "severity": "SHOULD",
+          "text": "確認のあいだに browser が閉じると diff の draft の印が残る",
+          "response": "（対応中）"
+        },
+        {
+          "id": "R1-3",
+          "severity": "SHOULD",
+          "text": "drafts.json の書き込みに失敗しても Draft deleted と出る",
+          "response": "（対応中）"
+        },
+        {
+          "id": "R1-4",
+          "severity": "SHOULD",
+          "text": "編集中に一覧が作り直されると編集が返信に変わる（以前からある問題）",
+          "response": "直さない（D-011。スコープ外に書いた）"
+        },
+        {
+          "id": "R1-5",
+          "severity": "MAY",
+          "text": "delete_draft の入力欄を空にする処理は rebuild と重複している",
+          "response": "直さない（任意。PRD の制約の守りとして明示に残す）"
+        },
+        {
+          "id": "R1-6",
+          "severity": "MAY",
+          "text": "左のペインの footer が長く d delete draft が見えにくい",
+          "response": "直さない（任意。以前から切れていた）"
+        }
+      ]
+    }
+  ],
   "unresolved": [],
   "tasks": [
     {
