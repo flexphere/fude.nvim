@@ -698,6 +698,10 @@ File opening position                                 *fude-file-position*
     Left pane: one entry per review thread, sorted by its latest comment
     time (newest first). Separate threads remain separate even when
     they end on the same line. Replies stay with their own thread.
+    The selected thread stays selected after a refresh (`R`, or the
+    refresh after a reply, edit, delete or new comment), even when it
+    moves in the list, and the browser reopens on it within the same
+    review session.
       - Review comments: `date  @author  path:line`
       - Multi-line threads use `path:L15-L20` instead of `path:line`.
       - PR-level comments: `date  PR Comment`

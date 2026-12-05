@@ -528,3 +528,119 @@ describe("comment browser open helpers", function()
 		assert.are.same({}, browser_mod.find_thread_comments(nil, issues))
 	end)
 end)
+
+describe("comment browser selection memory", function()
+	local function thread_comments(b_newer)
+		return {
+			{ id = 1, path = "a.lua", line = 3, body = "thread-A", user = { login = "me" }, created_at = "2026-01-01" },
+			{ id = 2, path = "b.lua", line = 3, body = "thread-B", user = { login = "me" }, created_at = "2026-01-02" },
+			b_newer and {
+				id = 3,
+				in_reply_to_id = 2,
+				path = "b.lua",
+				line = 3,
+				body = "reply-to-B",
+				user = { login = "me" },
+				created_at = "2026-01-05",
+			} or nil,
+		}
+	end
+	local function set_comments(b_newer)
+		config.state.comments = thread_comments(b_newer)
+		config.state.comment_map = data.build_comment_map(config.state.comments)
+	end
+	local function upper_text()
+		local browser = config.state.comment_browser
+		return table.concat(vim.api.nvim_buf_get_lines(browser.upper_buf, 0, -1, false), "\n")
+	end
+	local function select_thread(root_body)
+		local browser = config.state.comment_browser
+		local n
+		for i, entry in ipairs(browser.entries) do
+			if entry.comments[1].body == root_body then
+				n = i
+			end
+		end
+		vim.api.nvim_set_current_win(browser.left_win)
+		vim.api.nvim_win_set_cursor(browser.left_win, { n, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = browser.left_buf })
+	end
+
+	before_each(function()
+		config.setup({ drafts = { enabled = false } })
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 42
+		set_comments(false)
+		helpers.mock(require("fude.diff"), "get_repo_root", function()
+			return "/repo"
+		end)
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			cb({})
+		end)
+		helpers.mock(vim, "notify", function() end)
+	end)
+	after_each(function()
+		browser_mod.close()
+		helpers.cleanup()
+	end)
+
+	it("keeps the selected thread after a refresh reorders the list", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_thread("thread-A")
+		assert.is_truthy(upper_text():find("thread-A", 1, true))
+		config.state.comments = {
+			thread_comments(false)[1],
+			thread_comments(false)[2],
+			{ id = 4, in_reply_to_id = 1, path = "a.lua", line = 3, body = "reply-to-A", created_at = "2026-01-09" },
+		}
+		config.state.comment_map = data.build_comment_map(config.state.comments)
+		press(browser.left_buf, "R")
+		assert.are.equal(1, browser.entries[1].comments[1].id)
+		assert.are.equal(1, vim.api.nvim_win_get_cursor(browser.left_win)[1])
+		assert.is_truthy(upper_text():find("reply-to-A", 1, true))
+		select_thread("thread-B")
+		assert.is_truthy(upper_text():find("thread-B", 1, true))
+		press(browser.left_buf, "R")
+		assert.are.equal(2, vim.api.nvim_win_get_cursor(browser.left_win)[1])
+		assert.is_truthy(upper_text():find("thread-B", 1, true))
+	end)
+
+	it("falls back to the clamped index when the selected thread is gone", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_thread("thread-A")
+		config.state.comments = { thread_comments(false)[2] }
+		config.state.comment_map = data.build_comment_map(config.state.comments)
+		press(browser.left_buf, "R")
+		assert.are.equal(1, #browser.entries)
+		assert.are.equal(1, vim.api.nvim_win_get_cursor(browser.left_win)[1])
+		assert.is_truthy(upper_text():find("thread-B", 1, true))
+	end)
+
+	it("reopens on the thread last viewed in the same session", function()
+		browser_mod.open()
+		select_thread("thread-A")
+		browser_mod.close()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		assert.are.equal(2, vim.api.nvim_win_get_cursor(browser.left_win)[1])
+		assert.is_truthy(upper_text():find("thread-A", 1, true))
+	end)
+
+	it("starts at the first entry in a new session", function()
+		browser_mod.open()
+		select_thread("thread-A")
+		browser_mod.close()
+		config.reset_state()
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 42
+		set_comments(false)
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		assert.are.equal(1, vim.api.nvim_win_get_cursor(browser.left_win)[1])
+		assert.is_truthy(upper_text():find("thread-B", 1, true))
+	end)
+end)
