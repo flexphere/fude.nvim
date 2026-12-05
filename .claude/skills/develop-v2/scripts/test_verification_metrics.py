@@ -75,7 +75,7 @@ document.getElementById("main").children.filter(e => e.tagName === "SECTION").fo
 process.stdout.write(JSON.stringify(out));
 """
 
-# AC14 の性質 3 つ: result が holds・holds・violated、guard.result が violated・holds・無し
+# TLA+ だけの性質 3 つ: result が holds・holds・violated、guard.result が violated・holds・無し
 VERIFICATION_USED = {
     "used": True,
     "runs": [],
@@ -106,7 +106,7 @@ VERIFICATION_USED = {
     ],
 }
 
-# AC16 の性質 3 つ: tool が tla・無し・alloy、result が holds・holds・violated、
+# TLA+ と Alloy の性質 3 つ: tool が tla・無し・alloy、result が holds・holds・violated、
 # guard.result が violated・holds・無し
 VERIFICATION_TOOLS = {
     "used": True,
@@ -202,7 +202,7 @@ class BuildMetricsVerification(Tmp):
         self.assertEqual(m["verification"], METRICS_UNUSED)
 
     def test_build_metrics_counts_verification_tools(self):
-        # AC16: tool の無い性質は tla に数える
+        # tool の無い性質は tla に数える
         m = self.build_metrics({"slug": "x", "verification": VERIFICATION_TOOLS})
         self.assertIsInstance(m.get("verification"), dict)
         self.assertEqual(m["verification"].get("tools"), {"tla": 2, "alloy": 1})
@@ -210,7 +210,7 @@ class BuildMetricsVerification(Tmp):
 
 class AggregateVerification(Tmp):
     def test_aggregate_metrics_shows_verification_column(self):
-        # AC14・AC16 の metrics.json と verification が null の metrics.json を別々のディレクトリに置く
+        # TLA+ だけ・TLA+ と Alloy の metrics.json と verification が null の metrics.json を別々のディレクトリに置く
         cases = [
             ("2026-11-01-used", "2026-11-01", METRICS_USED),
             ("2026-11-02-unused", "2026-11-02", METRICS_UNUSED),
@@ -244,7 +244,7 @@ class AggregateVerification(Tmp):
 
 
     def test_aggregate_metrics_shows_alloy_count(self):
-        # AC17: AC16 の metrics.json を docs/dev/ の下に置いて集計する
+        # TLA+ と Alloy の metrics.json を docs/dev/ の下に置いて集計する
         m = self.build_metrics({"slug": "x", "verification": VERIFICATION_TOOLS})
         name = "2026-11-04-alloy"
         m.update({"schema": 1, "slug": name, "date": "2026-11-04"})
@@ -316,6 +316,17 @@ class ToolsAndRemovedSteps(Tmp):
         # tool の無い性質は TLA+ に数える。どちらの道具も 1 つ以上あるので、両方を使ったことが分かる
         self.assertEqual(v.get("tools"), {"tla": 2, "alloy": 2})
         self.assertEqual((v.get("holds"), v.get("violated")), (3, 1))
+
+    def test_keeps_counting_past_judge_decisions(self):
+        """過去の記録の、ユーザーでも作業する側でもない役が決めた判断は数え続ける"""
+        past = dict(REPORT_WITHOUT_REMOVED)
+        past["decisions"] = [
+            {"id": "D-001", "title": "x", "by": "ユーザー"},
+            {"id": "D-002", "title": "y", "by": "\u5224\u65ad\u5f79"},
+            {"id": "D-003", "title": "z", "by": "\u5224\u65ad\u5f79"},
+        ]
+        m = self.build_metrics(past, STATE_WITHOUT_REMOVED)
+        self.assertEqual(m["decisions"]["by_judge"], 2)
 
     def test_builds_metrics_and_page_without_removed_steps(self):
         """red・壊しての確認・基準の点検の記録が無くても指標とページを作れる（AC5）"""

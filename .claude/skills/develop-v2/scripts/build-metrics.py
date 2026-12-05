@@ -11,7 +11,7 @@
 （過去の metrics.json と並べて集計できるように）。
 - hearing.ac_checks / ac_check_findings（受け入れ基準の点検）: state.json に無ければ null
 - implementation.acceptance の red_* / mutation_* / auto_without_mutation: どの基準にも red / mutation が無ければ null
-- decisions.by_judge（決める役のエージェントが決めた判断の数）: 常に null
+- decisions.by_judge（決める役のエージェントが決めた判断の数）: `by` がユーザーでも作業する側でもない判断の数。無ければ null（過去の記録の数を保つ）
 - decisions.escalated_to_user: どの判断にも escalated が無ければ null
 
 最上位の verification は、report.json の verification（TLA+・Alloy による設計の検証）から数える。
@@ -227,8 +227,8 @@ def build(report, state):
         },
         "decisions": {
             "total": len(decs),
-            # 決める役のエージェントが決めた判断の数。今の流れにその役はいないので null（形は過去の metrics.json と揃える）
-            "by_judge": None,
+            # 決める役のエージェントが決めた判断の数（過去の記録だけ）。今の流れには無いので null
+            "by_judge": count(decs, lambda d: d.get("by") not in (None, "ユーザー", "作業する側")) or None,
             "high": count(decs, lambda d: d.get("severity") == "高"),
             # 「人が決めるべき」と返された判断（escalated: true）。どの判断にも escalated が無ければ null
             "escalated_to_user": count(decs, lambda d: d.get("escalated") is True)

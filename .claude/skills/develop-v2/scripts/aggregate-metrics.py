@@ -176,7 +176,7 @@ def main():
     miss = [m for m in recent if (g(m, "copilot", "fixed", default=0) or 0) > 0 or (m.get("_fixes") or [])]
     if len(miss) >= 2:
         signals.append(
-            f"レビュー役の見逃し: 直近 {k} 件中 {len(miss)} 件で、MUST 0 のあとに Copilot の指摘で直した、"
+            f"レビュー役の見逃し: 直近 {k} 件中 {len(miss)} 件で、レビューのあとに Copilot の指摘で直した、"
             "またはマージ後の fix 候補がある → §4.2 案 4（レビュー役の観点別並列化）または案 5（直したあとにもう 1 回のレビュー）を検討"
         )
     req = [m for m in recent if g(m, "revisions", "requirement_change", default=0) > 0
@@ -188,7 +188,7 @@ def main():
         )
     esc = [m for m in recent if g(m, "decisions", "escalated_to_user", default=0) > 0]
     if len(esc) >= 3:
-        signals.append(f"人への差し戻し: 直近 {k} 件中 {len(esc)} 件で判断が「人が決めるべき」と差し戻された → ヒアリングで先に決めるべき論点の見直しを検討")
+        signals.append(f"人への差し戻し: 直近 {k} 件中 {len(esc)} 件で判断が「人が決めるべき」と差し戻された → 計画で先に決めるべき論点の見直しを検討")
     capped = [
         m for m in recent
         if g(m, "implementation", "review_end", "capped_revisions", default=0) > 0
