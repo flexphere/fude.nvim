@@ -1890,6 +1890,27 @@ describe("merge_draft_entries", function()
 		assert.are.equal("new", out[1].body)
 	end)
 
+	it("puts the drafts.json key on synthesized draft rows only", function()
+		local entries = {
+			{ type = "review", path = "a.lua", line = 1, comments = { { id = 1 } } },
+		}
+		local out = data.merge_draft_entries(entries, {
+			{ key = "k:line", kind = "line", path = "b.lua", start_line = 7, end_line = 7, body = "new" },
+			{ key = "k:issue", kind = "issue", body = "prc" },
+			{ key = "k:reply", kind = "reply", comment_id = 1, body = "r" },
+		}, "/repo", fmt)
+		local keys = {}
+		for _, e in ipairs(out) do
+			if e.type == "draft" then
+				keys[e.kind] = e.draft_key
+			else
+				assert.is_true(e.has_draft)
+				assert.is_nil(e.draft_key)
+			end
+		end
+		assert.are.same({ line = "k:line", issue = "k:issue" }, keys)
+	end)
+
 	it("synthesizes a draft row for a new issue draft", function()
 		local out = data.merge_draft_entries({}, {
 			{ kind = "issue", body = "prc", saved_at = "t" },
