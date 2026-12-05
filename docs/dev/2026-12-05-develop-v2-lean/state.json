@@ -1,0 +1,41 @@
+{
+  "slug": "develop-v2-lean",
+  "title": "/develop-v2 を /develop + 任意の設計検証に作り直す",
+  "branch": "feat/develop-v2-lean",
+  "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-dev-develop-v2-lean",
+  "phase": "implementing",
+  "_phase_values": "hearing | prd_approval | implementing | reviewing | pr | reporting | revising | done（scripts/set-phase.py で進める）",
+  "phase_history": [
+    {
+      "phase": "hearing",
+      "at": "2026-12-05T14:15:21+09:00"
+    },
+    {
+      "phase": "prd_approval",
+      "at": "2026-12-05T14:18:40+09:00"
+    },
+    {
+      "phase": "implementing",
+      "at": "2026-12-05T15:03:40+09:00"
+    }
+  ],
+  "hearing": {
+    "questions_asked": 4,
+    "prd_drafts": 1,
+    "ac_checks": 0,
+    "ac_check_findings": 0
+  },
+  "agents": {
+    "reviewer": null,
+    "judge": null,
+    "_note": "SendMessage で続けて頼むための ID（セッションをまたぐと使えない）"
+  },
+  "review_outcomes": [],
+  "_review_outcomes_note": "レビューが終わるたびに {\"revision\": 1, \"ended\": \"must0\" | \"capped\", \"rounds\": 3} を足す（Copilot 対応のあとのレビューには \"after\": \"copilot\" も付ける）",
+  "pr": {
+    "number": null,
+    "url": null
+  },
+  "revision": 1,
+  "report_url": "https://claude.ai/artifact/6McQcWpFwPEiASyvn1cuJ6"
+}
