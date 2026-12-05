@@ -1036,6 +1036,11 @@ File opening position                                 *fude-file-position*
     a restored draft without editing it keeps the draft and does not
     submit; clear the body first to skip it.
 
+    While a submission is still being sent to GitHub, running
+    |:FudeReviewSubmit| again (directly, through |:FudeCommandRepeat| or
+    the palette) is refused with a warning, so the review is not posted
+    twice.
+
 :FudeReviewReload                                  *:FudeReviewReload*
     Reload review data. In GitHub review mode, fetches the latest
     comments, changed files, viewed file states, and PR commits in
