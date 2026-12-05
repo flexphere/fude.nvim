@@ -119,16 +119,21 @@
     "used": true,
     "runs": [
       { "config": "ExportJobs.cfg", "result": "timeout", "seconds": 600, "constants": { "Users": 3, "MaxRows": 5 } },
-      { "config": "ExportJobs.cfg", "result": "ok", "states": { "generated": 48213, "distinct": 9604 }, "depth": 23, "seconds": 41.2, "constants": { "Users": 2, "MaxRows": 3 } },
+      { "tool": "tla", "config": "ExportJobs.cfg", "result": "ok", "states": { "generated": 48213, "distinct": 9604 }, "depth": 23, "seconds": 41.2, "constants": { "Users": 2, "MaxRows": 3 } },
       { "config": "ExportJobs_no_lock.cfg", "result": "violation", "violation": { "kind": "invariant", "name": "OneExportPerUser", "steps": 5 }, "states": { "generated": 3120, "distinct": 811 }, "seconds": 4.8, "constants": { "Users": 2, "MaxRows": 3 } },
       { "config": "ExportJobs_no_cancel_check.cfg", "result": "ok", "states": { "generated": 51007, "distinct": 10233 }, "seconds": 44.0, "constants": { "Users": 2, "MaxRows": 3 } },
       { "config": "ExportJobs_liveness.cfg", "result": "violation", "violation": { "kind": "temporal", "name": null, "steps": 7 }, "states": { "generated": 48213, "distinct": 9604 }, "seconds": 58.6, "constants": { "Users": 2, "MaxRows": 3 } },
-      { "config": "ExportJobs_no_timeout_flag.cfg", "result": "violation", "violation": { "kind": "invariant", "name": "NoRowAfterTimeout", "steps": 4 }, "states": { "generated": 1544, "distinct": 402 }, "seconds": 2.9, "constants": { "Users": 2, "MaxRows": 3 } }
+      { "config": "ExportJobs_no_timeout_flag.cfg", "result": "violation", "violation": { "kind": "invariant", "name": "NoRowAfterTimeout", "steps": 4 }, "states": { "generated": 1544, "distinct": 402 }, "seconds": 2.9, "constants": { "Users": 2, "MaxRows": 3 } },
+      { "tool": "alloy", "command": "UniqueFilePerJob", "scope": "for 4", "result": "ok", "seconds": 1.8 },
+      { "tool": "alloy", "command": "UniqueFilePerJob_unguarded", "scope": "for 4", "result": "ok", "seconds": 0.9 },
+      { "tool": "alloy", "command": "FilterKeysResolve", "scope": "for 5 but 3 Company", "result": "ok", "seconds": 3.4 },
+      { "tool": "alloy", "command": "FilterKeysResolve_unguarded", "scope": "for 5 but 3 Company", "result": "violation", "violation": { "kind": "expectation", "command": "FilterKeysResolve_unguarded" }, "seconds": 3.1 }
     ],
     "properties": [
       {
         "name": "OneExportPerUser",
         "kind": "invariant",
+        "tool": "tla",
         "text": "同じ利用者の出力は、同時に 1 つしか走らない",
         "result": "holds",
         "guard": { "config": "ExportJobs_no_lock.cfg", "result": "violated", "steps": 5 },
@@ -158,6 +163,24 @@
         "guard": { "config": "ExportJobs_no_timeout_flag.cfg", "result": "violated", "steps": 4 },
         "ac": "AC6",
         "handling": "設計を変更"
+      },
+      {
+        "name": "UniqueFilePerJob",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "出力の一時ファイルの名前は、同時に走る出力どうしで重ならない",
+        "result": "holds",
+        "guard": { "command": "UniqueFilePerJob_unguarded", "result": "violated" },
+        "ac": "AC6"
+      },
+      {
+        "name": "FilterKeysResolve",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "絞り込みの状態のキーは、どれも会社の持つ状態のどれか 1 つを指す",
+        "result": "holds",
+        "guard": { "command": "FilterKeysResolve_unguarded", "result": "holds" },
+        "ac": "AC2"
       }
     ]
   },

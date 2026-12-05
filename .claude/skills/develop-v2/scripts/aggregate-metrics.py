@@ -7,8 +7,9 @@
 - `--git` を付けると、各開発の PR の squash コミット（件名の `(#<番号>)`）が触ったファイルを、
   マージ後 `--days` 日以内に触った `fix` のコミットを「マージ後の不具合の候補」として数える。
   候補であり、本当にその開発が原因かは人が確かめる。
-- 「設計の検証」の列は TLA+ による検証の結果を `性質 N・破れた V・守り外し G/N`（G は守りを外した版で
-  違反が出た性質の数）で出す。検証しなかった開発は `検証なし`、欄の無い古い metrics.json は `—`。
+- 「設計の検証」の列は TLA+・Alloy による検証の結果を `性質 N・破れた V・守り外し G/N`（G は守りを外した版で
+  違反が出た性質の数）で出す。Alloy の性質があれば `性質 N（Alloy M）・…` と、N のうち Alloy の性質の数 M を添える。
+  検証しなかった開発は `検証なし`、欄の無い古い metrics.json は `—`。
 - HARNESS.md §4.2 の着手のきっかけに当たりそうな傾向を「シグナル」として出す。目安であり、
   決めるのは /harness-audit でのユーザーの判断。
 """
@@ -90,7 +91,10 @@ def verification_cell(m):
     if v.get("used") is not True:
         return "検証なし"
     n = g(v, "properties", default=0)
-    return f"性質 {n}・破れた {g(v, 'violated', default=0)}・守り外し {g(v, 'guard_violated', default=0)}/{n}"
+    # Alloy の性質があれば数を添える（tools の無い古い metrics.json と Alloy が 0 なら今のまま）
+    alloy = g(v, "tools", "alloy", default=0)
+    count = f"{n}（Alloy {alloy}）" if isinstance(alloy, int) and alloy > 0 else n
+    return f"性質 {count}・破れた {g(v, 'violated', default=0)}・守り外し {g(v, 'guard_violated', default=0)}/{n}"
 
 
 def main():

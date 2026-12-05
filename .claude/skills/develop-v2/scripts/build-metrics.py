@@ -7,11 +7,12 @@
 書くのではなく、記録から機械的に数える（自己申告の揺れを避けるため）。
 欠けている欄は null にし、推測で埋めない。
 
-最上位の verification は、report.json の verification（TLA+ による設計の検証）から数える。
+最上位の verification は、report.json の verification（TLA+・Alloy による設計の検証）から数える。
 report.json に verification が無ければ null、used が false なら数をすべて 0 にする。
 used が true なら、性質の数（properties）、result が holds / violated の性質の数（holds / violated）、
 守りを外した版の結果 guard.result が violated / holds の性質の数（guard_violated / guard_holds）、
-guard の無い性質の数（guard_missing）を持つ。
+guard の無い性質の数（guard_missing）、道具ごとの性質の数（tools: {"tla": n, "alloy": m}。
+性質の tool が "alloy" なら alloy、無いか "tla" なら tla に数える）を持つ。used が false なら tools も 0。
 """
 import datetime
 import json
@@ -128,8 +129,16 @@ def red_mutation_counts(acc):
     }
 
 
+VERIFICATION_TOOLS = ("tla", "alloy")
+
+
+def verification_tool(p):
+    """性質・実行の道具。tool が alloy なら alloy、無いか tla（ほかの値も）なら tla。"""
+    return "alloy" if p.get("tool") == "alloy" else "tla"
+
+
 def verification_counts(v):
-    """report.json の verification（TLA+ による設計の検証）を数える。無ければ None。"""
+    """report.json の verification（TLA+・Alloy による設計の検証）を数える。無ければ None。"""
     if not isinstance(v, dict):
         return None
     used = v.get("used") is True
@@ -143,6 +152,8 @@ def verification_counts(v):
         "guard_violated": sum(1 for g in guards if isinstance(g, dict) and g.get("result") == "violated"),
         "guard_holds": sum(1 for g in guards if isinstance(g, dict) and g.get("result") == "holds"),
         "guard_missing": sum(1 for g in guards if not isinstance(g, dict)),
+        # 道具ごとの性質の数。tool の無い性質（Alloy を足す前の記録）は TLA+ に数える
+        "tools": {t: sum(1 for p in props if verification_tool(p) == t) for t in VERIFICATION_TOOLS},
     }
 
 
