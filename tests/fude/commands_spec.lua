@@ -384,6 +384,51 @@ describe("FudeReviewSubmit review body drafts", function()
 		assert.equals("newer", drafts.get(key))
 	end)
 
+	it("refuses :FudeReviewSubmit while a submit is in flight", function()
+		config.state.submitting_review = true
+		local picker_opened = false
+		helpers.mock(ui, "select_review_event", function()
+			picker_opened = true
+		end)
+		local notes = {}
+		helpers.mock(vim, "notify", function(msg, level)
+			table.insert(notes, { msg = msg, level = level })
+		end)
+		run_submit()
+		assert.is_false(picker_opened)
+		assert.are.same(
+			{ { msg = "fude.nvim: A review submission is already in progress", level = vim.log.levels.WARN } },
+			notes
+		)
+	end)
+
+	it("a submit started while the input was open is refused without dropping the draft", function()
+		local key = drafts.current_key("review")
+		drafts.set(key, "saved body")
+		helpers.mock(ui, "select_review_event", function(cb)
+			cb("COMMENT")
+		end)
+		helpers.mock(ui, "open_comment_input", function(cb)
+			config.state.submitting_review = true
+			cb(nil, "discard")
+		end)
+		helpers.mock(comments, "submit_as_review", function(event, b, cb)
+			submitted = { event = event, body = b }
+			cb(nil)
+		end)
+		local notes = {}
+		helpers.mock(vim, "notify", function(msg, level)
+			table.insert(notes, { msg = msg, level = level })
+		end)
+		run_submit()
+		assert.is_nil(submitted)
+		assert.equals("saved body", drafts.get(key))
+		assert.are.same(
+			{ { msg = "fude.nvim: A review submission is already in progress", level = vim.log.levels.WARN } },
+			notes
+		)
+	end)
+
 	it("discard drops the draft and submits without a body", function()
 		drafts.set(drafts.current_key("review"), "saved body")
 		submit_with(nil, "discard")

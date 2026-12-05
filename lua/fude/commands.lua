@@ -176,9 +176,15 @@ local function submit_review()
 		vim.notify("fude.nvim: Local review has no submit step (comments are saved immediately)", vim.log.levels.WARN)
 		return
 	end
+	local comments = require("fude.comments")
+	if config.state.submitting_review then
+		-- Checked again by submit_as_review; refusing here keeps the user from
+		-- picking an event and typing a body that would then be rejected.
+		vim.notify("fude.nvim: " .. comments.SUBMIT_IN_PROGRESS_ERROR, vim.log.levels.WARN)
+		return
+	end
 
 	local ui = require("fude.ui")
-	local comments = require("fude.comments")
 	local drafts = require("fude.drafts")
 
 	-- Step 1: Select review event type
@@ -196,6 +202,11 @@ local function submit_review()
 				-- Saving a draft pauses the submit; the review is not sent.
 				drafts.set(draft_key, body)
 				vim.notify("fude.nvim: Draft saved (review not submitted)", vim.log.levels.INFO)
+				return
+			elseif config.state.submitting_review then
+				-- Another :FudeReviewSubmit was sent while this input was open.
+				-- Refuse before "discard" drops the draft, so nothing is lost.
+				vim.notify("fude.nvim: " .. comments.SUBMIT_IN_PROGRESS_ERROR, vim.log.levels.WARN)
 				return
 			elseif action == "discard" then
 				drafts.remove(draft_key)

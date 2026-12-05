@@ -286,10 +286,19 @@ function M.fetch_pr_level_comments(pr_number, callback)
 	end
 end
 
+--- Error returned by `submit_as_review` while a previous submit is in flight.
+M.SUBMIT_IN_PROGRESS_ERROR = "A review submission is already in progress"
+
 --- Submit pending review or create a new review with event and body.
 --- If a pending review exists on GitHub, submits it (with or without comments).
 --- Otherwise, creates a new review. APPROVE works without body; COMMENT and
 --- REQUEST_CHANGES require a body (GitHub API constraint).
+--- Only one submit runs at a time (`state.submitting_review`): the input closes
+--- before the request is sent, so a second :FudeReviewSubmit could otherwise
+--- create a second review. The flag lives on the session's state table, so a
+--- reset drops it with the session and a late response only clears the old
+--- table's copy; such a response still reaches `callback` (the review was sent)
+--- but touches neither the new session's state nor its comments.
 --- @param event string "COMMENT", "APPROVE", or "REQUEST_CHANGES"
 --- @param body string|nil review body (optional for APPROVE, required for others)
 --- @param callback fun(err: string|nil)
@@ -299,12 +308,22 @@ function M.submit_as_review(event, body, callback)
 		callback("Not active")
 		return
 	end
+	if state.submitting_review then
+		callback(M.SUBMIT_IN_PROGRESS_ERROR)
+		return
+	end
 
 	-- If we have a pending review on GitHub, submit it
 	if state.pending_review_id then
+		state.submitting_review = true
 		gh.submit_review(state.pr_number, state.pending_review_id, event, body, function(err, _)
+			state.submitting_review = false
 			if err then
 				callback(err)
+				return
+			end
+			if config.state ~= state then
+				callback(nil)
 				return
 			end
 
@@ -335,13 +354,16 @@ function M.submit_as_review(event, body, callback)
 		return
 	end
 
+	state.submitting_review = true
 	gh.create_review(state.pr_number, sha, body, event, {}, function(err, _)
+		state.submitting_review = false
 		if err then
 			callback(err)
 			return
 		end
-
-		fetch_comments()
+		if config.state == state then
+			fetch_comments()
+		end
 
 		callback(nil)
 	end)

@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "slug": "review-submit-inflight",
+  "title": ":FudeReviewSubmit の送信中に重ねて送らない",
+  "date": "2026-12-05",
+  "branch": "fix/review-submit-inflight",
+  "pr": {
+    "number": 367,
+    "url": "https://github.com/flexphere/fude.nvim/pull/367"
+  },
+  "revision": 1,
+  "hearing": {
+    "questions_asked": 2,
+    "prd_drafts": 1,
+    "ac_checks": null,
+    "ac_check_findings": null,
+    "prd_changes_after_approval": 0
+  },
+  "implementation": {
+    "tasks": 1,
+    "commits": 3,
+    "review_rounds": 1,
+    "must_by_round": [
+      0
+    ],
+    "must_total": 0,
+    "rounds_after_copilot": 0,
+    "review_end": {
+      "capped_revisions": 0,
+      "capped_after_copilot": 0,
+      "long_after_copilot": 0,
+      "max_rounds": 1,
+      "late_must_rounds": 0
+    },
+    "acceptance": {
+      "total": 9,
+      "met": 8,
+      "partial": 0,
+      "unmet": 0,
+      "unverified": 1,
+      "manual": 1,
+      "auto_without_evidence": 0,
+      "red_fail": null,
+      "red_skipped": null,
+      "mutation_killed": null,
+      "mutation_survived": null,
+      "auto_without_mutation": null
+    },
+    "tests_failed": 0
+  },
+  "decisions": {
+    "total": 2,
+    "by_judge": null,
+    "high": 0,
+    "escalated_to_user": null
+  },
+  "copilot": {
+    "comments": 0,
+    "fixed": 0,
+    "reply_only": 0,
+    "declined": 0,
+    "timed_out": false
+  },
+  "revisions": {
+    "count": 0,
+    "rework": 0,
+    "requirement_change": 0
+  },
+  "phase_hours": {
+    "hearing": 0.02,
+    "prd_approval": 0.02,
+    "implementing": 0.04,
+    "reviewing": 0.08,
+    "pr": 0.01,
+    "reporting": 0.0
+  },
+  "unresolved": 4,
+  "verification": {
+    "used": false,
+    "properties": 0,
+    "holds": 0,
+    "violated": 0,
+    "guard_violated": 0,
+    "guard_holds": 0,
+    "guard_missing": 0,
+    "tools": {
+      "tla": 0,
+      "alloy": 0
+    }
+  }
+}
