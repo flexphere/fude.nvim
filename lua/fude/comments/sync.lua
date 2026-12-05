@@ -286,6 +286,46 @@ function M.fetch_pr_level_comments(pr_number, callback)
 	end
 end
 
+--- Error returned by submit_as_review when a submit of the same PR is still
+--- waiting for GitHub. Callers tell a refusal from a failure by this value.
+M.ERR_SUBMITTING = "A review of this PR is still being submitted; wait for it to finish"
+
+-- PRs whose review submit (create_review / submit_review) is waiting for gh,
+-- keyed by build_submit_key. Module-local rather than config.state: a request
+-- in flight can still reach GitHub after :FudeReviewStop, so reset_state()
+-- must not forget it.
+local submitting = {}
+
+--- Build the key that identifies a PR for the submit-in-flight record.
+--- Repository slug + number, so PRs of different repositories sharing a number
+--- do not block each other; just the number when the slug is unknown.
+--- @param pr_url string|nil
+--- @param pr_number number|string|nil
+--- @return string
+function M.build_submit_key(pr_url, pr_number)
+	local slug = require("fude.drafts").repo_slug(pr_url)
+	if slug then
+		return slug .. "#" .. tostring(pr_number)
+	end
+	return "#" .. tostring(pr_number)
+end
+
+--- Whether a review submit of the given (default: current) session's PR is in flight.
+--- @param st table|nil state table (defaults to config.state)
+--- @return boolean
+function M.is_submitting(st)
+	st = st or config.state
+	if not st.pr_number then
+		return false
+	end
+	return submitting[M.build_submit_key(st.pr_url, st.pr_number)] == true
+end
+
+--- Forget every submit in flight (tests only).
+function M._reset_submitting()
+	submitting = {}
+end
+
 --- Submit pending review or create a new review with event and body.
 --- If a pending review exists on GitHub, submits it (with or without comments).
 --- Otherwise, creates a new review. APPROVE works without body; COMMENT and
@@ -300,9 +340,19 @@ function M.submit_as_review(event, body, callback)
 		return
 	end
 
+	-- One submit per PR at a time: a second request would post a second review.
+	-- A refused call leaves the first call's record alone.
+	local key = M.build_submit_key(state.pr_url, state.pr_number)
+	if submitting[key] then
+		callback(M.ERR_SUBMITTING)
+		return
+	end
+
 	-- If we have a pending review on GitHub, submit it
 	if state.pending_review_id then
+		submitting[key] = true
 		gh.submit_review(state.pr_number, state.pending_review_id, event, body, function(err, _)
+			submitting[key] = nil
 			if err then
 				callback(err)
 				return
@@ -335,7 +385,9 @@ function M.submit_as_review(event, body, callback)
 		return
 	end
 
+	submitting[key] = true
 	gh.create_review(state.pr_number, sha, body, event, {}, function(err, _)
+		submitting[key] = nil
 		if err then
 			callback(err)
 			return

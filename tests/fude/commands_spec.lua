@@ -392,6 +392,201 @@ describe("FudeReviewSubmit review body drafts", function()
 	end)
 end)
 
+describe("FudeReviewSubmit while submitting", function()
+	local config = require("fude.config")
+	local drafts = require("fude.drafts")
+	local ui = require("fude.ui")
+	local comments = require("fude.comments")
+	local sync = require("fude.comments.sync")
+	local gh = require("fude.gh")
+	local helpers = require("tests.helpers")
+	local tmp
+	local selects -- select_review_event callbacks, in call order
+	local inputs -- open_comment_input { cb, opts }, in call order
+	local sends -- gh create_review / submit_review calls { kind, cb }
+	local notified
+
+	local function reset_submitting()
+		sync._reset_submitting()
+	end
+
+	local function run_submit()
+		commands.find("FudeReviewSubmit").run({})
+	end
+
+	--- One :FudeReviewSubmit flow: run it and open the body input with `event`.
+	--- @return table flow { select?, input? }
+	local function open_flow(event)
+		local before = #selects
+		run_submit()
+		local flow = {}
+		if #selects > before then
+			flow.select = selects[#selects]
+			local inputs_before = #inputs
+			flow.select(event or "APPROVE")
+			if #inputs > inputs_before then
+				flow.input = inputs[#inputs]
+			end
+		end
+		return flow
+	end
+
+	--- Run a whole flow and press <CR> with `body`, sending to gh (held).
+	local function send_flow(body)
+		local flow = open_flow("APPROVE")
+		assert.is_not_nil(flow.input, "the flow should reach the body input")
+		flow.input.cb(body, "submit")
+		return flow
+	end
+
+	local function count_notified(level, text)
+		assert.are.equal("string", type(text), "the submitting message should be a string")
+		local n = 0
+		for _, entry in ipairs(notified) do
+			if entry.level == level and entry.msg:find(text, 1, true) then
+				n = n + 1
+			end
+		end
+		return n
+	end
+
+	local function count_level(level)
+		local n = 0
+		for _, entry in ipairs(notified) do
+			if entry.level == level then
+				n = n + 1
+			end
+		end
+		return n
+	end
+
+	before_each(function()
+		config.setup({})
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 324
+		config.state.pr_url = "https://github.com/owner/repo/pull/324"
+		tmp = vim.fn.tempname()
+		vim.fn.mkdir(tmp, "p")
+		drafts._dir = tmp
+		reset_submitting()
+		selects, inputs, sends, notified = {}, {}, {}, {}
+		helpers.mock_head_sha("abc123def456")
+		helpers.mock_diff({})
+		helpers.mock_gh({})
+		helpers.mock(gh, "get_review_threads", function(_, callback)
+			vim.schedule(function()
+				callback(nil, {}, {})
+			end)
+		end)
+		helpers.mock(gh, "create_review", function(_, _, _, _, _, cb)
+			table.insert(sends, { kind = "create", cb = cb })
+		end)
+		helpers.mock(gh, "submit_review", function(_, _, _, _, cb)
+			table.insert(sends, { kind = "submit", cb = cb })
+		end)
+		helpers.mock(ui, "select_review_event", function(cb)
+			table.insert(selects, cb)
+		end)
+		helpers.mock(ui, "open_comment_input", function(cb, opts)
+			table.insert(inputs, { cb = cb, opts = opts })
+		end)
+		helpers.mock(vim, "notify", function(msg, level)
+			table.insert(notified, { msg = msg, level = level })
+		end)
+	end)
+
+	after_each(function()
+		drafts._dir = nil
+		vim.fn.delete(tmp, "rf")
+		helpers.cleanup()
+		config.reset_state()
+		reset_submitting()
+	end)
+
+	it("送信中は種別の選択を開かない", function()
+		send_flow(nil)
+		assert.are.equal(1, #sends)
+		assert.are.equal(1, #selects)
+		run_submit()
+		assert.are.equal(1, #selects, "the event selection must not open while submitting")
+		assert.are.equal(1, #sends)
+	end)
+
+	it("送信中に実行すると送信中と INFO で知らせる", function()
+		send_flow(nil)
+		notified = {}
+		run_submit()
+		assert.are.equal(1, count_notified(vim.log.levels.INFO, comments.ERR_SUBMITTING))
+		assert.are.equal(1, #notified)
+	end)
+
+	it("送信の直前で断られたら本文を下書きに残す", function()
+		local late = open_flow("COMMENT")
+		assert.is_not_nil(late.input)
+		send_flow(nil)
+		assert.are.equal(1, #sends)
+		notified = {}
+		late.input.cb("late body", "submit")
+		assert.are.equal(1, #sends, "the refused flow must not send")
+		assert.are.equal("late body", drafts.get(drafts.current_key("review")))
+		assert.are.equal(1, count_notified(vim.log.levels.INFO, "draft"))
+	end)
+
+	it("下書きが使えないときは断られた本文を無名レジスタに入れる", function()
+		config.opts.drafts.enabled = false
+		vim.fn.setreg('"', "")
+		local late = open_flow("COMMENT")
+		assert.is_not_nil(late.input)
+		send_flow(nil)
+		notified = {}
+		late.input.cb("late body", "submit")
+		assert.are.equal(1, #sends, "the refused flow must not send")
+		assert.are.equal("late body", vim.fn.getreg('"'))
+		assert.is_nil(drafts.get(drafts.current_key("review")))
+		assert.are.equal(1, count_notified(vim.log.levels.INFO, "register"))
+	end)
+
+	it("送信の直前で断られたら INFO で知らせる", function()
+		local late = open_flow("COMMENT")
+		send_flow(nil)
+		notified = {}
+		late.input.cb("late body", "submit")
+		assert.are.equal(0, count_level(vim.log.levels.ERROR), "a refused submit is not an error")
+		assert.are.equal(1, count_notified(vim.log.levels.INFO, comments.ERR_SUBMITTING))
+	end)
+
+	it("送信が成功した後は種別の選択を開く", function()
+		send_flow(nil)
+		run_submit()
+		assert.are.equal(1, #selects, "precondition: refused while the submit is in flight")
+		sends[1].cb(nil, { id = 1 })
+		run_submit()
+		assert.are.equal(2, #selects)
+	end)
+
+	it("送信が失敗した後は種別の選択を開く", function()
+		send_flow(nil)
+		run_submit()
+		assert.are.equal(1, #selects, "precondition: refused while the submit is in flight")
+		sends[1].cb("network error", nil)
+		run_submit()
+		assert.are.equal(2, #selects)
+	end)
+
+	it("SHA が取れずに終わった後は種別の選択を開く", function()
+		helpers.mock_head_sha(nil, "no HEAD")
+		send_flow(nil)
+		assert.are.equal(0, #sends)
+		helpers.mock_head_sha("abc123def456")
+		send_flow(nil)
+		assert.are.equal(2, #selects)
+		assert.are.equal(1, #sends)
+		run_submit()
+		assert.are.equal(2, #selects, "postcondition: the record works once a submit is in flight")
+	end)
+end)
+
 describe("commands.build_repeat_cmd", function()
 	it("repeats the command with its arguments and bang", function()
 		assert.are.same(

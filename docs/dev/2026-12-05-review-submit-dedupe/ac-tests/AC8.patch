@@ -1,0 +1,10 @@
+--- a/lua/fude/comments/sync.lua
++++ b/lua/fude/comments/sync.lua
+@@ -344,6 +344,7 @@
+ 	-- A refused call leaves the first call's record alone.
+ 	local key = M.build_submit_key(state.pr_url, state.pr_number)
+ 	if submitting[key] then
++		submitting[key] = nil
+ 		callback(M.ERR_SUBMITTING)
+ 		return
+ 	end

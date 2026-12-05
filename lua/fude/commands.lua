@@ -181,6 +181,13 @@ local function submit_review()
 	local comments = require("fude.comments")
 	local drafts = require("fude.drafts")
 
+	-- A submit of this PR still waiting for GitHub would be followed by a second
+	-- review; refuse before the user writes a body.
+	if comments.is_submitting() then
+		vim.notify("fude.nvim: " .. comments.ERR_SUBMITTING, vim.log.levels.INFO)
+		return
+	end
+
 	-- Step 1: Select review event type
 	ui.select_review_event(function(event)
 		if not event then
@@ -207,11 +214,28 @@ local function submit_review()
 				return
 			end
 			-- Step 3: Submit review. "cancel"/"discard" skip the body as before.
-			-- The input is already closed, so :FudeReviewSubmit can be reopened
-			-- and a new draft saved while the request is in flight; keep that one.
+			-- The draft may still change while the request is in flight (another
+			-- flow opened before this submit started and refused just before gh
+			-- saves its body there); only remove the revision submitted here.
 			local draft_snapshot = drafts.revision(draft_key)
 			comments.submit_as_review(event, body, function(err)
-				if err then
+				if err == comments.ERR_SUBMITTING then
+					-- Another submit of this PR started after this flow opened.
+					-- Keep the body: in the draft when possible, else in the
+					-- unnamed register.
+					local kept = ""
+					if body and body ~= "" then
+						if draft_key and drafts.enabled() then
+							drafts.set(draft_key, body)
+							kept = " (body saved as a draft)"
+						else
+							vim.fn.setreg('"', body)
+							kept = ' (body copied to the unnamed register ")'
+						end
+					end
+					vim.notify("fude.nvim: " .. err .. kept, vim.log.levels.INFO)
+					return
+				elseif err then
 					vim.notify("fude.nvim: " .. err, vim.log.levels.ERROR)
 					return
 				end

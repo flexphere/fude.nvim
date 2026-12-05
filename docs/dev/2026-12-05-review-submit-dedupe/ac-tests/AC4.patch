@@ -1,0 +1,10 @@
+--- a/lua/fude/comments/sync.lua
++++ b/lua/fude/comments/sync.lua
+@@ -350,7 +350,6 @@
+ 
+ 	-- If we have a pending review on GitHub, submit it
+ 	if state.pending_review_id then
+-		submitting[key] = true
+ 		gh.submit_review(state.pr_number, state.pending_review_id, event, body, function(err, _)
+ 			submitting[key] = nil
+ 			if err then

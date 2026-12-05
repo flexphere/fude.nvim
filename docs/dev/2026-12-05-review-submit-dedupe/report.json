@@ -9,7 +9,13 @@
   "summary": "PRD が承認され、実装中です。送信中の記録と判定を comments/sync.lua と :FudeReviewSubmit の入口に足します。",
   "generatedBy": "/develop-v2",
   "tests": [],
-  "attention": [],
+  "attention": [
+    {
+      "text": "承認後に PRD を変えた点: AC2・AC7・AC16 の「『送信中』を含む通知」を「送信中であることを示す文言（sync.ERR_SUBMITTING、英語）を含む通知」に変えました。リポジトリの通知がすべて英語のためです。日本語にしたいときは ERR_SUBMITTING の値を変え、PRD の文を戻します（テストは定数で照らすので直さなくてよい）。",
+      "ref": "D-008",
+      "kind": "PRD 変更"
+    }
+  ],
   "acceptance": [
     {
       "id": "AC1",
@@ -1009,7 +1015,14 @@
       "slug が取れないときは番号だけのキー（衝突は許容）",
       "submit_as_review のコールバックの形は変えない"
     ],
-    "changes": [],
+    "changes": [
+      {
+        "date": "2026-12-05",
+        "change": "AC2・AC7・AC16 の「送信中」を、通知の文言の定数 sync.ERR_SUBMITTING（英語の通知）に置き換えた",
+        "reason": "D-008",
+        "field": "AC2"
+      }
+    ],
     "verification": [
       "固定のテスト: make all",
       "既存の commands_spec・sync_integration_spec の submit のテストが通り続けること"
@@ -1131,6 +1144,45 @@
       "impact": "build_submit_key",
       "revisit": "pr_url の無いレビューの流れが足されたとき",
       "refs": "AC15, 制約"
+    },
+    {
+      "id": "D-007",
+      "title": "終わった後に次の送信ができる基準のテストに、記録が効いている前提の確認を足す",
+      "at": "2026-12-05 10:45",
+      "phase": "実装",
+      "severity": "中",
+      "severityReason": "確認が無いと、記録が消えない漏れをテストで捕まえられない",
+      "by": "判断役",
+      "background": "AC10・AC11・AC13・AC17・AC18・AC19 のテストは、そのままだと実装の前から通る（記録が無いので何も止まらない）。",
+      "options": [
+        "前提の確認を足す",
+        "実装の前から通るもの（既存の挙動）として扱う"
+      ],
+      "decided": "前提の確認を足す",
+      "reason": "目的の「送信が終われば次の送信ができる」と、設計の検証の RecordImpliesRequest・RecordEventuallyClears を見張る役目を果たすため。PRD の文は変えない。",
+      "impact": "tests/fude/commands_spec.lua・sync_integration_spec.lua",
+      "revisit": "前提の確認がタイミングに依って不安定になったとき",
+      "refs": "AC10, AC11, AC13, AC17, AC18, AC19"
+    },
+    {
+      "id": "D-008",
+      "title": "「送信中」の通知は英語の文言の定数 ERR_SUBMITTING で出し、AC2・AC7・AC16 の文をそれに合わせる",
+      "at": "2026-12-05 10:45",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "利用者に見えるのは通知の言葉だけで、定数 1 つで変えられる",
+      "by": "判断役",
+      "background": "PRD は「『送信中』を含む INFO」と書いていたが、リポジトリの通知はすべて英語の fude.nvim: ...。",
+      "options": [
+        "英語の文言を定数に持ち、テストはその定数で照らす",
+        "通知に日本語の「送信中」を含める"
+      ],
+      "decided": "英語の文言を定数 ERR_SUBMITTING に持つ",
+      "reason": "通知とエラーの値の慣習に沿う。目的が求めるのは送信中と知らされることで、日本語の文字列そのものではない。",
+      "impact": "PRD の AC2・AC7・AC16 の文、commands.lua の通知",
+      "revisit": "通知を日本語にする方針になったとき",
+      "refs": "AC2, AC7, AC16",
+      "prdChange": true
     }
   ],
   "reviews": [],

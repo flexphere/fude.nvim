@@ -21,12 +21,12 @@ GitHub の PR をレビューしていて、`:FudeReviewSubmit` で Approve / Co
 | # | 基準 | 種類 | 確かめる方法 | 結果 | 根拠 |
 |---|---|---|---|---|---|
 | AC1 | 同じ PR の送信が終わっていないときに `:FudeReviewSubmit` を実行すると、種別の選択（`ui.select_review_event`）が開かない | 自動 | `tests/fude/commands_spec.lua`「送信中は種別の選択を開かない」 | | |
-| AC2 | AC1 のとき、「送信中」を含む INFO の通知が 1 回出る | 自動 | `tests/fude/commands_spec.lua`「送信中に実行すると送信中と INFO で知らせる」 | | |
+| AC2 | AC1 のとき、送信中であることを示す文言（`sync.ERR_SUBMITTING`）を含む INFO の通知が 1 回出る | 自動 | `tests/fude/commands_spec.lua`「送信中に実行すると送信中と INFO で知らせる」 | | |
 | AC3 | 保留中のレビューが無い状態で送信が終わる前に `submit_as_review` をもう一度呼ぶと、2 回目は `gh.create_review` を呼ばずに `sync.ERR_SUBMITTING` を返す | 自動 | `tests/fude/sync_integration_spec.lua`「送信中の 2 回目は create_review を呼ばずに ERR_SUBMITTING を返す」 | | |
 | AC4 | 保留中のレビューがある状態で送信が終わる前に `submit_as_review` をもう一度呼ぶと、2 回目は `gh.submit_review` も `gh.create_review` も呼ばずに `sync.ERR_SUBMITTING` を返す | 自動 | `tests/fude/sync_integration_spec.lua`「保留中のレビューの送信中の 2 回目は gh を呼ばずに ERR_SUBMITTING を返す」 | | |
 | AC5 | 下書きが使えるとき、本文の入力の後に送信の直前で送信中と分かって断られると、入力した本文が下書き（kind `review`）に保存される | 自動 | `tests/fude/commands_spec.lua`「送信の直前で断られたら本文を下書きに残す」 | | |
 | AC6 | 下書きが使えないとき（`drafts.enabled()` が false）、本文の入力の後に送信の直前で断られると、入力した本文が無名レジスタ（`"`）に入る | 自動 | `tests/fude/commands_spec.lua`「下書きが使えないときは断られた本文を無名レジスタに入れる」 | | |
-| AC7 | 送信の直前で断られたときの通知は、ERROR ではなく「送信中」を含む INFO になる | 自動 | `tests/fude/commands_spec.lua`「送信の直前で断られたら INFO で知らせる」 | | |
+| AC7 | 送信の直前で断られたときの通知は、ERROR ではなく、送信中であることを示す文言（`sync.ERR_SUBMITTING`）を含む INFO になる | 自動 | `tests/fude/commands_spec.lua`「送信の直前で断られたら INFO で知らせる」 | | |
 | AC8 | 送信中に 2 回目の `submit_as_review` が断られた後も、1 回目の送信が返るまでは、3 回目の `submit_as_review` が gh を呼ばずに `sync.ERR_SUBMITTING` を返す | 自動 | `tests/fude/sync_integration_spec.lua`「断られた呼び出しは送信中の記録を消さない」 | | |
 | AC9 | 送信が成功を返した後に同じ PR でもう一度 `submit_as_review` を呼ぶと、`gh` の送信が呼ばれる（済んだ後の 2 件目は送る）（既存の挙動） | 自動 | `tests/fude/sync_integration_spec.lua`「送信が成功した後は次の送信ができる」 | | |
 | AC10 | 送信が失敗を返した後に同じ PR でもう一度 `submit_as_review` を呼ぶと、`gh` の送信が呼ばれる | 自動 | `tests/fude/sync_integration_spec.lua`「送信が失敗した後は次の送信ができる」 | | |
@@ -35,7 +35,7 @@ GitHub の PR をレビューしていて、`:FudeReviewSubmit` で Approve / Co
 | AC13 | `github.com/a/x/pull/7` の送信中に、`github.com/b/y/pull/7`（別リポジトリの同じ番号）で `submit_as_review` を呼ぶと、`gh` の送信が呼ばれる | 自動 | `tests/fude/sync_integration_spec.lua`「別リポジトリの同じ番号の PR の送信中でも送信できる」 | | |
 | AC14 | 設計の検証の違反の手順（`noguards`・`entryonly`・`staterecord_nc`・`refusedclears`）を実際のコード（`commands` の `FudeReviewSubmit` と `sync.submit_as_review`、gh はモックで返事を遅らせる）に流すと、どの手の後も、同じ PR で返事待ちの gh の送信は 1 つ以下になる（性質 `NoConcurrentSend`） | 自動 | `tests/fude/sync_integration_spec.lua`「状態機械: 4 つの違反の手順のどの手の後も、同じ PR の送信は同時に 1 つ以下」 | | |
 | AC15 | 反例の形（同じ `pr_url`・番号の 2 つのセッション／`github.com/a/x/pull/7` と `github.com/b/y/pull/7`）を `sync.build_submit_key(pr_url, pr_number)` に入れると、前者は同じキー、後者は違うキーになる（性質 `SamePRSameKey`・`DistinctPRsDistinctKeys`） | 自動 | `tests/fude/sync_integration_spec.lua`「build_submit_key: 同じ PR は同じキー、別リポジトリの同じ番号は違うキー」 | | |
-| AC16 | 実際の PR で、gh の返事を遅らせた状態で Approve を本文なしで送り、返事が来る前に `:FudeReviewSubmit` をもう一度実行すると、「送信中」の通知が出て、GitHub の PR の Conversation に自分の approve が 1 件だけ増える | 手動 | 1. 中身が `#!/bin/sh` / `case "$*" in *"/reviews"*"POST"*) sleep 10;; esac` / `exec <本物の gh の絶対パス> "$@"` の実行できるファイル `gh` を置いたディレクトリを `PATH` の先頭にして Neovim を開く（レビューの POST だけが 10 秒遅れる）。2. 自分が approve できる PR のブランチで `:FudeReviewStart` → `:FudeReviewSubmit` → Approve → 本文は空で `<CR>`。3. 10 秒以内に `:FudeReviewSubmit` をもう一度実行する → 種別の選択が開かず「送信中」を含む通知が出る。4. 「Review submitted」が出た後に PR のページを開き直すと、自分の approve がこの手順の前より 1 件だけ増えている | | |
+| AC16 | 実際の PR で、gh の返事を遅らせた状態で Approve を本文なしで送り、返事が来る前に `:FudeReviewSubmit` をもう一度実行すると、送信中であることを示す通知（`sync.ERR_SUBMITTING`）が出て、GitHub の PR の Conversation に自分の approve が 1 件だけ増える | 手動 | 1. 中身が `#!/bin/sh` / `case "$*" in *"/reviews"*"POST"*) sleep 10;; esac` / `exec <本物の gh の絶対パス> "$@"` の実行できるファイル `gh` を置いたディレクトリを `PATH` の先頭にして Neovim を開く（レビューの POST だけが 10 秒遅れる）。2. 自分が approve できる PR のブランチで `:FudeReviewStart` → `:FudeReviewSubmit` → Approve → 本文は空で `<CR>`。3. 10 秒以内に `:FudeReviewSubmit` をもう一度実行する → 種別の選択が開かず、送信中であることを示す通知（`sync.ERR_SUBMITTING` の文言）が出る。4. 「Review submitted」が出た後に PR のページを開き直すと、自分の approve がこの手順の前より 1 件だけ増えている | | |
 | AC17 | 送信が成功を返した後に `:FudeReviewSubmit` を実行すると、種別の選択が開く | 自動 | `tests/fude/commands_spec.lua`「送信が成功した後は種別の選択を開く」 | | |
 | AC18 | 送信が失敗を返した後に `:FudeReviewSubmit` を実行すると、種別の選択が開く | 自動 | `tests/fude/commands_spec.lua`「送信が失敗した後は種別の選択を開く」 | | |
 | AC19 | HEAD の SHA が取れずに送らずに終わった後に `:FudeReviewSubmit` を実行すると、種別の選択が開く | 自動 | `tests/fude/commands_spec.lua`「SHA が取れずに終わった後は種別の選択を開く」 | | |
@@ -128,3 +128,4 @@ GitHub の PR をレビューしていて、`:FudeReviewSubmit` で Approve / Co
 
 | 日付 | 変更 | 理由 |
 |---|---|---|
+| 2026-12-05 | AC2・AC7・AC16 の「送信中」を、通知の文言の定数 `sync.ERR_SUBMITTING`（英語の通知）に置き換えた | D-008 |
