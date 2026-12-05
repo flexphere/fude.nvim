@@ -327,7 +327,15 @@ function M.open_comment_input(callback, opts)
 		vim.api.nvim_win_set_cursor(win, opts.cursor_pos)
 	end
 
+	-- One float reports once: a selection UI that delivers its choice twice
+	-- must not run the callback again, since the caller may submit a review
+	-- on it (and the buffer is already wiped by then).
+	local finished = false
 	local function finish(action)
+		if finished then
+			return
+		end
+		finished = true
 		local text = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
 		if vim.api.nvim_win_is_valid(win) then
 			vim.api.nvim_win_close(win, true)

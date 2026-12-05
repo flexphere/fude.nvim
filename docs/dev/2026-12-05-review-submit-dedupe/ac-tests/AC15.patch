@@ -1,0 +1,11 @@
+--- a/lua/fude/ui.lua
++++ b/lua/fude/ui.lua
+@@ -332,7 +332,7 @@
+ 	-- on it (and the buffer is already wiped by then).
+ 	local finished = false
+ 	local function finish(action)
+-		if finished then
++		if false and finished then
+ 			return
+ 		end
+ 		finished = true
