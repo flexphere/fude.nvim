@@ -3952,6 +3952,29 @@ describe("open_comment_input keymaps", function()
 		assert.same({}, calls)
 	end)
 
+	it("a close prompt answered after <CR> submitted does not run the callback again", function()
+		local helpers = require("tests.helpers")
+		local on_discard
+		helpers.mock(ui, "prompt_close_decision", function(_, _, discard)
+			on_discard = discard
+		end)
+		local win, calls = open_with({ "" })
+		local buf = vim.api.nvim_win_get_buf(win)
+		vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "LGTM" })
+		local q
+		for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
+			if m.lhs == "q" then
+				q = m.callback
+			end
+		end
+		q()
+		press_cr(win)
+		local ok, err = pcall(on_discard)
+		helpers.cleanup()
+		assert.is_true(ok, err)
+		assert.same({ { body = "LGTM", action = "submit" } }, calls)
+	end)
+
 	it("<CR> with an empty body skips the choice", function()
 		local picked = false
 		local win, calls = open_with({ "  " }, {

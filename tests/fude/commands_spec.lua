@@ -327,6 +327,7 @@ describe("FudeReviewSubmit review body drafts", function()
 		vim.fn.delete(tmp, "rf")
 		helpers.cleanup()
 		config.reset_state()
+		require("fude.comments.sync")._reset_submit_guard()
 	end)
 
 	it("offers the save-draft option and prefills a saved draft", function()
@@ -382,6 +383,103 @@ describe("FudeReviewSubmit review body drafts", function()
 		end)
 		run_submit()
 		assert.equals("newer", drafts.get(key))
+	end)
+
+	it("refuses to start while a submit of the PR is in flight", function()
+		local selected = false
+		local notified
+		helpers.mock(comments, "is_submitting", function()
+			return true
+		end)
+		helpers.mock(ui, "select_review_event", function()
+			selected = true
+		end)
+		helpers.mock(vim, "notify", function(msg, level)
+			notified = { msg = msg, level = level }
+		end)
+		run_submit()
+		assert.is_false(selected)
+		assert.are.equal(vim.log.levels.WARN, notified.level)
+		assert.is_not_nil(notified.msg:find(comments.SUBMIT_IN_PROGRESS_ERROR, 1, true))
+	end)
+
+	it("keeps the typed body as a draft when the submit is refused as in flight", function()
+		local key = drafts.current_key("review")
+		local notified
+		helpers.mock(vim, "notify", function(msg, level)
+			notified = { msg = msg, level = level }
+		end)
+		submit_with("typed body", "submit", comments.SUBMIT_IN_PROGRESS_ERROR)
+		assert.equals("typed body", drafts.get(key))
+		assert.are.equal(vim.log.levels.WARN, notified.level)
+		assert.is_not_nil(notified.msg:find("saved as a draft", 1, true))
+	end)
+
+	it("does not save a draft on an in-flight refusal when drafts are disabled or there is no body", function()
+		local key = drafts.current_key("review")
+		local notified
+		helpers.mock(vim, "notify", function(msg, level)
+			notified = { msg = msg, level = level }
+		end)
+		submit_with(nil, "submit", comments.SUBMIT_IN_PROGRESS_ERROR)
+		assert.is_nil(drafts.get(key))
+		assert.is_nil(notified.msg:find("saved as a draft", 1, true))
+
+		config.opts.drafts.enabled = false
+		submit_with("typed body", "submit", comments.SUBMIT_IN_PROGRESS_ERROR)
+		config.opts.drafts.enabled = true
+		assert.is_nil(drafts.get(key))
+		assert.are.equal(vim.log.levels.WARN, notified.level)
+		assert.is_nil(notified.msg:find("saved as a draft", 1, true))
+	end)
+
+	it("a body input opened before another submit went out is refused and kept as a draft", function()
+		local sync = require("fude.comments.sync")
+		local gh = require("fude.gh")
+		sync._reset_submit_guard()
+		helpers.mock_head_sha("abc123")
+		local create_calls = 0
+		local held
+		helpers.mock(gh, "create_review", function(_, _, _, _, _, cb)
+			create_calls = create_calls + 1
+			held = cb
+		end)
+		helpers.mock_gh({})
+		helpers.mock(vim, "notify", function() end)
+		local inputs = {}
+		helpers.mock(ui, "select_review_event", function(cb)
+			cb("APPROVE")
+		end)
+		helpers.mock(ui, "open_comment_input", function(cb)
+			table.insert(inputs, cb)
+		end)
+		-- Two submit flows open their body inputs; the second one is sent first.
+		run_submit()
+		run_submit()
+		inputs[2](nil, "submit")
+		assert.are.equal(1, create_calls)
+		inputs[1]("typed in A", "submit")
+		assert.are.equal(1, create_calls)
+		assert.equals("typed in A", drafts.get(drafts.current_key("review")))
+		held(nil, { id = 1 })
+	end)
+
+	it("tells the user the review is being submitted when the request goes out", function()
+		local msgs = {}
+		helpers.mock(vim, "notify", function(msg)
+			table.insert(msgs, msg)
+		end)
+		helpers.mock(ui, "select_review_event", function(cb)
+			cb("APPROVE")
+		end)
+		helpers.mock(ui, "open_comment_input", function(cb)
+			cb(nil, "submit")
+		end)
+		helpers.mock(comments, "submit_as_review", function(_, _, _, on_send)
+			on_send()
+		end)
+		run_submit()
+		assert.same({ "fude.nvim: Submitting review..." }, msgs)
 	end)
 
 	it("discard drops the draft and submits without a body", function()

@@ -442,6 +442,22 @@ describe("parse_draft_key", function()
 	end)
 end)
 
+describe("build_submit_key", function()
+	it("uses the PR URL, which names the repository", function()
+		assert.are.equal("https://github.com/o/r/pull/3", data.build_submit_key("https://github.com/o/r/pull/3", 3))
+	end)
+
+	it("falls back to the PR number without a URL", function()
+		assert.are.equal("#3", data.build_submit_key(nil, 3))
+		assert.are.equal("#3", data.build_submit_key("", 3))
+		assert.are.equal("#3", data.build_submit_key(vim.NIL, 3))
+	end)
+
+	it("returns nil when neither is known", function()
+		assert.is_nil(data.build_submit_key(nil, nil))
+	end)
+end)
+
 describe("build_submit_choices", function()
 	it("offers single first and review second without a pending review", function()
 		local choices = comments.build_submit_choices(false)
