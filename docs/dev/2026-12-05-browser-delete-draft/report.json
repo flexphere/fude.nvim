@@ -1,0 +1,261 @@
+{
+  "title": "comment browser から下書きを削除する",
+  "slug": "browser-delete-draft",
+  "date": "2026-12-05",
+  "branch": "exp2/251-b",
+  "base": "origin/exp/verification-comparison",
+  "status": "実装中",
+  "commits": 0,
+  "summary": "PRD が承認され、実装中です。",
+  "generatedBy": "/develop-v2",
+  "tests": [],
+  "attention": [],
+  "acceptance": [
+    {
+      "id": "AC1",
+      "text": "GitHub のレビューで、一覧で line の下書きの行を選んで一覧の窓で `d` を押し、確かめに Yes と答えたとき、その下書きが `drafts.get(<その下書きのキー>)` で nil になる",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete removes a line draft from the list pane」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC2",
+      "text": "一覧で line の下書きの行を選び、thread pane に移ってから `d` を押し、確かめに Yes と答えたとき、その下書きが `drafts.get(<その下書きのキー>)` で nil になる",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete removes a line draft from the thread pane」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC3",
+      "text": "下書きでない行（review のスレッド）が少なくとも 1 つ残る状態で、一覧の窓で下書きの行の `d` → Yes としたとき、一覧（`browser.entries`）に `type = \"draft\"` の行が残らない（消した下書きのほかに下書きが無い場合）",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete drops the draft row from the list after d in the list pane」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC4",
+      "text": "下書きでない行（review のスレッド）が少なくとも 1 つ残る状態で、一覧で下書きの行を選び thread pane に移って `d` → Yes としたとき、一覧（`browser.entries`）に `type = \"draft\"` の行が残らない（消した下書きのほかに下書きが無い場合）",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete drops the draft row from the list after d in the thread pane」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC5",
+      "text": "下書きの行で `d` を押したとき、`vim.ui.select` に選択肢 `{ \"Yes\", \"No\" }` とプロンプト `Delete this draft?` が渡される",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete asks Delete this draft? with Yes and No」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC6",
+      "text": "下書きの行で `d` を押し、確かめに No と答えたとき、`drafts.get(<その下書きのキー>)` が元の本文を返す",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete keeps the draft when No is chosen」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC7",
+      "text": "下書きの行で `d` → Yes としたとき、`vim.notify` が `fude.nvim: Draft deleted` で呼ばれる",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete notifies Draft deleted」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC8",
+      "text": "PR-level のコメントが無く、下書きを持たない review のスレッドが 1 つ残る状態で、PR-level（issue）の下書きの行を選んで（入力欄にその下書きが入った状態で）`d` → Yes としたとき、入力欄（`browser.lower_buf`）の全行をつないだ文字列が空になる",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete clears the input pane after deleting a PR-level draft」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC9",
+      "text": "line の下書き（`a.lua` の 3 行目）を消したとき、`a.lua` を表示している窓の buffer に、下書きの印（`signs.draft` の文字列を含む virt_text の extmark）が残らない",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete removes the draft indicator from the file buffer」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC10",
+      "text": "pending review が無いとき、一覧で自分のコメントのある review のスレッド（`type = \"review\"`）を選んで一覧の窓で `d` → Yes としたとき、そのスレッドの自分の最新のコメントの ID で、レビューの backend の `delete_comment` が呼ばれる",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete d in the list pane deletes own comment on a review thread」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC11",
+      "text": "pending review が無いとき、`✎draft` の印が付いた review のスレッド（そのスレッドのコメントへの reply の下書きがある）で thread pane の `d` → Yes としたとき、backend の `delete_comment` がそのスレッドの自分の最新のコメントの ID で呼ばれる（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete d on a thread with a draft marker still deletes the comment」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC12",
+      "text": "AC11 と同じ操作のあと、その reply の下書きが `drafts.get` で元の本文を返す（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete d on a thread with a draft marker keeps the reply draft」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC13",
+      "text": "実際の Neovim（GitHub のレビュー中）で下書きの行の `d` を使うと、確かめが出て、Yes で行と印が消える。合格は次の見え方がすべてそろうこと: `Delete this draft?` の選択が出る／Yes で `fude.nvim: Draft deleted` が出る／`[draft]` の行が一覧から消える／元のファイルのその行の `draft` の印が消える",
+      "verify": "manual",
+      "how": "1. 投稿済みのコメントが少なくとも 1 件ある GitHub の PR でレビューを始め、コメントの無い行で `:FudeReviewComment` を開いて本文を書き、`q` →「Save draft & close」で下書きにする。同じく別のコメントの無い行にもう 1 つ下書きを作る。2. `:FudeReviewListComments` を開き、`[draft]` の行の 1 つにカーソルを置いて一覧の窓で `d` を押す → `Delete this draft?` が出る。Yes → `fude.nvim: Draft deleted` が出て、その `[draft]` の行が一覧から消え、元のファイルのその行の `draft` の印も消える。3. 残った `[draft]` の行を選び、`<Tab>` で thread pane に移って `d` → 同じ 4 つの見え方になる",
+      "result": "unverified",
+      "evidence": ""
+    }
+  ],
+  "verification": {
+    "used": false,
+    "reason": "ユーザーの選択（ヒアリング Q4）。確認してから消して更新する短い流れで、同時に走るものも状態の旗も増えないため"
+  },
+  "prd": {
+    "approvedAt": "2026-12-05",
+    "purpose": "comment browser の下書きの行で d を押しても何も起きず、下書きを消せない（Issue #251）。comment browser の中で下書きを消せるようにする。",
+    "users": "fude.nvim でレビューする人。下書きを溜めたあと、comment browser で要らない下書きを片付ける場面。",
+    "outOfScope": [
+      "既存のスレッドに付いた下書き（✎draft の印）の削除",
+      "ローカルのレビューでコメントが 0 件だと comment browser が開かない件",
+      "複数の下書きをまとめて消す操作"
+    ],
+    "constraints": [
+      "drafts.remove(key) を使い、下書きの行に merge_draft_entries でキーを持たせる",
+      "一覧と thread pane の d は同じ関数",
+      "消したあとは R と同じ流れで作り直す",
+      "draft の印は表示中の窓すべてで更新",
+      "GitHub・ローカルのどちらのレビューでも同じに動く"
+    ],
+    "changes": [],
+    "verification": [
+      "固定のテスト: make all",
+      "merge_draft_entries が下書きの行にキーを持たせるテスト"
+    ],
+    "openQuestions": []
+  },
+  "decisions": [
+    {
+      "id": "D-001",
+      "title": "d は一覧でも thread pane でも同じ動き",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "中",
+      "severityReason": "一覧の d が新しくコメントも消せるようになる",
+      "by": "ユーザー",
+      "background": "一覧には d が無く、thread pane の d は下書きの行で何もしない。",
+      "options": [
+        "両方で同じ動き",
+        "一覧は下書きの行だけ",
+        "thread pane だけ"
+      ],
+      "decided": "両方で同じ動き",
+      "reason": "ユーザーの選択",
+      "impact": "comment_browser.lua のキーマップ",
+      "revisit": "一覧での誤削除の報告があったとき",
+      "refs": "AC1, AC2, AC9"
+    },
+    {
+      "id": "D-002",
+      "title": "✎draft の印の下書きは扱わない",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "既存の挙動を変えない",
+      "by": "ユーザー",
+      "background": "既存スレッドに付いた reply/edit の下書きもある。",
+      "options": [
+        "スコープ外",
+        "d で下書きかコメントかを選ばせる"
+      ],
+      "decided": "スコープ外",
+      "reason": "ユーザーの選択",
+      "impact": "なし",
+      "revisit": "その下書きを消したい要望が出たとき",
+      "refs": "AC10"
+    },
+    {
+      "id": "D-003",
+      "title": "消す前に Delete this draft? の Yes/No",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "後から変えやすい",
+      "by": "ユーザー",
+      "background": "コメントの削除は Yes/No で確かめている。",
+      "options": [
+        "Yes/No で確かめる",
+        "すぐ消す"
+      ],
+      "decided": "Yes/No で確かめる",
+      "reason": "ユーザーの選択",
+      "impact": "なし",
+      "revisit": "",
+      "refs": "AC4, AC5"
+    },
+    {
+      "id": "D-004",
+      "title": "設計の検証はしない",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "手順の選択",
+      "by": "ユーザー",
+      "background": "TLA+ の手がかり（後から届くコールバック、close）に当たった。",
+      "options": [
+        "TLA+",
+        "しない"
+      ],
+      "decided": "しない",
+      "reason": "ユーザーの選択",
+      "impact": "なし",
+      "revisit": "",
+      "refs": ""
+    }
+  ],
+  "reviews": [],
+  "unresolved": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "comment browser の d で下書きを消す（data.merge_draft_entries と comment_browser.lua とテスト）",
+      "status": "着手",
+      "owner": "impl-1"
+    },
+    {
+      "id": "T2",
+      "title": "ドキュメント（README.md・doc/fude.txt・CLAUDE.md）",
+      "status": "未着手",
+      "owner": "impl-1"
+    }
+  ],
+  "revision": 1,
+  "revisions": [
+    {
+      "revision": 1,
+      "date": "2026-12-05",
+      "kind": "最初の報告",
+      "request": "Issue #251: comment browser から下書きを削除できるようにする",
+      "changes": "",
+      "refs": ""
+    }
+  ],
+  "pr": {
+    "number": null,
+    "url": ""
+  },
+  "copilot": {
+    "status": "skipped",
+    "reason": "比較実験のため",
+    "comments": []
+  }
+}

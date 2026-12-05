@@ -1,0 +1,41 @@
+{
+  "slug": "browser-delete-draft",
+  "title": "comment browser から下書きを削除する",
+  "branch": "exp2/251-b",
+  "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-exp2-251-b",
+  "phase": "implementing",
+  "_phase_values": "hearing | prd_approval | implementing | reviewing | pr | reporting | revising | done（scripts/set-phase.py で進める）",
+  "phase_history": [
+    {
+      "phase": "hearing",
+      "at": "2026-12-05T10:01:55+09:00"
+    },
+    {
+      "phase": "prd_approval",
+      "at": "2026-12-05T10:06:38+09:00"
+    },
+    {
+      "phase": "implementing",
+      "at": "2026-12-05T10:07:17+09:00"
+    }
+  ],
+  "hearing": {
+    "questions_asked": 4,
+    "prd_drafts": 1,
+    "ac_checks": 3,
+    "ac_check_findings": 8
+  },
+  "agents": {
+    "reviewer": "aefe73618518ed28e",
+    "judge": null,
+    "_note": "SendMessage で続けて頼むための ID（セッションをまたぐと使えない）"
+  },
+  "review_outcomes": [],
+  "_review_outcomes_note": "レビューが終わるたびに {\"revision\": 1, \"ended\": \"must0\" | \"capped\", \"rounds\": 3} を足す（Copilot 対応のあとのレビューには \"after\": \"copilot\" も付ける）",
+  "pr": {
+    "number": null,
+    "url": null
+  },
+  "revision": 1,
+  "report_url": ""
+}
