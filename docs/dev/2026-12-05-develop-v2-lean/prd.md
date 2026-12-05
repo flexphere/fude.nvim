@@ -3,7 +3,7 @@
 - 状態: 承認
 - 承認日: 2026-12-05
 - ブランチ: feat/develop-v2-lean
-- PR:
+- PR: https://github.com/flexphere/fude.nvim/pull/366
 
 ## 目的
 /develop-v2 は、同じ課題で /develop の 3〜10 倍の時間がかかっていた（3 課題の合計: /develop 25.5 分、/develop-v2 131.8 分、v2 で TLA+・Alloy を使ったもの 272.9 分）。それでも品質で /develop を大きく上回ってはいなかった。比較の実験では、品質を上げたのは次の 4 つだった。
@@ -34,19 +34,19 @@ fude.nvim の開発者。`/develop-v2 <やりたいこと>` と打って、計�
 
 | # | 基準 | 種類 | 確かめる方法 | 結果 | 根拠 |
 |---|---|---|---|---|---|
-| AC1 | 作り直したあと、`.claude/skills/develop-v2/` の下で `判断役`・`実装役`・`check-ac-tests`・`mutate` を検索すると 1 件も当たらない | 自動 | `grep -rnE '判断役\|実装役\|check-ac-tests\|mutate' .claude/skills/develop-v2` → 出力なし（終了コード 1） | | |
-| AC2 | 作り直したあと、`templates/judge-prompt.md`・`templates/implement-prompt.md`・`scripts/check-ac-tests.py`・`scripts/test_check_ac_tests.py` が無い | 自動 | `ls` の 4 ファイルがすべて「No such file」 | | |
-| AC3 | `scripts/run-alloy.py` と `templates/alloy-example/ThreadRoot.als` があり、`run-alloy.py` のテストが通る | 自動 | `python3 -I -m unittest discover -s .claude/skills/develop-v2/scripts -p 'test_run_alloy.py'` → `OK` | | |
-| AC4 | `report.json` の `verification` に TLA+ と Alloy の性質を両方書いて `build-metrics.py` を走らせると、検証に使った道具と、道具ごとの性質の数が `metrics.json` に出る | 自動 | `scripts/test_verification_metrics.py` に足すテスト「TLA+ と Alloy の性質を道具ごとに数える」 | | |
-| AC5 | `red`・`mutation`・`mutateByReviewer`・`hearing.ac_checks` の無い `report.json`・`state.json` で `build-metrics.py` と `build-report.py` が終了コード 0 で終わる | 自動 | `scripts/test_verification_metrics.py` に足すテスト「red・壊しての確認・基準の点検の記録が無くても指標とページを作れる」 | | |
-| AC6 | `scripts/` のテストがすべて通る | 自動 | `python3 -I -m unittest discover -s .claude/skills/develop-v2/scripts -p 'test_*.py'` → `OK` | | |
-| AC7 | `templates/report.example.json` から作ったページに、「設計の検証」の節として TLA+ の性質と Alloy の性質の両方が出る | 自動 | `scripts/test_verification_metrics.py` に足すテスト「例の報告のページに TLA+ と Alloy の性質が出る」 | | |
-| AC8 | SKILL.md が、計画の段階で非同期の入口ごとに「閉じた／止めた／止めて再開した／重なった／取得中に動かした」ときの振る舞いを書くよう求めている | 手動 | SKILL.md の計画の段階を読む → 5 つの場面が書かれている | | |
-| AC9 | SKILL.md が、検証の手がかりに当たったときだけ、PRD の承認と同じ `AskUserQuestion` で検証の要否を聞くよう求めている。選択肢には推奨・当たった手がかり・1 モデルの手間の目安が付き、Alloy は Alloy の手がかりに当たったときだけ出る | 手動 | SKILL.md の承認の段階を読む → 条件・選択肢・推奨の書き方が書かれている | | |
-| AC10 | SKILL.md が、守りを外してテストが落ちるかの確認を、非同期の守り（古い応答を捨てる、閉じた・止めたあとは何もしない など）に限って求めている | 手動 | SKILL.md のテストの段階を読む → 対象の守りと、壊す前の写し・`git apply`・`git apply -R`・`git diff` の手順が書かれている | | |
-| AC11 | SKILL.md が、経緯を知らないレビュー役を 1 回だけ立てるよう求めている。渡すものは PRD と差分の取り方。返った指摘のうち、普通の使い方で起きるものはすべて直す。端の場面だけのものは直すか、`unresolved` に載せる | 手動 | SKILL.md のレビューの段階を読む → 1 回だけであること、渡すもの、指摘の扱いが書かれている | | |
-| AC12 | SKILL.md が、報告のページの公開を PRD の承認を求めるとき・最後の報告・報告後の修正のあとの 3 つに限っている | 手動 | SKILL.md の報告のページの節を読む → この 3 つ以外の更新が無い | | |
-| AC13 | 作り直した `/develop-v2` で小さな開発を 1 つ行うと、聞かれるのは計画（PRD と検証の要否）の承認と、問題が起きたときだけで、PR とページができる | 手動 | 次の開発で `/develop-v2` を使う → 承認の後に止まらず PR とページの URL が返る | | |
+| AC1 | 作り直したあと、`.claude/skills/develop-v2/` の下で `判断役`・`実装役`・`check-ac-tests`・`mutate` を検索すると 1 件も当たらない | 自動 | `grep -rnE '判断役\|実装役\|check-ac-tests\|mutate' .claude/skills/develop-v2` → 出力なし（終了コード 1） | 満たした | grep の出力なし・終了コード 1（レビュー役が確認） |
+| AC2 | 作り直したあと、`templates/judge-prompt.md`・`templates/implement-prompt.md`・`scripts/check-ac-tests.py`・`scripts/test_check_ac_tests.py` が無い | 自動 | `ls` の 4 ファイルがすべて「No such file」 | 満たした | 4 ファイルとも No such file（レビュー役が確認） |
+| AC3 | `scripts/run-alloy.py` と `templates/alloy-example/ThreadRoot.als` があり、`run-alloy.py` のテストが通る | 自動 | `python3 -I -m unittest discover -s .claude/skills/develop-v2/scripts -p 'test_run_alloy.py'` → `OK` | 満たした | test_run_alloy.py 23 件 OK |
+| AC4 | `report.json` の `verification` に TLA+ と Alloy の性質を両方書いて `build-metrics.py` を走らせると、検証に使った道具と、道具ごとの性質の数が `metrics.json` に出る | 自動 | `scripts/test_verification_metrics.py` に足すテスト「TLA+ と Alloy の性質を道具ごとに数える」 | 満たした | `test_counts_tla_and_alloy_properties_per_tool`（通過。数え分けを外すと落ちる） |
+| AC5 | `red`・`mutation`・`mutateByReviewer`・`hearing.ac_checks` の無い `report.json`・`state.json` で `build-metrics.py` と `build-report.py` が終了コード 0 で終わる | 自動 | `scripts/test_verification_metrics.py` に足すテスト「red・壊しての確認・基準の点検の記録が無くても指標とページを作れる」 | 満たした | `test_builds_metrics_and_page_without_removed_steps`（通過） |
+| AC6 | `scripts/` のテストがすべて通る | 自動 | `python3 -I -m unittest discover -s .claude/skills/develop-v2/scripts -p 'test_*.py'` → `OK` | 満たした | 51 件 OK |
+| AC7 | `templates/report.example.json` から作ったページに、「設計の検証」の節として TLA+ の性質と Alloy の性質の両方が出る | 自動 | `scripts/test_verification_metrics.py` に足すテスト「例の報告のページに TLA+ と Alloy の性質が出る」 | 満たした | `test_example_page_shows_tla_and_alloy_properties`（通過。道具の印を外すと落ちる） |
+| AC8 | SKILL.md が、計画の段階で非同期の入口ごとに「閉じた／止めた／止めて再開した／重なった／取得中に動かした」ときの振る舞いを書くよう求めている | 手動 | SKILL.md の計画の段階を読む → 5 つの場面が書かれている | 未確認 | レビュー役が SKILL.md に書かれていることを確認（手動の判定） |
+| AC9 | SKILL.md が、検証の手がかりに当たったときだけ、PRD の承認と同じ `AskUserQuestion` で検証の要否を聞くよう求めている。選択肢には推奨・当たった手がかり・1 モデルの手間の目安が付き、Alloy は Alloy の手がかりに当たったときだけ出る | 手動 | SKILL.md の承認の段階を読む → 条件・選択肢・推奨の書き方が書かれている | 未確認 | レビュー役が SKILL.md に書かれていることを確認（手動の判定） |
+| AC10 | SKILL.md が、守りを外してテストが落ちるかの確認を、非同期の守り（古い応答を捨てる、閉じた・止めたあとは何もしない など）に限って求めている | 手動 | SKILL.md のテストの段階を読む → 対象の守りと、壊す前の写し・`git apply`・`git apply -R`・`git diff` の手順が書かれている | 未確認 | レビュー役が SKILL.md に書かれていることを確認（手動の判定） |
+| AC11 | SKILL.md が、経緯を知らないレビュー役を 1 回だけ立てるよう求めている。渡すものは PRD と差分の取り方。返った指摘のうち、普通の使い方で起きるものはすべて直す。端の場面だけのものは直すか、`unresolved` に載せる | 手動 | SKILL.md のレビューの段階を読む → 1 回だけであること、渡すもの、指摘の扱いが書かれている | 未確認 | レビュー役が SKILL.md に書かれていることを確認（手動の判定） |
+| AC12 | SKILL.md が、報告のページの公開を PRD の承認を求めるとき・最後の報告・報告後の修正のあとの 3 つに限っている | 手動 | SKILL.md の報告のページの節を読む → この 3 つ以外の更新が無い | 未確認 | レビュー役が SKILL.md に書かれていることを確認（手動の判定） |
+| AC13 | 作り直した `/develop-v2` で小さな開発を 1 つ行うと、聞かれるのは計画（PRD と検証の要否）の承認と、問題が起きたときだけで、PR とページができる | 手動 | 次の開発で `/develop-v2` を使う → 承認の後に止まらず PR とページの URL が返る | 未確認 | 次の開発で使って確かめる |
 
 ## 作り直した後の流れ（設計）
 1. **計画**

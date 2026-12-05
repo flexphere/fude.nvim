@@ -3,7 +3,7 @@
   "title": "/develop-v2 を /develop + 任意の設計検証に作り直す",
   "branch": "feat/develop-v2-lean",
   "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-dev-develop-v2-lean",
-  "phase": "pr",
+  "phase": "done",
   "_phase_values": "hearing | prd_approval | implementing | reviewing | pr | reporting | revising | done（scripts/set-phase.py で進める）",
   "phase_history": [
     {
@@ -25,6 +25,14 @@
     {
       "phase": "pr",
       "at": "2026-12-05T15:21:56+09:00"
+    },
+    {
+      "phase": "reporting",
+      "at": "2026-12-05T15:22:22+09:00"
+    },
+    {
+      "phase": "done",
+      "at": "2026-12-05T15:22:35+09:00"
     }
   ],
   "hearing": {

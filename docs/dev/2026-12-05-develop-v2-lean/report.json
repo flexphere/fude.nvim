@@ -4,9 +4,9 @@
   "date": "2026-12-05",
   "branch": "feat/develop-v2-lean",
   "base": "origin/main",
-  "status": "レビュー対応中",
-  "commits": 0,
-  "summary": "PRD の承認待ちです。承認されたら、/develop-v2 のスキル本文・テンプレート・スクリプトを作り直し、#350 の Alloy の検証を取り込みます。この開発はスキルの文書とスクリプトだけを変え、非同期の手がかりに当たらないため設計の検証はしません。",
+  "status": "完了",
+  "commits": 7,
+  "summary": "完了しました。/develop-v2 を /develop の流れに作り直し、形式検証（TLA+ / Alloy）は PRD の承認の問いで選ぶ形にしました。判断役・実装役・基準の事前の点検・red/mutate・何周も繰り返すレビューは外しています。経緯を知らないレビュー役の 1 回のレビューでは MUST 1 件・SHOULD 8 件が出ました。MUST と SHOULD 7 件を直し、残りは「直さなかった指摘」に載せています。次の開発で新しい /develop-v2 を使って、動作を確かめてください。",
   "generatedBy": "/develop-v2",
   "tests": [
     {
@@ -40,6 +40,44 @@
       "text": "承認後に PRD を変えた点: AC5 のテストの名前を「red・壊しての確認・基準の点検の記録が無くても指標とページを作れる」に変えました（元は「mutate」を含み、AC1 の検索に当たるため）。戻すには名前を戻し、AC1 の検索からテストのファイルを除く必要があります。",
       "ref": "D-006 · AC5",
       "kind": "PRD 変更"
+    },
+    {
+      "text": "AC8（手動）: SKILL.md の計画の段階を読む → 5 つの場面が書かれている",
+      "ref": "AC8",
+      "kind": "動作確認"
+    },
+    {
+      "text": "AC9（手動）: SKILL.md の承認の段階を読む → 条件・選択肢・推奨の書き方が書かれている",
+      "ref": "AC9",
+      "kind": "動作確認"
+    },
+    {
+      "text": "AC10（手動）: SKILL.md のテストの段階を読む → 対象の守りと、壊す前の写し・`git apply`・`git apply -R`・`git diff` の手順が書かれている",
+      "ref": "AC10",
+      "kind": "動作確認"
+    },
+    {
+      "text": "AC11（手動）: SKILL.md のレビューの段階を読む → 1 回だけであること、渡すもの、指摘の扱いが書かれている",
+      "ref": "AC11",
+      "kind": "動作確認"
+    },
+    {
+      "text": "AC12（手動）: SKILL.md の報告のページの節を読む → この 3 つ以外の更新が無い",
+      "ref": "AC12",
+      "kind": "動作確認"
+    },
+    {
+      "text": "AC13（手動）: 次の開発で `/develop-v2` を使う → 承認の後に止まらず PR とページの URL が返る",
+      "ref": "AC13",
+      "kind": "動作確認"
+    },
+    {
+      "text": "Copilot のレビューは受けられませんでした（unable）。必要なら PR で人のレビューを受けてください。",
+      "ref": "Copilot"
+    },
+    {
+      "text": "実験で使った PR（#351〜#365）と exp/*・exp2/* の枝はそのまま残っています。片付けるかを決めてください。",
+      "ref": "スコープ外"
     }
   ],
   "acceptance": [
@@ -426,10 +464,22 @@
     }
   ],
   "revision": 1,
-  "revisions": [],
+  "revisions": [
+    {
+      "revision": 1,
+      "date": "2026-12-05",
+      "kind": "最初の報告",
+      "request": "最初の開発",
+      "changes": "/develop-v2 を /develop + 任意の設計検証 + 報告のページに作り直した",
+      "refs": ""
+    }
+  ],
   "pr": {
     "number": 366,
     "url": "https://github.com/flexphere/fude.nvim/pull/366"
   },
-  "copilot": {}
+  "copilot": {
+    "status": "Copilot のレビューは受けられませんでした（copilot-wait.sh が unable を返した）。",
+    "comments": []
+  }
 }
