@@ -1,0 +1,10 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -999,7 +999,6 @@
+ 				end
+ 				browser.restored_draft = nil
+ 			end
+-			refresh()
+ 		end)
+ 	end
+ 

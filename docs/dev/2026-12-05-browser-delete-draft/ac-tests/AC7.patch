@@ -1,0 +1,10 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -978,7 +978,6 @@
+ 				return
+ 			end
+ 			drafts.remove(key)
+-			vim.notify("fude.nvim: Draft deleted", vim.log.levels.INFO)
+ 			-- The `draft` indicator in every visible diff window, also when the
+ 			-- browser was closed while an asynchronous picker was open
+ 			get_ui().refresh_visible_extmarks()

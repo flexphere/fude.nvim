@@ -1,0 +1,646 @@
+{
+  "title": "comment browser から下書きを削除する",
+  "slug": "browser-delete-draft",
+  "date": "2026-12-05",
+  "branch": "exp2/251-b",
+  "base": "origin/exp/verification-comparison",
+  "status": "完了",
+  "commits": 11,
+  "summary": "実装とレビュー（3 周、最後は MUST 0）が終わりました。AC1〜AC12 は満たし、AC13 は動作確認を待っています。PR は draft のままです（比較実験のため）。",
+  "generatedBy": "/develop-v2",
+  "tests": [
+    {
+      "command": "make all",
+      "result": "pass",
+      "detail": "lint・format-check・全テスト（Failed 0 / Errors 0）・check-state-deps・check-purity・check-docs・check-doc-lang すべて通過"
+    },
+    {
+      "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+      "result": "pass",
+      "detail": "32 件通過（受け入れ基準 12 件、レビュー指摘の再現 2 件、既存 18 件）"
+    },
+    {
+      "command": "check-ac-tests.py mutate",
+      "result": "pass",
+      "detail": "3 周とも AC1〜AC12 がすべて killed（mutate-1-1/1-2/1-3.json）"
+    },
+    {
+      "command": "gh pr checks 361",
+      "result": "skipped",
+      "detail": "base が exp/verification-comparison のため CI が走らない（no checks reported）"
+    }
+  ],
+  "attention": [
+    {
+      "text": "AC13（手動）: 1. 投稿済みのコメントが少なくとも 1 件ある GitHub の PR でレビューを始め、コメントの無い行で `:FudeReviewComment` を開いて本文を書き、`q` →「Save draft & close」で下書きにする。同じく別のコメントの無い行にもう 1 つ下書きを作る。2. `:FudeReviewListComments` を開き、`[draft]` の行の 1 つにカーソルを置いて一覧の窓で `d` を押す → `Delete this draft?` が出る。Yes → `fude.nvim: Draft deleted` が出て、その `[draft]` の行が一覧から消え、元のファイルのその行の `draft` の印も消える。3. 残った `[draft]` の行を選び、`<Tab>` で thread pane に移って `d` → 同じ 4 つの見え方になる。合格: 次の見え方がすべてそろうこと: `Delete this draft?` の選択が出る／Yes で `fude.nvim: Draft deleted` が出る／`[draft]` の行が一覧から消える／元のファイルのその行の `draft` の印が消える",
+      "ref": "AC13",
+      "kind": "動作確認"
+    },
+    {
+      "text": "一覧（左）の d でも、コメントの行ではこれまでの thread pane の d と同じく自分の最新のコメントを消すようになりました（確かめあり）。一覧で誤って消しやすくないかを確かめてください。",
+      "ref": "D-001 · 重要度 中",
+      "kind": "動作確認"
+    },
+    {
+      "text": "CLAUDE.md の Architecture の説明は、実装役が CLAUDE.md を変えない決まりで止めたため、メインが入れました（文は実装役が書いたもの）。内容を確かめてください。",
+      "ref": "D-005",
+      "kind": "その他"
+    },
+    {
+      "text": "base が exp/verification-comparison のため CI が走っていません。手元の make all だけが根拠です。",
+      "ref": "",
+      "kind": "その他"
+    },
+    {
+      "text": "直さなかった SHOULD（R2-2）: GitHub のレビューで行が PR-level の下書きだけのとき、入力欄に打ち足してから消すと browser が閉じ、打った文字が確かめなしに消えます。",
+      "ref": "R2-2",
+      "kind": "その他"
+    },
+    {
+      "text": "レビュー役の 1 周目の 1 回目の /code-review は、相対パスで呼んだため別の worktree（fude.nvim-exp2-251-e）の差分を見ていました。その結果は使わず、絶対パスで呼び直した結果を使っています。",
+      "ref": "",
+      "kind": "その他"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC1",
+      "text": "GitHub のレビューで、一覧で line の下書きの行を選んで一覧の窓で `d` を押し、確かめに Yes と答えたとき、その下書きが `drafts.get(<その下書きのキー>)` で nil になる",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete removes a line draft from the list pane」",
+      "result": "met",
+      "evidence": "「comment browser draft delete removes a line draft from the list pane」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC1.patch で killed（mutate-1-3.json）。レビュー役が 3 周目に「満たす」と判定",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC2",
+      "text": "一覧で line の下書きの行を選び、thread pane に移ってから `d` を押し、確かめに Yes と答えたとき、その下書きが `drafts.get(<その下書きのキー>)` で nil になる",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete removes a line draft from the thread pane」",
+      "result": "met",
+      "evidence": "「comment browser draft delete removes a line draft from the thread pane」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC2.patch で killed（mutate-1-3.json）。レビュー役が 3 周目に「満たす」と判定",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC3",
+      "text": "下書きでない行（review のスレッド）が少なくとも 1 つ残る状態で、一覧の窓で下書きの行の `d` → Yes としたとき、一覧（`browser.entries`）に `type = \"draft\"` の行が残らない（消した下書きのほかに下書きが無い場合）",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete drops the draft row from the list after d in the list pane」",
+      "result": "met",
+      "evidence": "「comment browser draft delete drops the draft row from the list after d in the list pane」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC3.patch で killed（mutate-1-3.json）。レビュー役が 3 周目に「満たす」と判定",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC4",
+      "text": "下書きでない行（review のスレッド）が少なくとも 1 つ残る状態で、一覧で下書きの行を選び thread pane に移って `d` → Yes としたとき、一覧（`browser.entries`）に `type = \"draft\"` の行が残らない（消した下書きのほかに下書きが無い場合）",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete drops the draft row from the list after d in the thread pane」",
+      "result": "met",
+      "evidence": "「comment browser draft delete drops the draft row from the list after d in the thread pane」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC4.patch で killed（mutate-1-3.json）。レビュー役が 3 周目に「満たす」と判定",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC5",
+      "text": "下書きの行で `d` を押したとき、`vim.ui.select` に選択肢 `{ \"Yes\", \"No\" }` とプロンプト `Delete this draft?` が渡される",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete asks Delete this draft? with Yes and No」",
+      "result": "met",
+      "evidence": "「comment browser draft delete asks Delete this draft? with Yes and No」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC5.patch で killed（mutate-1-3.json）。レビュー役が 3 周目に「満たす」と判定",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC6",
+      "text": "下書きの行で `d` を押し、確かめに No と答えたとき、`drafts.get(<その下書きのキー>)` が元の本文を返す",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete keeps the draft when No is chosen」",
+      "result": "met",
+      "evidence": "「comment browser draft delete keeps the draft when No is chosen」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC6.patch で killed（mutate-1-3.json）。レビュー役が 3 周目に「満たす」と判定",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC7",
+      "text": "下書きの行で `d` → Yes としたとき、`vim.notify` が `fude.nvim: Draft deleted` で呼ばれる",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete notifies Draft deleted」",
+      "result": "met",
+      "evidence": "「comment browser draft delete notifies Draft deleted」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC7.patch で killed（mutate-1-3.json）。レビュー役が 3 周目に「満たす」と判定",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC8",
+      "text": "PR-level のコメントが無く、下書きを持たない review のスレッドが 1 つ残る状態で、PR-level（issue）の下書きの行を選んで（入力欄にその下書きが入った状態で）`d` → Yes としたとき、入力欄（`browser.lower_buf`）の全行をつないだ文字列が空になる",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete clears the input pane after deleting a PR-level draft」",
+      "result": "met",
+      "evidence": "「comment browser draft delete clears the input pane after deleting a PR-level draft」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC8.patch で killed（mutate-1-3.json）。レビュー役が 3 周目に「満たす」と判定",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC9",
+      "text": "line の下書き（`a.lua` の 3 行目）を消したとき、`a.lua` を表示している窓の buffer に、下書きの印（`signs.draft` の文字列を含む virt_text の extmark）が残らない",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete removes the draft indicator from the file buffer」",
+      "result": "met",
+      "evidence": "「comment browser draft delete removes the draft indicator from the file buffer」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC9.patch で killed（mutate-1-3.json）。レビュー役が 3 周目に「満たす」と判定",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC10",
+      "text": "pending review が無いとき、一覧で自分のコメントのある review のスレッド（`type = \"review\"`）を選んで一覧の窓で `d` → Yes としたとき、そのスレッドの自分の最新のコメントの ID で、レビューの backend の `delete_comment` が呼ばれる",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete d in the list pane deletes own comment on a review thread」",
+      "result": "met",
+      "evidence": "「comment browser draft delete d in the list pane deletes own comment on a review thread」（通過）。red: 実装前に落ちた（red-T1.json）。mutate: AC10.patch で killed（mutate-1-3.json）。レビュー役が 3 周目に「満たす」と判定",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC11",
+      "text": "pending review が無いとき、`✎draft` の印が付いた review のスレッド（そのスレッドのコメントへの reply の下書きがある）で thread pane の `d` → Yes としたとき、backend の `delete_comment` がそのスレッドの自分の最新のコメントの ID で呼ばれる（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete d on a thread with a draft marker still deletes the comment」",
+      "result": "met",
+      "evidence": "「comment browser draft delete d on a thread with a draft marker still deletes the comment」（通過）。red: 既存の挙動のため red は走らせていない（existing）。mutate: AC11.patch で killed（mutate-1-3.json）。レビュー役が 3 周目に「満たす」と判定",
+      "red": "skipped",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC12",
+      "text": "AC11 と同じ操作のあと、その reply の下書きが `drafts.get` で元の本文を返す（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete d on a thread with a draft marker keeps the reply draft」",
+      "result": "met",
+      "evidence": "「comment browser draft delete d on a thread with a draft marker keeps the reply draft」（通過）。red: 既存の挙動のため red は走らせていない（existing）。mutate: AC12.patch で killed（mutate-1-3.json）。レビュー役が 3 周目に「満たす」と判定",
+      "red": "skipped",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC13",
+      "text": "実際の Neovim（GitHub のレビュー中）で下書きの行の `d` を使うと、確かめが出て、Yes で行と印が消える。合格は次の見え方がすべてそろうこと: `Delete this draft?` の選択が出る／Yes で `fude.nvim: Draft deleted` が出る／`[draft]` の行が一覧から消える／元のファイルのその行の `draft` の印が消える",
+      "verify": "manual",
+      "how": "1. 投稿済みのコメントが少なくとも 1 件ある GitHub の PR でレビューを始め、コメントの無い行で `:FudeReviewComment` を開いて本文を書き、`q` →「Save draft & close」で下書きにする。同じく別のコメントの無い行にもう 1 つ下書きを作る。2. `:FudeReviewListComments` を開き、`[draft]` の行の 1 つにカーソルを置いて一覧の窓で `d` を押す → `Delete this draft?` が出る。Yes → `fude.nvim: Draft deleted` が出て、その `[draft]` の行が一覧から消え、元のファイルのその行の `draft` の印も消える。3. 残った `[draft]` の行を選び、`<Tab>` で thread pane に移って `d` → 同じ 4 つの見え方になる",
+      "result": "unverified",
+      "evidence": "未確認（ユーザーの動作確認を待つ）。レビュー役はコードを読み、手順どおりなら合格の見え方になるはずと判断"
+    }
+  ],
+  "verification": {
+    "used": false,
+    "reason": "ユーザーの選択（ヒアリング Q4）。確認してから消して更新する短い流れで、同時に走るものも状態の旗も増えないため"
+  },
+  "prd": {
+    "approvedAt": "2026-12-05",
+    "purpose": "comment browser の下書きの行で d を押しても何も起きず、下書きを消せない（Issue #251）。comment browser の中で下書きを消せるようにする。",
+    "users": "fude.nvim でレビューする人。下書きを溜めたあと、comment browser で要らない下書きを片付ける場面。",
+    "outOfScope": [
+      "既存のスレッドに付いた下書き（✎draft の印）の削除",
+      "ローカルのレビューでコメントが 0 件だと comment browser が開かない件",
+      "複数の下書きをまとめて消す操作"
+    ],
+    "constraints": [
+      "drafts.remove(key) を使い、下書きの行に merge_draft_entries でキーを持たせる",
+      "一覧と thread pane の d は同じ関数",
+      "消したあとは R と同じ流れで作り直す",
+      "draft の印は表示中の窓すべてで更新",
+      "GitHub・ローカルのどちらのレビューでも同じに動く"
+    ],
+    "changes": [],
+    "verification": [
+      "固定のテスト: make all",
+      "merge_draft_entries が下書きの行にキーを持たせるテスト"
+    ],
+    "openQuestions": []
+  },
+  "decisions": [
+    {
+      "id": "D-001",
+      "title": "d は一覧でも thread pane でも同じ動き",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "中",
+      "severityReason": "一覧の d が新しくコメントも消せるようになる",
+      "by": "ユーザー",
+      "background": "一覧には d が無く、thread pane の d は下書きの行で何もしない。",
+      "options": [
+        "両方で同じ動き",
+        "一覧は下書きの行だけ",
+        "thread pane だけ"
+      ],
+      "decided": "両方で同じ動き",
+      "reason": "ユーザーの選択",
+      "impact": "comment_browser.lua のキーマップ",
+      "revisit": "一覧での誤削除の報告があったとき",
+      "refs": "AC1, AC2, AC9"
+    },
+    {
+      "id": "D-002",
+      "title": "✎draft の印の下書きは扱わない",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "既存の挙動を変えない",
+      "by": "ユーザー",
+      "background": "既存スレッドに付いた reply/edit の下書きもある。",
+      "options": [
+        "スコープ外",
+        "d で下書きかコメントかを選ばせる"
+      ],
+      "decided": "スコープ外",
+      "reason": "ユーザーの選択",
+      "impact": "なし",
+      "revisit": "その下書きを消したい要望が出たとき",
+      "refs": "AC10"
+    },
+    {
+      "id": "D-003",
+      "title": "消す前に Delete this draft? の Yes/No",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "後から変えやすい",
+      "by": "ユーザー",
+      "background": "コメントの削除は Yes/No で確かめている。",
+      "options": [
+        "Yes/No で確かめる",
+        "すぐ消す"
+      ],
+      "decided": "Yes/No で確かめる",
+      "reason": "ユーザーの選択",
+      "impact": "なし",
+      "revisit": "",
+      "refs": "AC4, AC5"
+    },
+    {
+      "id": "D-004",
+      "title": "設計の検証はしない",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "手順の選択",
+      "by": "ユーザー",
+      "background": "TLA+ の手がかり（後から届くコールバック、close）に当たった。",
+      "options": [
+        "TLA+",
+        "しない"
+      ],
+      "decided": "しない",
+      "reason": "ユーザーの選択",
+      "impact": "なし",
+      "revisit": "",
+      "refs": ""
+    },
+    {
+      "id": "D-005",
+      "title": "CLAUDE.md の Architecture の更新はメインが入れる",
+      "at": "2026-12-05 10:30",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "説明文の追加だけで、1 コミットで戻せる",
+      "by": "作業する側",
+      "background": "実装役は、エージェントからの依頼では CLAUDE.md を変えないという自分の決まりから、CLAUDE.md を直さず、入れる文だけを返した。CLAUDE.md の Quality Rules 5 は機能を足したら Architecture の更新を求めている。",
+      "options": [
+        "メインが返された文をそのまま入れる",
+        "CLAUDE.md は直さずに報告で示す"
+      ],
+      "decided": "メインが返された文をそのまま入れる",
+      "reason": "リポジトリの規則（CLAUDE.md の Quality Rules 5）が更新を求めていて、ユーザーも PRD の承認で CLAUDE.md の更新を認めているため。文は実装役が書いたものをそのまま使い、メインは書き足していない",
+      "impact": "CLAUDE.md の ui/comment_browser.lua・merge_draft_entries・drafts.lua の説明",
+      "revisit": "CLAUDE.md の変更を人の手に限る方針になったとき",
+      "refs": ""
+    }
+  ],
+  "reviews": [
+    {
+      "round": 1,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 0,
+      "should": 2,
+      "may": 2,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "findings": [
+        {
+          "id": "R1-1",
+          "severity": "SHOULD",
+          "text": "PR-level の下書きを消すと、入力欄の下書きでない文字（打ちかけの返信）も確かめなしに消える（comment_browser.lua:985）",
+          "response": "直した（9699d20。入力欄が下書きそのままのときだけ空にする。テスト keeps unsent text in the input pane when deleting a PR-level draft）"
+        },
+        {
+          "id": "R1-2",
+          "severity": "SHOULD",
+          "text": "browser が閉じていると diff の draft の印が更新されない（comment_browser.lua:982）",
+          "response": "直した（9699d20。refresh_visible_extmarks を closing の判定より前へ。テスト updates the draft indicator when the browser is closed before Yes is chosen）"
+        },
+        {
+          "id": "R1-3",
+          "severity": "MAY",
+          "text": "GitHub のレビューで refresh の応答待ちの間に同じ行で d を押すと Draft deleted が 2 回出る",
+          "response": "直さない（MAY は任意。下書きは正しく消えている）"
+        },
+        {
+          "id": "R1-4",
+          "severity": "MAY",
+          "text": "確かめの callback が、いま選ばれている行かを見ていない",
+          "response": "直さない（MAY は任意。削除は捕まえたキーで行う。入力欄を空にする処理は R1-1 の直しで下書きそのままのときだけになる）"
+        }
+      ],
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 1,
+      "should": 1,
+      "may": 2,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "findings": [
+        {
+          "id": "R2-1",
+          "severity": "MUST",
+          "text": "CLAUDE.md の comment browser の説明が修正後のコードと合わない（入力欄を無条件に空にする・印の更新が refresh の後と書いている）",
+          "response": "直した（CLAUDE.md の文を直した。D-005 によりメインが入れた）"
+        },
+        {
+          "id": "R2-2",
+          "severity": "SHOULD",
+          "text": "最後の行（PR-level の下書きだけ）を消すと refresh が browser を閉じ、打ち足した文字が確かめなしに消える",
+          "response": "直さない（2 周目からは MUST だけを直す）"
+        },
+        {
+          "id": "R2-3",
+          "severity": "MAY",
+          "text": "打ち直した PR-level の文字を残したまま、入力欄が次の行の Reply に変わる",
+          "response": "直さない"
+        },
+        {
+          "id": "R2-4",
+          "severity": "MAY",
+          "text": "doc/fude.txt:731 の行が 117 文字で長い",
+          "response": "直さない"
+        }
+      ],
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 0,
+      "should": 0,
+      "may": 2,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "findings": [
+        {
+          "id": "R3-1",
+          "severity": "MAY",
+          "text": "確かめを開いている間に保存し直された同じ下書きも消える（remove_if_unchanged を使っていない）",
+          "response": "直さない"
+        },
+        {
+          "id": "R3-2",
+          "severity": "MAY",
+          "text": "確かめを開いている間に browser を開き直すと、新しい browser に消した行が残る",
+          "response": "直さない"
+        }
+      ],
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "R1-3",
+      "severity": "MAY",
+      "text": "GitHub のレビューで refresh の応答待ちの間に同じ行で d を押すと Draft deleted が 2 回出る",
+      "reason": "MAY のため見送り"
+    },
+    {
+      "id": "R1-4",
+      "severity": "MAY",
+      "text": "確かめの callback が、いま選ばれている行かを見ていない",
+      "reason": "MAY のため見送り"
+    },
+    {
+      "id": "R2-2",
+      "severity": "SHOULD",
+      "text": "GitHub のレビューで行が PR-level の下書きだけのとき、打ち足してから消すと browser が閉じ、打った文字が確かめなしに消える（doc の text you typed there is kept と食い違う）",
+      "reason": "2 周目以降の SHOULD のため直さない"
+    },
+    {
+      "id": "R2-3",
+      "severity": "MAY",
+      "text": "打ち直した PR-level の文字を残したまま入力欄が次の行の Reply に変わり、そのまま送ると別のスレッドへの返信になりうる",
+      "reason": "2 周目以降の MAY のため直さない"
+    },
+    {
+      "id": "R2-4",
+      "severity": "MAY",
+      "text": "doc/fude.txt:731 の行が 117 文字",
+      "reason": "2 周目以降の MAY のため直さない"
+    },
+    {
+      "id": "R3-1",
+      "severity": "MAY",
+      "text": "非同期の確かめを開いている間に同じ下書きを保存し直すと、新しい本文も消える",
+      "reason": "2 周目以降の MAY のため直さない"
+    },
+    {
+      "id": "R3-2",
+      "severity": "MAY",
+      "text": "非同期の確かめを開いている間に browser を開き直すと、新しい browser に消した行が残る（R で消える）",
+      "reason": "2 周目以降の MAY のため直さない"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "comment browser の d で下書きを消す（data.merge_draft_entries と comment_browser.lua とテスト）",
+      "status": "完了",
+      "owner": "impl-1"
+    },
+    {
+      "id": "T2",
+      "title": "ドキュメント（README.md・doc/fude.txt・CLAUDE.md）",
+      "status": "完了",
+      "owner": "impl-1"
+    }
+  ],
+  "revision": 1,
+  "revisions": [
+    {
+      "revision": 1,
+      "date": "2026-12-05",
+      "kind": "最初の報告",
+      "request": "Issue #251: comment browser から下書きを削除できるようにする",
+      "changes": "",
+      "refs": ""
+    }
+  ],
+  "pr": {
+    "number": 361,
+    "url": "https://github.com/flexphere/fude.nvim/pull/361"
+  },
+  "copilot": {
+    "status": "skipped",
+    "reason": "比較実験のため",
+    "comments": []
+  }
+}

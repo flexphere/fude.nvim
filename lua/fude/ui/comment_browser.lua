@@ -349,7 +349,7 @@ local function create_browser(entries, issue_comments)
 		border = border,
 		title = string.format(" Threads (%d) ", #entries),
 		title_pos = "center",
-		footer = " <CR> jump | r reply | o open | R refresh | <Tab> switch | q close ",
+		footer = " <CR> jump | r reply | d delete | o open | R refresh | <Tab> switch | q close ",
 		footer_pos = "center",
 	})
 	vim.wo[left_win].cursorline = true
@@ -965,8 +965,52 @@ local function create_browser(entries, issue_comments)
 		end
 	end, { buffer = upper_buf, desc = "Edit comment" })
 
-	vim.keymap.set("n", "d", function()
+	-- Delete a synthesized draft row (`type = "draft"`): only the local draft is
+	-- removed, nothing is sent to GitHub. Drafts attached to an existing thread
+	-- (the `✎draft` marker) are not rows of their own and are not handled here.
+	local function delete_draft(entry)
+		local key = entry.draft_key
+		if not key then
+			return
+		end
+		vim.ui.select({ "Yes", "No" }, { prompt = "Delete this draft?" }, function(choice)
+			if choice ~= "Yes" then
+				return
+			end
+			drafts.remove(key)
+			vim.notify("fude.nvim: Draft deleted", vim.log.levels.INFO)
+			-- The `draft` indicator in every visible diff window, also when the
+			-- browser was closed while an asynchronous picker was open
+			get_ui().refresh_visible_extmarks()
+			if browser.closing then
+				return
+			end
+			if entry.kind == "issue" then
+				-- Clear the input pane only while it still holds the restored draft
+				-- unedited; text the user typed (e.g. a reply kept when moving to
+				-- this row) stays. Either way the restore record goes, so refresh
+				-- does not swap the remaining text for another entry's draft.
+				if
+					browser.restored_draft ~= nil
+					and vim.api.nvim_buf_is_valid(lower_buf)
+					and get_lower_text(lower_buf) == vim.trim(browser.restored_draft)
+				then
+					vim.api.nvim_buf_set_lines(lower_buf, 0, -1, false, { "" })
+				end
+				browser.restored_draft = nil
+			end
+			refresh()
+		end)
+	end
+
+	-- `d` in the list and thread panes: both act on the selected entry, not on
+	-- the cursor position in the thread pane.
+	local function delete_selected()
 		local entry = current_entry()
+		if entry and entry.type == "draft" then
+			delete_draft(entry)
+			return
+		end
 		if not entry or not entry.comments then
 			return
 		end
@@ -1034,7 +1078,9 @@ local function create_browser(entries, issue_comments)
 				end
 			end
 		end)
-	end, { buffer = upper_buf, desc = "Delete comment" })
+	end
+	vim.keymap.set("n", "d", delete_selected, { buffer = left_buf, desc = "Delete comment or draft" })
+	vim.keymap.set("n", "d", delete_selected, { buffer = upper_buf, desc = "Delete comment or draft" })
 
 	-- === LOWER PANE KEYMAPS ===
 

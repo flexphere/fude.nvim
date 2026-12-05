@@ -1,0 +1,10 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -995,7 +995,6 @@
+ 					and vim.api.nvim_buf_is_valid(lower_buf)
+ 					and get_lower_text(lower_buf) == vim.trim(browser.restored_draft)
+ 				then
+-					vim.api.nvim_buf_set_lines(lower_buf, 0, -1, false, { "" })
+ 				end
+ 				browser.restored_draft = nil
+ 			end

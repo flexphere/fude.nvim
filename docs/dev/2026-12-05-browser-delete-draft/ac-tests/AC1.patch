@@ -1,0 +1,16 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -1079,7 +1079,12 @@
+ 			end
+ 		end)
+ 	end
+-	vim.keymap.set("n", "d", delete_selected, { buffer = left_buf, desc = "Delete comment or draft" })
++	vim.keymap.set("n", "d", function()
++		if (current_entry() or {}).type == "draft" then
++			return
++		end
++		delete_selected()
++	end, { buffer = left_buf, desc = "Delete comment or draft" })
+ 	vim.keymap.set("n", "d", delete_selected, { buffer = upper_buf, desc = "Delete comment or draft" })
+ 
+ 	-- === LOWER PANE KEYMAPS ===

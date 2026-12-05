@@ -722,14 +722,24 @@ File opening position                                 *fude-file-position*
       cannot be edited or deleted here.
 
     Cursor movement in the left pane auto-updates the right side.
+    `d` works the same in the left and right upper panes and acts on
+    the selected entry: on a review thread or the PR-level row it
+    deletes your most recent comment (with confirmation), on a
+    `[draft]` row it asks "Delete this draft?" and, on Yes, removes
+    the local draft, refreshes the list and clears the `draft`
+    indicator in the diff (a PR-level draft still unedited in the
+    input pane is cleared from it; text you typed there is kept). A `✎draft` marker on a thread is not a row of its
+    own, so `d` there still deletes the comment.
     `o` opens on GitHub the thread's first comment (the PR on the
     PR-level row) from the left pane, and the comment under the cursor
     from the right upper pane.
 
-    Keymaps (left pane):~
+    Keymaps (left pane, also listed in its footer):~
       `<CR>`    Jump to file at comment line (review comments)
       `r`       Focus the input pane (Reply, or New PR Comment on the
                 PR-level row)
+      `d`       Delete own comment, or the draft on a `[draft]` row
+                (with confirmation)
       `R`       Refresh comments
       `q`       Close browser
       `<Tab>`   Switch to thread pane
@@ -737,7 +747,8 @@ File opening position                                 *fude-file-position*
     Keymaps (upper pane):~
       `r`       Focus the input pane (same as the left pane's `r`)
       `e`       Edit own comment
-      `d`       Delete own comment (with confirmation)
+      `d`       Delete own comment, or the draft on a `[draft]` row
+                (same as the left pane's `d`)
       `+`       Add/remove a reaction on the comment under the cursor
                 (|fude-reactions|)
       `q`       Close browser
@@ -2188,7 +2199,8 @@ Drafts also appear in the comment browser (|:FudeReviewListComments|). A draft
 that targets an existing comment/thread adds a `✎draft` marker to that entry; a
 new draft with no submitted counterpart shows as a `[draft]` row. On a draft row,
 `<CR>` jumps to the file (line/suggestion drafts) so you can resume editing
-there, or focuses the input pane (PR-level drafts).
+there, or focuses the input pane (PR-level drafts), and `d` (in the list or
+thread pane) deletes the draft after a Yes/No confirmation.
 Line/suggestion drafts match the full range, not just its ending line. If
 multiple threads share that range, the draft gets its own row rather than
 marking an arbitrary thread. Reply/edit drafts match their target comment ID.
