@@ -553,8 +553,14 @@ describe("comment browser selection memory", function()
 		local browser = config.state.comment_browser
 		return table.concat(vim.api.nvim_buf_get_lines(browser.upper_buf, 0, -1, false), "\n")
 	end
-	local function select_line(n)
+	local function select_thread(root_body)
 		local browser = config.state.comment_browser
+		local n
+		for i, entry in ipairs(browser.entries) do
+			if entry.comments[1].body == root_body then
+				n = i
+			end
+		end
 		vim.api.nvim_set_current_win(browser.left_win)
 		vim.api.nvim_win_set_cursor(browser.left_win, { n, 0 })
 		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = browser.left_buf })
@@ -582,10 +588,8 @@ describe("comment browser selection memory", function()
 	it("keeps the selected thread after a refresh reorders the list", function()
 		browser_mod.open()
 		local browser = config.state.comment_browser
-		-- B is newest, so it is entry 1; move to A (entry 2)
-		select_line(2)
+		select_thread("thread-A")
 		assert.is_truthy(upper_text():find("thread-A", 1, true))
-		-- A gains a newer reply and sorts to the top
 		config.state.comments = {
 			thread_comments(false)[1],
 			thread_comments(false)[2],
@@ -596,8 +600,7 @@ describe("comment browser selection memory", function()
 		assert.are.equal(1, browser.entries[1].comments[1].id)
 		assert.are.equal(1, vim.api.nvim_win_get_cursor(browser.left_win)[1])
 		assert.is_truthy(upper_text():find("reply-to-A", 1, true))
-		-- and a selection that did not move stays on its thread
-		select_line(2)
+		select_thread("thread-B")
 		assert.is_truthy(upper_text():find("thread-B", 1, true))
 		press(browser.left_buf, "R")
 		assert.are.equal(2, vim.api.nvim_win_get_cursor(browser.left_win)[1])
@@ -607,7 +610,7 @@ describe("comment browser selection memory", function()
 	it("falls back to the clamped index when the selected thread is gone", function()
 		browser_mod.open()
 		local browser = config.state.comment_browser
-		select_line(2) -- thread A
+		select_thread("thread-A")
 		config.state.comments = { thread_comments(false)[2] }
 		config.state.comment_map = data.build_comment_map(config.state.comments)
 		press(browser.left_buf, "R")
@@ -618,7 +621,7 @@ describe("comment browser selection memory", function()
 
 	it("reopens on the thread last viewed in the same session", function()
 		browser_mod.open()
-		select_line(2) -- thread A
+		select_thread("thread-A")
 		browser_mod.close()
 		browser_mod.open()
 		local browser = config.state.comment_browser
@@ -628,7 +631,7 @@ describe("comment browser selection memory", function()
 
 	it("starts at the first entry in a new session", function()
 		browser_mod.open()
-		select_line(2)
+		select_thread("thread-A")
 		browser_mod.close()
 		config.reset_state()
 		config.state.active = true

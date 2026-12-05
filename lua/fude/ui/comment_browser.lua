@@ -187,8 +187,7 @@ local function restrict_markdown_to_thread(buf, code_lines)
 end
 
 --- The thread last shown, with the session (`config.state` table) it belongs to.
---- `config.reset_state()` replaces that table, so a new session never inherits it.
---- @type { state: table, key: string|nil }|nil
+--- @type { session: table, key: string|nil }|nil
 local last_viewed
 
 --- Update the right panes for the given entry.
@@ -201,10 +200,8 @@ local function update_right_panes(browser, entry, all_comments, all_issue_commen
 		return
 	end
 
-	-- The one place a selection is recorded: refresh finds the thread again by
-	-- this key, and a later open of the same session starts on it.
 	browser.selected_key = entry.key
-	last_viewed = { state = config.state, key = entry.key }
+	last_viewed = { session = config.state, key = entry.key }
 
 	-- Format thread for upper pane. The separator between comments spans the
 	-- pane; the width is re-read on every entry change, so it follows resizes.
@@ -440,16 +437,13 @@ local function create_browser(entries, issue_comments)
 		end,
 	})
 
-	-- Show the thread last viewed in this session, else the first entry
 	if #entries > 0 then
 		local idx = 1
-		if last_viewed and last_viewed.state == state then
+		if last_viewed and last_viewed.session == state then
 			idx = data.find_entry_index(entries, last_viewed.key) or 1
 		end
 		browser.current_entry_idx = idx
-		if vim.api.nvim_win_is_valid(left_win) then
-			pcall(vim.api.nvim_win_set_cursor, left_win, { idx, 0 })
-		end
+		vim.api.nvim_win_set_cursor(left_win, { idx, 0 })
 		update_right_panes(browser, entries[idx], state.comments or {}, issue_comments)
 	end
 
@@ -555,7 +549,6 @@ local function create_browser(entries, issue_comments)
 				})
 			end
 
-			-- Keep the selected thread; clamp the old index only when it is gone
 			local new_idx = data.find_entry_index(new_entries, browser.selected_key)
 			if not new_idx then
 				new_idx = math.max(1, math.min(browser.current_entry_idx, #new_entries))
