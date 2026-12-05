@@ -203,6 +203,11 @@ local function submit_review()
 				drafts.set(draft_key, body)
 				vim.notify("fude.nvim: Draft saved (review not submitted)", vim.log.levels.INFO)
 				return
+			elseif config.state.submitting_review then
+				-- Another :FudeReviewSubmit was sent while this input was open.
+				-- Refuse before "discard" drops the draft, so nothing is lost.
+				vim.notify("fude.nvim: " .. comments.SUBMIT_IN_PROGRESS_ERROR, vim.log.levels.WARN)
+				return
 			elseif action == "discard" then
 				drafts.remove(draft_key)
 			elseif action == "cancel" and draft_body then
