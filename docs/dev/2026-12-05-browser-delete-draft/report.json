@@ -17,7 +17,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete removes a line draft from the list pane」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC2",
@@ -25,7 +26,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete removes a line draft from the thread pane」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC3",
@@ -33,7 +35,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete drops the draft row from the list after d in the list pane」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC4",
@@ -41,7 +44,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete drops the draft row from the list after d in the thread pane」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC5",
@@ -49,7 +53,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete asks Delete this draft? with Yes and No」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC6",
@@ -57,7 +62,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete keeps the draft when No is chosen」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC7",
@@ -65,7 +71,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete notifies Draft deleted」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC8",
@@ -73,7 +80,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete clears the input pane after deleting a PR-level draft」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC9",
@@ -81,7 +89,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete removes the draft indicator from the file buffer」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC10",
@@ -89,7 +98,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete d in the list pane deletes own comment on a review thread」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC11",
@@ -97,7 +107,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete d on a thread with a draft marker still deletes the comment」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "skipped"
     },
     {
       "id": "AC12",
@@ -105,7 +116,8 @@
       "verify": "auto",
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete d on a thread with a draft marker keeps the reply draft」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "skipped"
     },
     {
       "id": "AC13",
@@ -220,6 +232,25 @@
       "impact": "なし",
       "revisit": "",
       "refs": ""
+    },
+    {
+      "id": "D-005",
+      "title": "CLAUDE.md の Architecture の更新はメインが入れる",
+      "at": "2026-12-05 10:30",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "説明文の追加だけで、1 コミットで戻せる",
+      "by": "作業する側",
+      "background": "実装役は、エージェントからの依頼では CLAUDE.md を変えないという自分の決まりから、CLAUDE.md を直さず、入れる文だけを返した。CLAUDE.md の Quality Rules 5 は機能を足したら Architecture の更新を求めている。",
+      "options": [
+        "メインが返された文をそのまま入れる",
+        "CLAUDE.md は直さずに報告で示す"
+      ],
+      "decided": "メインが返された文をそのまま入れる",
+      "reason": "リポジトリの規則（CLAUDE.md の Quality Rules 5）が更新を求めていて、ユーザーも PRD の承認で CLAUDE.md の更新を認めているため。文は実装役が書いたものをそのまま使い、メインは書き足していない",
+      "impact": "CLAUDE.md の ui/comment_browser.lua・merge_draft_entries・drafts.lua の説明",
+      "revisit": "CLAUDE.md の変更を人の手に限る方針になったとき",
+      "refs": ""
     }
   ],
   "reviews": [],
@@ -228,13 +259,13 @@
     {
       "id": "T1",
       "title": "comment browser の d で下書きを消す（data.merge_draft_entries と comment_browser.lua とテスト）",
-      "status": "着手",
+      "status": "完了",
       "owner": "impl-1"
     },
     {
       "id": "T2",
       "title": "ドキュメント（README.md・doc/fude.txt・CLAUDE.md）",
-      "status": "未着手",
+      "status": "完了",
       "owner": "impl-1"
     }
   ],
