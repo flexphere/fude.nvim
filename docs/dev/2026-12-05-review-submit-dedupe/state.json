@@ -3,7 +3,7 @@
   "title": ":FudeReviewSubmit の二重投稿を防ぐ",
   "branch": "exp2/324-c",
   "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-exp2-324-c",
-  "phase": "implementing",
+  "phase": "reviewing",
   "phase_history": [
     {
       "phase": "hearing",
@@ -16,6 +16,10 @@
     {
       "phase": "implementing",
       "at": "2026-12-05T10:30:00+09:00"
+    },
+    {
+      "phase": "reviewing",
+      "at": "2026-12-05T10:40:44+09:00"
     }
   ],
   "hearing": {
@@ -31,8 +35,8 @@
   },
   "review_outcomes": [],
   "pr": {
-    "number": null,
-    "url": null
+    "number": 364,
+    "url": "https://github.com/flexphere/fude.nvim/pull/364"
   },
   "revision": 1,
   "report_url": null
