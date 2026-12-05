@@ -3,7 +3,7 @@
   "title": "comment browser から下書きを削除する",
   "branch": "exp2/251-b",
   "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-exp2-251-b",
-  "phase": "implementing",
+  "phase": "reviewing",
   "_phase_values": "hearing | prd_approval | implementing | reviewing | pr | reporting | revising | done（scripts/set-phase.py で進める）",
   "phase_history": [
     {
@@ -17,6 +17,10 @@
     {
       "phase": "implementing",
       "at": "2026-12-05T10:07:17+09:00"
+    },
+    {
+      "phase": "reviewing",
+      "at": "2026-12-05T10:17:03+09:00"
     }
   ],
   "hearing": {
@@ -33,8 +37,8 @@
   "review_outcomes": [],
   "_review_outcomes_note": "レビューが終わるたびに {\"revision\": 1, \"ended\": \"must0\" | \"capped\", \"rounds\": 3} を足す（Copilot 対応のあとのレビューには \"after\": \"copilot\" も付ける）",
   "pr": {
-    "number": null,
-    "url": null
+    "number": 361,
+    "url": "https://github.com/flexphere/fude.nvim/pull/361"
   },
   "revision": 1,
   "report_url": ""
