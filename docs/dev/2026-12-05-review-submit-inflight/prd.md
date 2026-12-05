@@ -3,7 +3,7 @@
 - 状態: 承認
 - 承認日: 2026-12-05
 - ブランチ: fix/review-submit-inflight
-- PR:
+- PR: https://github.com/flexphere/fude.nvim/pull/367
 
 ## 目的
 issue #324「approve が二重に投稿されることがある」を直す。
