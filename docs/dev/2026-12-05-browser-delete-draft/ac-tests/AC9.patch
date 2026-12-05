@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -991,8 +991,6 @@
+ 				browser.restored_draft = nil
+ 			end
+ 			refresh()
+-			-- The `draft` indicator in every visible diff window
+-			get_ui().refresh_visible_extmarks()
+ 		end)
+ 	end
+ 

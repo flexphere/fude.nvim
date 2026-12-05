@@ -1,0 +1,12 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -1004,6 +1004,9 @@
+ 			delete_draft(entry)
+ 			return
+ 		end
++		if entry and entry.has_draft then
++			return
++		end
+ 		if not entry or not entry.comments then
+ 			return
+ 		end

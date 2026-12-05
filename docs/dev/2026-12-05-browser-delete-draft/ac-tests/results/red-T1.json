@@ -1,0 +1,66 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T10:10:54+09:00",
+  "results": [
+    {
+      "ac": "AC1",
+      "red": "fail",
+      "detail": "exit 1:  with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t20\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC2",
+      "red": "fail",
+      "detail": "exit 1:  with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t20\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC3",
+      "red": "fail",
+      "detail": "exit 1:  with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t20\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC4",
+      "red": "fail",
+      "detail": "exit 1:  with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t20\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC5",
+      "red": "fail",
+      "detail": "exit 1:  with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t20\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC6",
+      "red": "fail",
+      "detail": "exit 1:  with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t20\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC7",
+      "red": "fail",
+      "detail": "exit 1:  with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t20\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC8",
+      "red": "fail",
+      "detail": "exit 1:  with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t20\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC9",
+      "red": "fail",
+      "detail": "exit 1:  with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t20\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC10",
+      "red": "fail",
+      "detail": "exit 1:  with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t20\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC11",
+      "red": "skipped",
+      "detail": "existing: true（走らせていない）"
+    },
+    {
+      "ac": "AC12",
+      "red": "skipped",
+      "detail": "existing: true（走らせていない）"
+    }
+  ]
+}

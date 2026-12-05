@@ -528,3 +528,244 @@ describe("comment browser open helpers", function()
 		assert.are.same({}, browser_mod.find_thread_comments(nil, issues))
 	end)
 end)
+
+describe("comment browser draft delete", function()
+	local drafts = require("fude.drafts")
+	local tmp, selects, notified, choice
+
+	local function select_row(browser, idx)
+		vim.api.nvim_set_current_win(browser.left_win)
+		vim.api.nvim_win_set_cursor(browser.left_win, { idx, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = browser.left_buf })
+	end
+
+	--- Open the browser and select the first row matching `pred`.
+	local function open_and_select(pred)
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		for i, e in ipairs(browser.entries) do
+			if pred(e) then
+				select_row(browser, i)
+				return browser, e
+			end
+		end
+		error("No matching row")
+	end
+
+	local function is_draft_row(e)
+		return e.type == "draft"
+	end
+
+	local function draft_rows(browser)
+		local rows = {}
+		for _, e in ipairs(browser.entries) do
+			if e.type == "draft" then
+				table.insert(rows, e)
+			end
+		end
+		return rows
+	end
+
+	before_each(function()
+		tmp = vim.fn.tempname()
+		vim.fn.mkdir(tmp, "p")
+		drafts._dir = tmp
+		config.setup({})
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 42
+		config.state.pr_url = "https://github.com/o/r/pull/42"
+		config.state.github_user = "me"
+		config.state.comments = {
+			{
+				id = 1,
+				path = "a.lua",
+				line = 10,
+				body = "root",
+				user = { login = "other" },
+				created_at = "2026-01-01T00:00:00Z",
+			},
+			{
+				id = 2,
+				in_reply_to_id = 1,
+				path = "a.lua",
+				line = 10,
+				body = "my reply",
+				user = { login = "me" },
+				created_at = "2026-01-02T00:00:00Z",
+			},
+		}
+		config.state.comment_map = data.build_comment_map(config.state.comments)
+		helpers.mock(require("fude.diff"), "get_repo_root", function()
+			return "/repo"
+		end)
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			cb({})
+		end)
+		selects, notified, choice = {}, {}, "Yes"
+		helpers.mock(vim.ui, "select", function(items, opts, cb)
+			table.insert(selects, { items = items, prompt = opts.prompt })
+			cb(choice)
+		end)
+		helpers.mock(vim, "notify", function(msg)
+			table.insert(notified, msg)
+		end)
+	end)
+
+	after_each(function()
+		browser_mod.close()
+		helpers.cleanup()
+		drafts._dir = nil
+		vim.fn.delete(tmp, "rf")
+	end)
+
+	it("removes a line draft from the list pane", function()
+		local key = drafts.current_key("line", "b.lua", 1, 1)
+		drafts.set(key, "line draft body")
+		local browser = open_and_select(is_draft_row)
+		press(browser.left_buf, "d")
+		assert.is_nil(drafts.get(key))
+	end)
+
+	it("removes a line draft from the thread pane", function()
+		local key = drafts.current_key("line", "b.lua", 1, 1)
+		drafts.set(key, "line draft body")
+		local browser = open_and_select(is_draft_row)
+		vim.api.nvim_set_current_win(browser.upper_win)
+		press(browser.upper_buf, "d")
+		assert.is_nil(drafts.get(key))
+	end)
+
+	it("drops the draft row from the list after d in the list pane", function()
+		drafts.set(drafts.current_key("line", "b.lua", 1, 1), "line draft body")
+		local browser = open_and_select(is_draft_row)
+		assert.are.equal(1, #draft_rows(browser))
+		press(browser.left_buf, "d")
+		browser = config.state.comment_browser
+		assert.is_not_nil(browser)
+		assert.are.same({}, draft_rows(browser))
+		assert.are.equal(1, #browser.entries)
+		assert.are.equal("review", browser.entries[1].type)
+	end)
+
+	it("drops the draft row from the list after d in the thread pane", function()
+		drafts.set(drafts.current_key("line", "b.lua", 1, 1), "line draft body")
+		local browser = open_and_select(is_draft_row)
+		assert.are.equal(1, #draft_rows(browser))
+		vim.api.nvim_set_current_win(browser.upper_win)
+		press(browser.upper_buf, "d")
+		browser = config.state.comment_browser
+		assert.is_not_nil(browser)
+		assert.are.same({}, draft_rows(browser))
+		assert.are.equal(1, #browser.entries)
+		assert.are.equal("review", browser.entries[1].type)
+	end)
+
+	it("asks Delete this draft? with Yes and No", function()
+		drafts.set(drafts.current_key("line", "b.lua", 1, 1), "line draft body")
+		local browser = open_and_select(is_draft_row)
+		press(browser.left_buf, "d")
+		assert.are.same({ { items = { "Yes", "No" }, prompt = "Delete this draft?" } }, selects)
+	end)
+
+	it("keeps the draft when No is chosen", function()
+		local key = drafts.current_key("line", "b.lua", 1, 1)
+		drafts.set(key, "line draft body")
+		choice = "No"
+		local browser = open_and_select(is_draft_row)
+		press(browser.left_buf, "d")
+		assert.are.equal(1, #selects)
+		assert.are.equal("line draft body", drafts.get(key))
+		assert.are.equal(1, #draft_rows(config.state.comment_browser))
+	end)
+
+	it("notifies Draft deleted", function()
+		drafts.set(drafts.current_key("line", "b.lua", 1, 1), "line draft body")
+		local browser = open_and_select(is_draft_row)
+		press(browser.left_buf, "d")
+		assert.is_truthy(vim.tbl_contains(notified, "fude.nvim: Draft deleted"))
+	end)
+
+	it("clears the input pane after deleting a PR-level draft", function()
+		local key = drafts.current_key("issue")
+		drafts.set(key, "pr level draft")
+		local browser = open_and_select(function(e)
+			return e.type == "draft" and e.kind == "issue"
+		end)
+		local function input_text()
+			return table.concat(vim.api.nvim_buf_get_lines(browser.lower_buf, 0, -1, false), "\n")
+		end
+		assert.are.equal("pr level draft", input_text())
+		press(browser.left_buf, "d")
+		assert.is_nil(drafts.get(key))
+		assert.are.equal("", input_text())
+	end)
+
+	it("removes the draft indicator from the file buffer", function()
+		local buf = helpers.create_buf({ "l1", "l2", "l3", "l4", "l5" }, "/repo/a.lua")
+		vim.bo[buf].buftype = ""
+		vim.api.nvim_win_set_buf(0, buf)
+		helpers.mock_diff({ ["/repo/a.lua"] = "a.lua" })
+		local key = drafts.current_key("line", "a.lua", 3, 3)
+		drafts.set(key, "line draft body")
+		local ui = require("fude.ui")
+		ui.refresh_extmarks()
+		local function draft_marks()
+			local marks = {}
+			for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, config.state.ns_id, 0, -1, { details = true })) do
+				for _, chunk in ipairs(m[4].virt_text or {}) do
+					if chunk[1]:find(config.opts.signs.draft, 1, true) then
+						table.insert(marks, m)
+					end
+				end
+			end
+			return marks
+		end
+		assert.are.equal(1, #draft_marks())
+		local browser = open_and_select(is_draft_row)
+		press(browser.left_buf, "d")
+		assert.is_nil(drafts.get(key))
+		assert.are.same({}, draft_marks())
+	end)
+
+	it("d in the list pane deletes own comment on a review thread", function()
+		local deleted
+		helpers.mock(require("fude.comments.sync"), "delete_comment", function(id)
+			deleted = id
+		end)
+		local browser = open_and_select(function(e)
+			return e.type == "review"
+		end)
+		press(browser.left_buf, "d")
+		assert.are.same({ { items = { "Yes", "No" }, prompt = "Delete this comment?" } }, selects)
+		assert.are.equal(2, deleted)
+	end)
+
+	it("d on a thread with a draft marker still deletes the comment", function()
+		drafts.set(drafts.current_key("reply", 1), "reply draft body")
+		local deleted
+		helpers.mock(require("fude.comments.sync"), "delete_comment", function(id)
+			deleted = id
+		end)
+		local browser, entry = open_and_select(function(e)
+			return e.type == "review"
+		end)
+		assert.is_true(entry.has_draft)
+		vim.api.nvim_set_current_win(browser.upper_win)
+		press(browser.upper_buf, "d")
+		assert.are.equal(2, deleted)
+	end)
+
+	it("d on a thread with a draft marker keeps the reply draft", function()
+		local key = drafts.current_key("reply", 1)
+		drafts.set(key, "reply draft body")
+		helpers.mock(require("fude.comments.sync"), "delete_comment", function() end)
+		local browser, entry = open_and_select(function(e)
+			return e.type == "review"
+		end)
+		assert.is_true(entry.has_draft)
+		vim.api.nvim_set_current_win(browser.upper_win)
+		press(browser.upper_buf, "d")
+		assert.are.equal("reply draft body", drafts.get(key))
+	end)
+end)

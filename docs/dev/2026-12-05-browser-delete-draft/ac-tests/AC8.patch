@@ -1,0 +1,12 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -985,9 +985,6 @@
+ 			if entry.kind == "issue" then
+ 				-- The input pane holds the PR-level draft (restored or edited);
+ 				-- drop both so refresh does not keep it as user-typed text.
+-				if vim.api.nvim_buf_is_valid(lower_buf) then
+-					vim.api.nvim_buf_set_lines(lower_buf, 0, -1, false, { "" })
+-				end
+ 				browser.restored_draft = nil
+ 			end
+ 			refresh()

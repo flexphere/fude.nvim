@@ -1,0 +1,12 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -974,9 +974,6 @@
+ 			return
+ 		end
+ 		vim.ui.select({ "Yes", "No" }, { prompt = "Delete this draft?" }, function(choice)
+-			if choice ~= "Yes" then
+-				return
+-			end
+ 			drafts.remove(key)
+ 			vim.notify("fude.nvim: Draft deleted", vim.log.levels.INFO)
+ 			if browser.closing then
