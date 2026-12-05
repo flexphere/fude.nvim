@@ -737,6 +737,142 @@ describe("sync integration", function()
 			assert.is_nil(config.state.pending_review_id)
 			assert.are.same({}, config.state.pending_comments)
 		end)
+
+		describe("while a submit is in flight", function()
+			local gh = require("fude.gh")
+			local create_calls, submit_calls
+
+			before_each(function()
+				create_calls, submit_calls = {}, {}
+				helpers.mock(gh, "create_review", function(_, _, _, _, _, cb)
+					table.insert(create_calls, cb)
+				end)
+				helpers.mock(gh, "submit_review", function(_, _, _, _, cb)
+					table.insert(submit_calls, cb)
+				end)
+				helpers.mock_gh({
+					["api:repos/{owner}/{repo}/pulls/42/comments"] = {},
+				})
+				config.state.active = true
+				config.state.pr_number = 42
+			end)
+
+			it("refuses a second submit while creating a review is in flight", function()
+				sync.submit_as_review("APPROVE", nil, function() end)
+				local second_err
+				sync.submit_as_review("APPROVE", nil, function(err)
+					second_err = err
+				end)
+				assert.are.equal("A review submission is already in progress", second_err)
+				assert.are.equal(1, #create_calls)
+			end)
+
+			it("refuses a second submit while submitting the pending review is in flight", function()
+				config.state.pending_review_id = 100
+				sync.submit_as_review("APPROVE", nil, function() end)
+				local second_err
+				sync.submit_as_review("APPROVE", nil, function(err)
+					second_err = err
+				end)
+				assert.are.equal("A review submission is already in progress", second_err)
+				assert.are.equal(1, #submit_calls)
+			end)
+
+			it("accepts a new submit after the previous one finished", function()
+				sync.submit_as_review("APPROVE", nil, function() end)
+				create_calls[1](nil, { id = 1 })
+				sync.submit_as_review("APPROVE", nil, function() end)
+				assert.are.equal(2, #create_calls)
+			end)
+
+			it("accepts a new submit after the previous one failed", function()
+				local first_err
+				sync.submit_as_review("APPROVE", nil, function(err)
+					first_err = err
+				end)
+				create_calls[1]("network error")
+				assert.are.equal("network error", first_err)
+				sync.submit_as_review("APPROVE", nil, function() end)
+				assert.are.equal(2, #create_calls)
+			end)
+
+			it("accepts a new submit after submitting the pending review failed", function()
+				config.state.pending_review_id = 100
+				sync.submit_as_review("APPROVE", nil, function() end)
+				submit_calls[1]("network error")
+				sync.submit_as_review("APPROVE", nil, function() end)
+				assert.are.equal(2, #submit_calls)
+			end)
+
+			it("a created review answered after stop and restart does not refresh the new session", function()
+				local first_called = false
+				sync.submit_as_review("APPROVE", nil, function()
+					first_called = true
+				end)
+				config.reset_state()
+				config.state.active = true
+				config.state.pr_number = 42
+				local fetches = 0
+				helpers.mock(gh, "get_pr_comments", function()
+					fetches = fetches + 1
+				end)
+
+				create_calls[1](nil, { id = 1 })
+
+				assert.is_true(first_called)
+				assert.are.equal(0, fetches)
+			end)
+
+			it("a submit refused before sending does not block the next one", function()
+				local errs = {}
+				sync.submit_as_review("COMMENT", nil, function(err)
+					table.insert(errs, err)
+				end)
+				helpers.mock(gh, "get_head_sha", function()
+					return nil, "no HEAD"
+				end)
+				sync.submit_as_review("APPROVE", nil, function(err)
+					table.insert(errs, err)
+				end)
+				assert.are.same({ "Review body is required for COMMENT", "no HEAD" }, errs)
+				helpers.mock(gh, "get_head_sha", function()
+					return "abc123def456"
+				end)
+				sync.submit_as_review("APPROVE", nil, function() end)
+				assert.are.equal(1, #create_calls)
+			end)
+
+			it("a response arriving after stop and restart leaves the new session untouched", function()
+				config.state.pending_review_id = 100
+				local first_err, first_called = nil, false
+				sync.submit_as_review("APPROVE", nil, function(err)
+					first_err = err
+					first_called = true
+				end)
+
+				-- :FudeReviewStop -> :FudeReviewStart: a new state table whose own
+				-- submit is in flight.
+				config.reset_state()
+				config.state.active = true
+				config.state.pr_number = 42
+				config.state.pending_review_id = 200
+				config.state.pending_comments = { ["a.lua:1:1"] = { path = "a.lua", body = "x", line = 1 } }
+				config.state.submitting_review = true
+				local fetches = 0
+				helpers.mock(gh, "get_pr_comments", function()
+					fetches = fetches + 1
+				end)
+
+				submit_calls[1](nil, {})
+
+				assert.is_true(first_called)
+				assert.is_nil(first_err)
+				assert.are.equal(200, config.state.pending_review_id)
+				assert.is_not_nil(config.state.pending_comments["a.lua:1:1"])
+				assert.is_true(config.state.submitting_review)
+				assert.are.equal(0, fetches)
+			end)
+		end)
 	end)
 
 	describe("sync_pending_review", function()
