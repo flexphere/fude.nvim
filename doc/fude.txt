@@ -1040,8 +1040,12 @@ File opening position                                 *fude-file-position*
     |:FudeReviewSubmit| again (including through |:FudeCommandRepeat|)
     is refused with a warning, so the same review is never posted
     twice. The check runs both when the command starts and right
-    before sending; a refused send keeps any review body draft. Once
-    the answer arrives, success or failure, you can submit again.
+    before sending. When the send is refused, a saved review body draft
+    is kept, and a body you typed and submitted with `<CR>` is saved as
+    the review body draft (replacing the previous one; drafts must be
+    enabled, see |fude-drafts|), so the next |:FudeReviewSubmit|
+    restores it. Once the answer arrives, success or failure, you can
+    submit again.
 
 :FudeReviewReload                                  *:FudeReviewReload*
     Reload review data. In GitHub review mode, fetches the latest
