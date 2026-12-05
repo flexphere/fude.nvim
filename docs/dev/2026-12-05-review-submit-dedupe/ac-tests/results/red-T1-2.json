@@ -1,0 +1,11 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T10:27:12+09:00",
+  "results": [
+    {
+      "ac": "AC18",
+      "red": "fail",
+      "detail": "exit 1: =================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nStarting..."
+    }
+  ]
+}

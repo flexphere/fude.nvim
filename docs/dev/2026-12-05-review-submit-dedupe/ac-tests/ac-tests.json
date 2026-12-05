@@ -1,0 +1,109 @@
+[
+  {
+    "ac": "AC1",
+    "command": "bash run_tests.sh tests/fude/sync_integration_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+sync integration submit_as_review submit_as_review refuses a second create while the first is in flight\\s*$",
+    "patch": "AC1.patch"
+  },
+  {
+    "ac": "AC2",
+    "command": "bash run_tests.sh tests/fude/sync_integration_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+sync integration submit_as_review submit_as_review reports in\\-progress to the refused second call\\s*$",
+    "patch": "AC2.patch"
+  },
+  {
+    "ac": "AC3",
+    "command": "bash run_tests.sh tests/fude/sync_integration_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+sync integration submit_as_review submit_as_review refuses a second pending review submit while the first is in flight\\s*$",
+    "patch": "AC3.patch"
+  },
+  {
+    "ac": "AC4",
+    "command": "bash run_tests.sh tests/fude/commands_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+FudeReviewSubmit in\\-flight guard FudeReviewSubmit warns at start while a submit is in flight\\s*$",
+    "patch": "AC4.patch"
+  },
+  {
+    "ac": "AC5",
+    "command": "bash run_tests.sh tests/fude/commands_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+FudeReviewSubmit in\\-flight guard FudeReviewSubmit does not open the event select while a submit is in flight\\s*$",
+    "patch": "AC5.patch"
+  },
+  {
+    "ac": "AC6",
+    "command": "bash run_tests.sh tests/fude/commands_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+FudeReviewSubmit in\\-flight guard FudeReviewSubmit warns at send time when another submit started meanwhile\\s*$",
+    "patch": "AC6.patch"
+  },
+  {
+    "ac": "AC7",
+    "command": "bash run_tests.sh tests/fude/commands_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+FudeReviewSubmit in\\-flight guard FudeReviewSubmit does not send when another submit started meanwhile\\s*$",
+    "patch": "AC7.patch"
+  },
+  {
+    "ac": "AC8",
+    "command": "bash run_tests.sh tests/fude/sync_integration_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+sync integration submit_as_review submit_as_review sends again after the first submit succeeded\\s*$",
+    "patch": "AC8.patch",
+    "existing": true
+  },
+  {
+    "ac": "AC9",
+    "command": "bash run_tests.sh tests/fude/sync_integration_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+sync integration submit_as_review submit_as_review sends again after the first submit failed\\s*$",
+    "patch": "AC9.patch",
+    "existing": true
+  },
+  {
+    "ac": "AC10",
+    "command": "bash run_tests.sh tests/fude/sync_integration_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+sync integration submit_as_review submit_as_review sends after an early validation error\\s*$",
+    "patch": "AC10.patch",
+    "existing": true
+  },
+  {
+    "ac": "AC11",
+    "command": "bash run_tests.sh tests/fude/sync_integration_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+sync integration submit_as_review submit_as_review does not send across a review stop and start while in flight\\s*$",
+    "patch": "AC11.patch"
+  },
+  {
+    "ac": "AC12",
+    "command": "bash run_tests.sh tests/fude/sync_integration_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+sync integration submit_as_review submit_as_review reports in\\-progress across a review stop and start\\s*$",
+    "patch": "AC12.patch"
+  },
+  {
+    "ac": "AC13",
+    "command": "bash run_tests.sh tests/fude/sync_integration_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+sync integration submit_as_review submit_as_review sends again once the old request answers after a stop and start\\s*$",
+    "patch": "AC13.patch"
+  },
+  {
+    "ac": "AC14",
+    "command": "bash run_tests.sh tests/fude/commands_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+FudeReviewSubmit in\\-flight guard FudeReviewSubmit opens the event select again after the submit finished\\s*$",
+    "patch": "AC14.patch",
+    "existing": true
+  },
+  {
+    "ac": "AC15",
+    "command": "bash run_tests.sh tests/fude/ui_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+open_comment_input keymaps open_comment_input calls the callback once when the discard choice is delivered twice\\s*$",
+    "patch": "AC15.patch"
+  },
+  {
+    "ac": "AC17",
+    "command": "bash run_tests.sh tests/fude/commands_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+FudeReviewSubmit in\\-flight guard FudeReviewSubmit opens the event select again after the submit failed\\s*$",
+    "patch": "AC17.patch",
+    "existing": true
+  },
+  {
+    "ac": "AC18",
+    "command": "bash run_tests.sh tests/fude/commands_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+FudeReviewSubmit in-flight guard FudeReviewSubmit refused submit saves the typed body as a review draft\\s*$",
+    "patch": "AC18.patch"
+  }
+]

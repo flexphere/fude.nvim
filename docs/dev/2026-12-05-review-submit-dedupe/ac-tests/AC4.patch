@@ -1,0 +1,10 @@
+--- a/lua/fude/commands.lua
++++ b/lua/fude/commands.lua
+@@ -185,7 +185,6 @@
+ 	-- same review twice. Checked here and again right before sending, since
+ 	-- another submit can start while the select / input is open.
+ 	if comments.is_submitting() then
+-		vim.notify("fude.nvim: Review submission already in progress", vim.log.levels.WARN)
+ 		return
+ 	end
+ 

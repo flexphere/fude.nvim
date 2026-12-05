@@ -1,0 +1,12 @@
+--- a/lua/fude/config.lua
++++ b/lua/fude/config.lua
+@@ -288,6 +288,9 @@
+ 		timer:stop()
+ 		timer:close()
+ 	end
++	if package.loaded["fude.comments.sync"] then
++		require("fude.comments.sync")._reset_submitting()
++	end
+ 	M.state = {
+ 		active = false,
+ 		review_mode = nil,

@@ -181,6 +181,14 @@ local function submit_review()
 	local comments = require("fude.comments")
 	local drafts = require("fude.drafts")
 
+	-- A review sent earlier has no gh answer yet: a second one would post the
+	-- same review twice. Checked here and again right before sending, since
+	-- another submit can start while the select / input is open.
+	if comments.is_submitting() then
+		vim.notify("fude.nvim: Review submission already in progress", vim.log.levels.WARN)
+		return
+	end
+
 	-- Step 1: Select review event type
 	ui.select_review_event(function(event)
 		if not event then
@@ -197,8 +205,6 @@ local function submit_review()
 				drafts.set(draft_key, body)
 				vim.notify("fude.nvim: Draft saved (review not submitted)", vim.log.levels.INFO)
 				return
-			elseif action == "discard" then
-				drafts.remove(draft_key)
 			elseif action == "cancel" and draft_body then
 				-- Closing an unedited restored draft is not dirty, so no prompt was
 				-- shown; submitting here would send the review without the saved
@@ -206,9 +212,27 @@ local function submit_review()
 				vim.notify("fude.nvim: Review not submitted (draft kept)", vim.log.levels.INFO)
 				return
 			end
+			-- Checked before "discard" removes the draft, so a refused send keeps
+			-- it. The input is closed by now, so a body typed for <CR> would be
+			-- lost: keep it as the review draft instead.
+			if comments.is_submitting() then
+				local saved = action == "submit" and body ~= nil and body ~= "" and draft_key ~= nil and drafts.enabled()
+				if saved then
+					drafts.set(draft_key, body)
+				end
+				vim.notify(
+					"fude.nvim: Review submission already in progress" .. (saved and " (body saved as draft)" or ""),
+					vim.log.levels.WARN
+				)
+				return
+			end
+			if action == "discard" then
+				drafts.remove(draft_key)
+			end
 			-- Step 3: Submit review. "cancel"/"discard" skip the body as before.
-			-- The input is already closed, so :FudeReviewSubmit can be reopened
-			-- and a new draft saved while the request is in flight; keep that one.
+			-- A new :FudeReviewSubmit is refused while the request is in flight,
+			-- but an input opened before this send can still "Save draft & close"
+			-- meanwhile; remove_if_unchanged keeps that draft.
 			local draft_snapshot = drafts.revision(draft_key)
 			comments.submit_as_review(event, body, function(err)
 				if err then

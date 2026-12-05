@@ -1,0 +1,10 @@
+--- a/lua/fude/comments/sync.lua
++++ b/lua/fude/comments/sync.lua
+@@ -350,6 +350,7 @@
+ 
+ 	-- No pending review on GitHub — create a new review.
+ 	-- APPROVE works without body; COMMENT/REQUEST_CHANGES require body.
++	submitting = true
+ 	local has_body = body and body ~= ""
+ 	if not has_body and event ~= "APPROVE" then
+ 		callback("Review body is required for " .. event)

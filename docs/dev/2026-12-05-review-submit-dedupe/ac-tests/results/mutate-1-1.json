@@ -1,0 +1,86 @@
+{
+  "mode": "mutate",
+  "at": "2026-12-05T10:19:15+09:00",
+  "results": [
+    {
+      "ac": "AC1",
+      "mutation": "killed",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t68\t\n\u001b[31mFailed : \u001b[0m\t5\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC2",
+      "mutation": "killed",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t71\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC3",
+      "mutation": "killed",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t72\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC4",
+      "mutation": "killed",
+      "detail": "exit 1: \u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC5",
+      "mutation": "killed",
+      "detail": "exit 1: \u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC6",
+      "mutation": "killed",
+      "detail": "exit 1: \u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC7",
+      "mutation": "killed",
+      "detail": "exit 1: \u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC8",
+      "mutation": "killed",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t71\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC9",
+      "mutation": "killed",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t72\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC10",
+      "mutation": "killed",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t72\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC11",
+      "mutation": "killed",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t70\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC12",
+      "mutation": "killed",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t70\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC13",
+      "mutation": "killed",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t72\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC14",
+      "mutation": "killed",
+      "detail": "exit 1: 0m\t31\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC15",
+      "mutation": "killed",
+      "detail": "exit 1: ment across files with ]C / [C\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment viewer comment-across-files keys keeps the viewer open when ]C / [C have no comment to go to\t\n\t\n\u001b[32mSuccess: \u001b[0m\t416\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC17",
+      "mutation": "killed",
+      "detail": "exit 1: 0m\t31\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nStarting..."
+    }
+  ]
+}

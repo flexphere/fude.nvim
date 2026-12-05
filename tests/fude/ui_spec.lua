@@ -3965,6 +3965,37 @@ describe("open_comment_input keymaps", function()
 		assert.is_false(vim.api.nvim_win_is_valid(win))
 		assert.same({ { body = nil, action = "submit" } }, calls)
 	end)
+
+	it("open_comment_input calls the callback once when the discard choice is delivered twice", function()
+		local orig_select = vim.ui.select
+		local on_choice
+		vim.ui.select = function(_, _, cb)
+			on_choice = cb
+		end
+		local win, calls = open_with({ "" }, { allow_draft = true })
+		local buf = vim.api.nvim_win_get_buf(win)
+		vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "edited body" })
+		local q_cb
+		for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
+			if m.lhs == "q" then
+				q_cb = m.callback
+			end
+		end
+		local ok_q = pcall(q_cb)
+		local select_opened = on_choice ~= nil
+		local ok1, ok2 = false, false
+		if select_opened then
+			ok1 = pcall(on_choice, "Discard & close")
+			ok2 = pcall(on_choice, "Discard & close")
+		end
+		vim.ui.select = orig_select
+		pcall(vim.api.nvim_win_close, win, true)
+		assert.is_true(ok_q)
+		assert.is_true(select_opened, "the close confirmation should be asked")
+		assert.is_true(ok1)
+		assert.is_true(ok2, "a second delivery of the choice should be ignored without an error")
+		assert.same({ { body = nil, action = "discard" } }, calls)
+	end)
 end)
 
 describe("format_comment_browser_list draft rendering", function()

@@ -1,0 +1,12 @@
+--- a/lua/fude/commands.lua
++++ b/lua/fude/commands.lua
+@@ -217,9 +217,6 @@
+ 			-- lost: keep it as the review draft instead.
+ 			if comments.is_submitting() then
+ 				local saved = action == "submit" and body ~= nil and body ~= "" and draft_key ~= nil and drafts.enabled()
+-				if saved then
+-					drafts.set(draft_key, body)
+-				end
+ 				vim.notify(
+ 					"fude.nvim: Review submission already in progress" .. (saved and " (body saved as draft)" or ""),
+ 					vim.log.levels.WARN

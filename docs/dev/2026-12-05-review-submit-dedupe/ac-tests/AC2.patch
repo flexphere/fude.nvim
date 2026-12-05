@@ -1,0 +1,11 @@
+--- a/lua/fude/comments/sync.lua
++++ b/lua/fude/comments/sync.lua
+@@ -321,7 +321,7 @@
+ 		return
+ 	end
+ 	if submitting then
+-		callback(M.SUBMIT_IN_PROGRESS_ERROR)
++		callback("Not active")
+ 		return
+ 	end
+ 

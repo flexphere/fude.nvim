@@ -392,6 +392,177 @@ describe("FudeReviewSubmit review body drafts", function()
 	end)
 end)
 
+describe("FudeReviewSubmit in-flight guard", function()
+	local config = require("fude.config")
+	local drafts = require("fude.drafts")
+	local ui = require("fude.ui")
+	local comments = require("fude.comments")
+	local sync = require("fude.comments.sync")
+	local helpers = require("tests.helpers")
+	local IN_PROGRESS = "fude.nvim: Review submission already in progress"
+	local tmp
+	local notified
+	local held
+	local selects
+	local command_sends
+
+	local function run_submit()
+		commands.find("FudeReviewSubmit").run({})
+	end
+
+	--- Answer every held review POST with `err` (nil = success).
+	local function release(err)
+		while #held > 0 do
+			local callback = table.remove(held, 1)
+			if err then
+				callback(err, nil)
+			else
+				callback(nil, { id = 900 })
+			end
+		end
+	end
+
+	--- Start a submit_as_review outside :FudeReviewSubmit; its POST stays held.
+	local function start_other_submit()
+		sync.submit_as_review("APPROVE", nil, function() end)
+	end
+
+	local function find_notification(msg, level)
+		for _, n in ipairs(notified) do
+			if n.msg == msg and n.level == level then
+				return n
+			end
+		end
+		return nil
+	end
+
+	--- The event select answers Approve; the body input runs `on_input` (if
+	--- any) and then closes with <CR> and an empty body.
+	local function mock_flow(on_input)
+		helpers.mock(ui, "select_review_event", function(cb)
+			selects = selects + 1
+			cb("APPROVE")
+		end)
+		helpers.mock(ui, "open_comment_input", function(cb)
+			if on_input then
+				on_input()
+			end
+			cb(nil, "submit")
+		end)
+		helpers.mock(comments, "submit_as_review", function(event, body, cb)
+			command_sends = command_sends + 1
+			return sync.submit_as_review(event, body, cb)
+		end)
+	end
+
+	before_each(function()
+		config.setup({})
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 132
+		config.state.pr_url = "https://github.com/owner/repo/pull/132"
+		tmp = vim.fn.tempname()
+		vim.fn.mkdir(tmp, "p")
+		drafts._dir = tmp
+		notified = {}
+		held = {}
+		selects = 0
+		command_sends = 0
+		helpers.mock_head_sha("abc123def456")
+		helpers.mock_diff({})
+		helpers.mock(require("fude.gh"), "get_review_threads", function(_, callback)
+			vim.schedule(function()
+				callback(nil, {}, {})
+			end)
+		end)
+		helpers.mock_gh({
+			["api:repos/{owner}/{repo}/pulls/132/reviews"] = function(args, callback)
+				if vim.tbl_contains(args, "POST") then
+					table.insert(held, callback)
+					return
+				end
+				vim.schedule(function()
+					callback(nil, {})
+				end)
+			end,
+			["api:repos/{owner}/{repo}/pulls/132/comments"] = {},
+		})
+		helpers.mock(vim, "notify", function(msg, level)
+			table.insert(notified, { msg = msg, level = level })
+		end)
+	end)
+
+	after_each(function()
+		release()
+		drafts._dir = nil
+		vim.fn.delete(tmp, "rf")
+		helpers.cleanup()
+		config.reset_state()
+	end)
+
+	it("FudeReviewSubmit warns at start while a submit is in flight", function()
+		mock_flow()
+		start_other_submit()
+		run_submit()
+		assert.is_not_nil(find_notification(IN_PROGRESS, vim.log.levels.WARN))
+	end)
+
+	it("FudeReviewSubmit does not open the event select while a submit is in flight", function()
+		mock_flow()
+		start_other_submit()
+		run_submit()
+		assert.are.equal(0, selects)
+	end)
+
+	it("FudeReviewSubmit warns at send time when another submit started meanwhile", function()
+		mock_flow(start_other_submit)
+		run_submit()
+		assert.are.equal(1, selects)
+		assert.is_not_nil(find_notification(IN_PROGRESS, vim.log.levels.WARN))
+	end)
+
+	it("FudeReviewSubmit does not send when another submit started meanwhile", function()
+		mock_flow(start_other_submit)
+		run_submit()
+		assert.are.equal(1, selects)
+		assert.are.equal(0, command_sends)
+	end)
+
+	it("FudeReviewSubmit opens the event select again after the submit finished", function()
+		mock_flow()
+		run_submit()
+		release()
+		assert.is_not_nil(find_notification("fude.nvim: Review submitted", vim.log.levels.INFO))
+
+		run_submit()
+		assert.are.equal(2, selects)
+	end)
+
+	it("FudeReviewSubmit opens the event select again after the submit failed", function()
+		mock_flow()
+		run_submit()
+		release("network error")
+		assert.is_not_nil(find_notification("fude.nvim: network error", vim.log.levels.ERROR))
+
+		run_submit()
+		assert.are.equal(2, selects)
+	end)
+
+	it("FudeReviewSubmit refused submit saves the typed body as a review draft", function()
+		mock_flow()
+		helpers.mock(ui, "open_comment_input", function(cb)
+			start_other_submit()
+			cb("typed body\nline 2", "submit")
+		end)
+		run_submit()
+		assert.are.equal(0, command_sends)
+		assert.are.equal("typed body\nline 2", drafts.get(drafts.current_key("review")))
+		assert.is_not_nil(
+			find_notification("fude.nvim: Review submission already in progress (body saved as draft)", vim.log.levels.WARN)
+		)
+	end)
+end)
+
 describe("commands.build_repeat_cmd", function()
 	it("repeats the command with its arguments and bang", function()
 		assert.are.same(

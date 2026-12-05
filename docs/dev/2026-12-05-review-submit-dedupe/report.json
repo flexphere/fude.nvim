@@ -1,0 +1,751 @@
+{
+  "title": ":FudeReviewSubmit の二重投稿を防ぐ",
+  "slug": "review-submit-dedupe",
+  "date": "2026-12-05",
+  "branch": "exp2/324-b",
+  "base": "origin/exp/verification-comparison",
+  "status": "完了",
+  "commits": 11,
+  "summary": "実装とレビュー（2 周、MUST 0 件で終了）を終えました。自動の受け入れ基準 17 件はすべて満たし、手動の AC16 の動作確認が残っています。",
+  "generatedBy": "/develop-v2",
+  "tests": [
+    {
+      "command": "make all",
+      "result": "pass",
+      "detail": "lint・format-check・テスト（43 spec、Failed 0 / Errors 0）・check-state-deps・check-purity・check-docs・check-doc-lang すべて通過"
+    },
+    {
+      "command": "check-ac-tests.py mutate（2 周目の前）",
+      "result": "pass",
+      "detail": "自動の基準 17 件すべて killed（mutate-1-2.json）"
+    },
+    {
+      "command": "gh pr checks 362",
+      "result": "skipped",
+      "detail": "base の exp/verification-comparison では CI が走らない（no checks reported）"
+    }
+  ],
+  "attention": [
+    {
+      "text": "AC16（手動）: 自分のレビューがまだ無い、approve できる PR でレビューを start → `:nmap <F5> <CR>:FudeReviewSubmit<CR>` を定義 → `:FudeReviewSubmit` → Approve → 本文を空のまま normal モードで `<F5>`（送信と 2 回目の実行が続けて走る）→ 出た種類の選択があれば Approve を選び本文を空で `<CR>` → 1 分待って PR の Conversation を開く → 自分の Approve が 1 件だけ表示される。合格の見え方: この手順で増える自分の Approve が 1 件だけ（2 回目の :FudeReviewSubmit では WARN「Review submission already in progress」が出て種類の選択が開かない）。",
+      "ref": "AC16",
+      "kind": "動作確認"
+    },
+    {
+      "text": "承認後に PRD を変えた点 1: AC18 を足しました。送る直前に「送信中」で断ったとき、入力した本文を review の下書きとして保存し、WARN に (body saved as draft) を添えます（レビューの SHOULD R1-1、D-007）。元に戻すには AC18 とそのテスト、commands.lua の保存の数行を消し、doc の一文を「入力した本文は捨てられる」に直します。",
+      "ref": "D-007 · AC18",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "承認後に PRD を変えた点 2: スコープ外に「gh のプロセスが返事をしないまま終わらない場合に送信中の印を外すこと」を足しました（レビューの SHOULD R1-2、D-008）。gh が止まると、そのプロセスを終わらせるか Neovim を再起動するまで :FudeReviewSubmit は断られます。タイムアウトを入れるなら、遅れて成功した送信と二重になる道をどう塞ぐかと合わせて別に決める必要があります。",
+      "ref": "D-008",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "CI: base の exp/verification-comparison では GitHub の checks が走らないため（no checks reported）、CI の結果はありません。手元の make all は通過しています。",
+      "ref": "CI"
+    },
+    {
+      "text": "Copilot のレビューは比較実験のため待っていません（copilot.status: skipped）。",
+      "ref": "Copilot"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC1",
+      "text": "pending review が無い状態で Approve を送信中（gh の返事が届く前）に `comments/sync.submit_as_review` をもう一度呼んだとき、`POST repos/{owner}/{repo}/pulls/<n>/reviews` の gh 呼び出しは 1 回だけになる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review refuses a second create while the first is in flight」",
+      "result": "met",
+      "evidence": "`tests/fude/sync_integration_spec.lua`「submit_as_review refuses a second create while the first is in flight」（通過。red: 実装前に落ちた（red-T1.json）。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC2",
+      "text": "AC1 の 2 回目の呼び出しは、コールバックにエラー `Review submission already in progress` を受け取る",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review reports in-progress to the refused second call」",
+      "result": "met",
+      "evidence": "`tests/fude/sync_integration_spec.lua`「submit_as_review reports in-progress to the refused second call」（通過。red: 実装前に落ちた（red-T1.json）。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC3",
+      "text": "pending review がある状態で送信中に `submit_as_review` をもう一度呼んだとき、`gh.submit_review`（`.../reviews/<id>/events`）の呼び出しは 1 回だけになる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review refuses a second pending review submit while the first is in flight」",
+      "result": "met",
+      "evidence": "`tests/fude/sync_integration_spec.lua`「submit_as_review refuses a second pending review submit while the first is in flight」（通過。red: 実装前に落ちた（red-T1.json）。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC4",
+      "text": "`submit_as_review` の送信中（gh の返事が届く前）に `:FudeReviewSubmit` を実行したとき、WARN レベルの通知 `fude.nvim: Review submission already in progress` が出る",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit warns at start while a submit is in flight」",
+      "result": "met",
+      "evidence": "`tests/fude/commands_spec.lua`「FudeReviewSubmit warns at start while a submit is in flight」（通過。red: 実装前に落ちた（red-T1.json）。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC5",
+      "text": "AC4 の場面で、レビューの種類の選択（`ui.select_review_event`）は呼ばれない",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit does not open the event select while a submit is in flight」",
+      "result": "met",
+      "evidence": "`tests/fude/commands_spec.lua`「FudeReviewSubmit does not open the event select while a submit is in flight」（通過。red: 実装前に落ちた（red-T1.json）。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC6",
+      "text": "`:FudeReviewSubmit` の種類の選択と本文の入力のあいだに別の `submit_as_review` の送信が始まり、その返事がまだ届いていないまま本文の入力を `<CR>` で閉じたとき、WARN レベルの通知 `fude.nvim: Review submission already in progress` が出る",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit warns at send time when another submit started meanwhile」",
+      "result": "met",
+      "evidence": "`tests/fude/commands_spec.lua`「FudeReviewSubmit warns at send time when another submit started meanwhile」（通過。red: 実装前に落ちた（red-T1.json）。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC7",
+      "text": "AC6 の場面で、`:FudeReviewSubmit` の側からの `comments.submit_as_review` の呼び出しは起きない",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit does not send when another submit started meanwhile」",
+      "result": "met",
+      "evidence": "`tests/fude/commands_spec.lua`「FudeReviewSubmit does not send when another submit started meanwhile」（通過。red: 実装前に落ちた（red-T1.json）。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC8",
+      "text": "pending review が無い状態で、1 回目の Approve の `submit_as_review` が gh の成功で終わった後にもう一度 Approve の `submit_as_review` を呼んだとき、`POST .../pulls/<n>/reviews` の gh 呼び出しは合わせて 2 回になる（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again after the first submit succeeded」",
+      "result": "met",
+      "evidence": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again after the first submit succeeded」（通過。red: existing のため走らせていない。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "skipped",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC9",
+      "text": "pending review が無い状態で、1 回目の Approve の `submit_as_review` が gh のエラーで終わった後にもう一度 Approve の `submit_as_review` を呼んだとき、`POST .../pulls/<n>/reviews` の gh 呼び出しは合わせて 2 回になる（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again after the first submit failed」",
+      "result": "met",
+      "evidence": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again after the first submit failed」（通過。red: existing のため走らせていない。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "skipped",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC10",
+      "text": "pending review が無い状態で、本文なしの COMMENT の `submit_as_review` が gh を呼ぶ前にエラー（`Review body is required for COMMENT`）で終わった後に Approve の `submit_as_review` を呼んだとき、`POST .../pulls/<n>/reviews` の gh 呼び出しは 1 回になる（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends after an early validation error」",
+      "result": "met",
+      "evidence": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends after an early validation error」（通過。red: existing のため走らせていない。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "skipped",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC11",
+      "text": "pending review が無い状態で Approve を送信中に `require(\"fude.init\").stop()` を走らせ（中で `config.reset_state()` が呼ばれる）、`config.state` の `active`・`pr_number` を設定し直して `submit_as_review` を呼んだとき、`POST .../pulls/<n>/reviews` の gh 呼び出しは 1 回のままになる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review does not send across a review stop and start while in flight」",
+      "result": "met",
+      "evidence": "`tests/fude/sync_integration_spec.lua`「submit_as_review does not send across a review stop and start while in flight」（通過。red: 実装前に落ちた（red-T1.json）。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC12",
+      "text": "AC11 の場面で、2 回目の呼び出しはコールバックにエラー `Review submission already in progress` を受け取る",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review reports in-progress across a review stop and start」",
+      "result": "met",
+      "evidence": "`tests/fude/sync_integration_spec.lua`「submit_as_review reports in-progress across a review stop and start」（通過。red: 実装前に落ちた（red-T1.json）。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC13",
+      "text": "AC11 の後で古い送信の gh の返事（成功）が届いてから `submit_as_review` を呼んだとき、`POST .../pulls/<n>/reviews` の gh 呼び出しは合わせて 2 回になる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again once the old request answers after a stop and start」",
+      "result": "met",
+      "evidence": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again once the old request answers after a stop and start」（通過。red: 実装前に落ちた（red-T1.json）。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC14",
+      "text": "`:FudeReviewSubmit` からの送信が gh の成功で終わった後にもう一度 `:FudeReviewSubmit` を実行したとき、レビューの種類の選択（`ui.select_review_event`）が呼ばれる（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit opens the event select again after the submit finished」",
+      "result": "met",
+      "evidence": "`tests/fude/commands_spec.lua`「FudeReviewSubmit opens the event select again after the submit finished」（通過。red: existing のため走らせていない。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "skipped",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC15",
+      "text": "本文の入力フロート（`ui.open_comment_input`、`allow_draft = true`、本文を編集済み）で `q` を押し、閉じる確認の `vim.ui.select` のコールバックが「Discard & close」の選択で 2 回届いたとき、`open_comment_input` の callback は 1 回だけ呼ばれる",
+      "verify": "auto",
+      "how": "`tests/fude/ui_spec.lua`「open_comment_input calls the callback once when the discard choice is delivered twice」",
+      "result": "met",
+      "evidence": "`tests/fude/ui_spec.lua`「open_comment_input calls the callback once when the discard choice is delivered twice」（通過。red: 実装前に落ちた（red-T2.json）。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC16",
+      "text": "実際の PR で Approve を送信し、その返事が届く前にもう一度 `:FudeReviewSubmit` を実行したとき、この手順で PR に増える自分の Approve は 1 件になる",
+      "verify": "manual",
+      "how": "自分のレビューがまだ無い、approve できる PR でレビューを start → `:nmap <F5> <CR>:FudeReviewSubmit<CR>` を定義 → `:FudeReviewSubmit` → Approve → 本文を空のまま normal モードで `<F5>`（送信と 2 回目の実行が続けて走る）→ 出た種類の選択があれば Approve を選び本文を空で `<CR>` → 1 分待って PR の Conversation を開く → 自分の Approve が 1 件だけ表示される",
+      "result": "unverified",
+      "evidence": "手動。レビュー役がコードから手順どおりなら合格の見え方になるはずと確認（実機は未確認）"
+    },
+    {
+      "id": "AC17",
+      "text": "`:FudeReviewSubmit` からの送信が gh のエラーで終わった後にもう一度 `:FudeReviewSubmit` を実行したとき、レビューの種類の選択（`ui.select_review_event`）が呼ばれる（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit opens the event select again after the submit failed」",
+      "result": "met",
+      "evidence": "`tests/fude/commands_spec.lua`「FudeReviewSubmit opens the event select again after the submit failed」（通過。red: existing のため走らせていない。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "red": "skipped",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC18",
+      "text": "AC6 の場面で、本文を入力して <CR> で閉じたとき（下書きが有効で下書きのキーがある）、入力した本文が review の下書きとして保存され、WARN `fude.nvim: Review submission already in progress (body saved as draft)` が出る",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit refused submit saves the typed body as a review draft」",
+      "result": "met",
+      "evidence": "`tests/fude/commands_spec.lua`「FudeReviewSubmit refused submit saves the typed body as a review draft」（通過。red: 実装前に落ちた（red-T1-2.json）。mutate: 最新の mutate-1-2.json で killed。レビュー役の 2 周目の判定も満たす）",
+      "mutation": "killed",
+      "red": "fail"
+    }
+  ],
+  "verification": {
+    "used": false,
+    "reason": "ユーザーが検証しないと決めた（ヒアリングの問い 1）"
+  },
+  "prd": {
+    "approvedAt": "2026-12-05",
+    "purpose": "Issue #324。:FudeReviewSubmit の送信が終わる（gh の返事が届く）までは、どの経路でも 2 回目の送信が GitHub に送られず、利用者には WARN で伝わる。送信が終わった後は今までどおり送信できる。",
+    "users": "GitHub の PR をレビューする fude.nvim の利用者。:FudeReviewSubmit で Comment / Approve / Request Changes を投稿する場面。",
+    "outOfScope": [
+      "1 回目の送信が終わった後の再送信を止めること・確認すること",
+      "gh がエラーを返したのに投稿できていた場合の再送信の重複の判定",
+      ":FudeReviewSubmit 以外の投稿の二重送信",
+      "gh のプロセスが返事をしないまま終わらない場合に送信中の印を外すこと（承認後に追加）"
+    ],
+    "constraints": [
+      "送信中の印は config.state に置かない（stop → start で守りが外れないように）",
+      "下書きの既存の流れを変えない",
+      "送信が終わった後の再送信は今までどおり送る",
+      "open_comment_input の既存の action を変えない"
+    ],
+    "changes": [
+      {
+        "date": "2026-12-05",
+        "change": "AC18 を追加（送る直前に断ったとき、入力した本文を review の下書きに保存する）",
+        "reason": "D-007。レビュー 1 周目の SHOULD R1-1",
+        "field": "AC18"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "スコープ外に「gh が返事をしない場合の印の解除」を追加",
+        "reason": "D-008。レビュー 1 周目の SHOULD R1-2",
+        "field": "スコープ外"
+      }
+    ],
+    "verification": [
+      "固定のテスト: make all"
+    ],
+    "openQuestions": []
+  },
+  "decisions": [
+    {
+      "id": "D-001",
+      "title": "設計の検証（TLA+）はしない",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "検証の有無は成果物の挙動を変えない",
+      "by": "ユーザー",
+      "background": "非同期のコールバック・送信中のフラグ・二重送信で TLA+ の手がかりに当たった。",
+      "options": [
+        "TLA+ で検証する",
+        "検証しない"
+      ],
+      "decided": "検証しない",
+      "reason": "ユーザーの回答。",
+      "impact": "設計の検証の欄なし",
+      "revisit": "送信の状態が増えて組み合わせが複雑になったとき",
+      "refs": ""
+    },
+    {
+      "id": "D-002",
+      "title": "送信中の 2 回目は入り口と送る直前の両方で WARN で断る",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "中",
+      "severityReason": "送信中の :FudeReviewSubmit の挙動が変わる",
+      "by": "ユーザー",
+      "background": "送信中の再実行をどこで止めるか。",
+      "options": [
+        "入り口と送る直前の両方",
+        "送る直前だけ"
+      ],
+      "decided": "入り口と送る直前の両方",
+      "reason": "ユーザーの回答（推奨どおり）。",
+      "impact": "commands.lua の submit_review",
+      "revisit": "送信中に下書きを書き始めたいという要望が出たとき",
+      "refs": "AC4, AC5, AC6"
+    },
+    {
+      "id": "D-003",
+      "title": "送信が終わった後の再送信は普通に投稿する",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "既存の挙動のまま",
+      "by": "ユーザー",
+      "background": "1 回目が終わった後の Approve を止めるか。",
+      "options": [
+        "普通に投稿する",
+        "同じコミットに自分の Approve があれば確認する"
+      ],
+      "decided": "普通に投稿する",
+      "reason": "ユーザーの回答（推奨どおり）。確認の問い合わせは足さない。",
+      "impact": "なし",
+      "revisit": "送信後の重複が報告されたとき",
+      "refs": "AC7, AC8"
+    },
+    {
+      "id": "D-004",
+      "title": "エラー後に実は投稿できていた場合の判定はスコープ外",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "既存の挙動のまま",
+      "by": "ユーザー",
+      "background": "タイムアウトなどで gh がエラーを返しても GitHub 側では投稿できている場合がありうる。",
+      "options": [
+        "スコープ外",
+        "再送信の前にレビューの一覧を確かめる"
+      ],
+      "decided": "スコープ外",
+      "reason": "ユーザーの回答（推奨どおり）。",
+      "impact": "なし",
+      "revisit": "エラー後の再送信で重複が報告されたとき",
+      "refs": ""
+    },
+    {
+      "id": "D-005",
+      "title": "PRD を承認（ドキュメントの更新を含む）",
+      "at": "2026-12-05 10:15",
+      "phase": "PRD の承認",
+      "severity": "低",
+      "severityReason": "承認",
+      "by": "ユーザー",
+      "background": "PRD の承認依頼。",
+      "options": [
+        "承認",
+        "修正"
+      ],
+      "decided": "承認",
+      "reason": "ユーザーの回答。CLAUDE.md を含むドキュメントの更新も承認。",
+      "impact": "実装に入る",
+      "revisit": "",
+      "refs": ""
+    },
+    {
+      "id": "D-006",
+      "title": "confirm_close_with_draft の「1 度だけ」の守りは足さない",
+      "at": "2026-12-05 10:20",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "送信を伴わない閉じる処理だけで、PRD の範囲の外",
+      "by": "作業する側",
+      "background": "T2 の実装役が、返信・編集の窓の cancel で使う ui.confirm_close_with_draft にも 1 度だけの守りが無いと報告した。選択のコールバックが 2 回届くと下書きの保存・閉じる処理が 2 回走るが、GitHub への送信は走らない。",
+      "options": [
+        "今回は直さない",
+        "今回直す"
+      ],
+      "decided": "今回は直さない",
+      "reason": "PRD のスコープ外（:FudeReviewSubmit 以外の投稿・二重投稿でない処理）。承認された範囲を広げない。",
+      "impact": "なし",
+      "revisit": "返信・編集の窓を閉じるときにエラーが報告されたとき",
+      "refs": "T2"
+    },
+    {
+      "id": "D-007",
+      "title": "送る直前に断ったとき、入力した本文を review の下書きとして保存する",
+      "at": "2026-12-05 10:40",
+      "phase": "レビュー",
+      "severity": "中",
+      "severityReason": "端の場面だが、起きれば書いた本文を取り戻せない",
+      "by": "判断役",
+      "background": "レビュー 1 周目の SHOULD R1-1: 送る直前の確認で断られると入力した本文が消え、doc の説明と合わない。",
+      "options": [
+        "断ったときに本文を下書きとして保存し WARN で伝える",
+        "doc を実際の挙動に合わせる"
+      ],
+      "decided": "本文を下書きとして保存し WARN で伝える（action が submit、本文が空でない、下書きのキーがあり有効なときだけ。discard では保存しない）",
+      "reason": "新しく入る断りが、書いた本文を黙って消す後退を生まないようにする（目的・既存の利用者を壊さない）。数行で済み戻しやすい。",
+      "impact": "commands.lua の送る直前の断り、doc/fude.txt、AC18",
+      "revisit": "断られた本文は捨ててよいと言われたとき",
+      "refs": "R1-1, AC18",
+      "prdChange": true
+    },
+    {
+      "id": "D-008",
+      "title": "gh が返事をしない場合の印の解除はスコープ外にする",
+      "at": "2026-12-05 10:40",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "稀で、止まった gh を終わらせるか再起動で戻る",
+      "by": "判断役",
+      "background": "レビュー 1 周目の SHOULD R1-2: gh.run にタイムアウトが無く、gh が終わらないと印が外れず送信が断られ続ける。",
+      "options": [
+        "時間の上限で印を外し WARN",
+        "直さずスコープ外に書く",
+        "bang で強制送信"
+      ],
+      "decided": "直さずスコープ外に書く",
+      "reason": "タイムアウトや強制送信は、遅れて成功した送信と合わせて二重投稿の抜け道を開け、目的と制約にぶつかる。範囲を広げない。",
+      "impact": "PRD のスコープ外に 1 行",
+      "revisit": "実際に印が外れなくなったという報告が来たとき、gh.run 全体にタイムアウトが入るとき",
+      "refs": "R1-2",
+      "prdChange": true
+    },
+    {
+      "id": "D-009",
+      "title": "gh のエラーで送信が失敗したときの本文の保存は扱わない",
+      "at": "2026-12-05 10:50",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "前からある挙動で、二重送信の範囲の外",
+      "by": "作業する側",
+      "background": "R1-1 の修正中に実装役が、gh がエラーを返したときも入力した本文は保存されない（前からの挙動）と報告した。",
+      "options": [
+        "今回は直さない",
+        "今回直す"
+      ],
+      "decided": "今回は直さない",
+      "reason": "PRD の目的（二重送信の防止）と D-007（新しく入る断りで本文を失わない）の範囲の外。承認された範囲を広げない。",
+      "impact": "なし",
+      "revisit": "送信失敗で本文を失ったという報告が来たとき",
+      "refs": "R1-1"
+    }
+  ],
+  "reviews": [
+    {
+      "round": 1,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 0,
+      "should": 2,
+      "may": 6,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC13",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC14",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC15",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC17",
+          "mutation": "killed"
+        }
+      ],
+      "findings": [
+        {
+          "id": "R1-1",
+          "severity": "SHOULD",
+          "text": "送る直前の確認で断られると入力した本文が消え、doc の説明（a refused send keeps any review body draft）と合わない（commands.lua:222、doc/fude.txt:1043）",
+          "handling": "直した（D-007、AC18 を追加）"
+        },
+        {
+          "id": "R1-2",
+          "severity": "SHOULD",
+          "text": "gh が返事をしないと印が外れず、Neovim を再起動するまで :FudeReviewSubmit が断られ続ける（sync.lua:330, 366）",
+          "handling": "直さない（D-008、PRD のスコープ外に追加）"
+        },
+        {
+          "id": "R1-3",
+          "severity": "MAY",
+          "text": "印が PR ごとでなく Neovim 全体で 1 つ",
+          "handling": "直さない（任意）"
+        },
+        {
+          "id": "R1-4",
+          "severity": "MAY",
+          "text": "ui_spec の新しいテストが vim.ui.select を手で差し替えている",
+          "handling": "直さない（任意）"
+        },
+        {
+          "id": "R1-5",
+          "severity": "MAY",
+          "text": "呼ばれないことを固定の vim.wait(50) で待つテスト",
+          "handling": "直さない（任意）"
+        },
+        {
+          "id": "R1-6",
+          "severity": "MAY",
+          "text": "（既存）pending review の送信中に stop → start すると新しいセッションに pending_review_id が残りうる",
+          "handling": "直さない（スコープ外）"
+        },
+        {
+          "id": "R1-7",
+          "severity": "MAY",
+          "text": "（既存）pending review の送信中の sync_pending_review が submitting を見ない",
+          "handling": "直さない（スコープ外）"
+        },
+        {
+          "id": "R1-8",
+          "severity": "MAY",
+          "text": "（既存）閉じる確認が開いたままフロートを :q で閉じてから選ぶとエラー",
+          "handling": "直さない（任意）"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 0,
+      "should": 0,
+      "may": 2,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC13",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC14",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC15",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC17",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC18",
+          "mutation": "killed"
+        }
+      ],
+      "findings": [
+        {
+          "id": "R2-1",
+          "severity": "MAY",
+          "text": "下書きが無効のとき、断られた送信で入力した本文は保存されず、WARN でも捨てられたことが伝わらない（commands.lua:219）",
+          "handling": "直さない（2 周目の MAY）"
+        },
+        {
+          "id": "R2-2",
+          "severity": "MAY",
+          "text": "断られた送信で保存される下書きは trim 済みの本文で、Save draft & close（trim しない）と食い違う（commands.lua:219）",
+          "handling": "直さない（2 周目の MAY）"
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "R1-3",
+      "severity": "MAY",
+      "text": "送信中の印が PR ごとでなく Neovim 全体で 1 つ（別の PR に切り替えても古い送信の返事が届くまで断られる）",
+      "reason": "1 周目の MAY。印を config.state の外に置く PRD の制約の結果"
+    },
+    {
+      "id": "R1-4",
+      "severity": "MAY",
+      "text": "ui_spec の新しいテストが vim.ui.select を手で差し替えている（helpers.mock にすると cleanup が戻す）",
+      "reason": "1 周目の MAY。同じファイルの既存のテストと同じ書き方"
+    },
+    {
+      "id": "R1-5",
+      "severity": "MAY",
+      "text": "呼ばれないことを固定の vim.wait(50) で待つテスト（7 か所）",
+      "reason": "1 周目の MAY。モックが同期で数えるので誤った合否にはならない"
+    },
+    {
+      "id": "R1-6",
+      "severity": "MAY",
+      "text": "（既存）pending review の送信中に stop → start すると新しいセッションに送信済みの pending_review_id が残りうる",
+      "reason": "変更前からある挙動・スコープ外"
+    },
+    {
+      "id": "R1-7",
+      "severity": "MAY",
+      "text": "（既存）pending review の送信中にコメントを足すと sync_pending_review が submitting を見ずに pending review を作り直す",
+      "reason": "変更前からある挙動・スコープ外"
+    },
+    {
+      "id": "R1-8",
+      "severity": "MAY",
+      "text": "（既存）閉じる確認が開いたままフロートを :q で閉じてから選ぶと finish が消えたバッファを読んでエラー",
+      "reason": "変更前からある挙動"
+    },
+    {
+      "id": "R2-1",
+      "severity": "MAY",
+      "text": "下書きが無効のとき、断られた送信で入力した本文は保存されず、WARN でも捨てられたことが伝わらない",
+      "reason": "2 周目の MAY は直さない（スキルの決まり）。doc には drafts must be enabled と書いてある"
+    },
+    {
+      "id": "R2-2",
+      "severity": "MAY",
+      "text": "断られた送信で保存される下書きは trim 済みの本文（先頭・末尾の空行が落ちる）",
+      "reason": "2 周目の MAY は直さない（スキルの決まり）"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "送信中の印（comments/sync.lua）と :FudeReviewSubmit の入り口・送る直前の断り（commands.lua）",
+      "status": "完了",
+      "owner": "impl-1"
+    },
+    {
+      "id": "T2",
+      "title": "open_comment_input の callback を 1 回に限る（ui.lua）",
+      "status": "完了",
+      "owner": "impl-2"
+    },
+    {
+      "id": "T3",
+      "title": "ドキュメント（README.md・doc/fude.txt・CLAUDE.md）",
+      "status": "完了",
+      "owner": "impl-3"
+    }
+  ],
+  "revisions": [],
+  "copilot": {
+    "status": "skipped",
+    "reason": "比較実験のため",
+    "comments": []
+  },
+  "pr": {
+    "number": 362,
+    "url": "https://github.com/flexphere/fude.nvim/pull/362",
+    "state": "draft"
+  }
+}

@@ -1,0 +1,10 @@
+--- a/lua/fude/commands.lua
++++ b/lua/fude/commands.lua
+@@ -224,7 +224,6 @@
+ 					"fude.nvim: Review submission already in progress" .. (saved and " (body saved as draft)" or ""),
+ 					vim.log.levels.WARN
+ 				)
+-				return
+ 			end
+ 			if action == "discard" then
+ 				drafts.remove(draft_key)

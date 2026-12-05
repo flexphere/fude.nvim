@@ -1,0 +1,12 @@
+--- a/lua/fude/comments/sync.lua
++++ b/lua/fude/comments/sync.lua
+@@ -364,8 +364,8 @@
+ 
+ 	submitting = true
+ 	gh.create_review(state.pr_number, sha, body, event, {}, function(err, _)
+-		submitting = false
+ 		if err then
++			submitting = false
+ 			callback(err)
+ 			return
+ 		end
