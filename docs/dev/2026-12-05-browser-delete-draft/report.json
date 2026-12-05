@@ -18,7 +18,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete removes a line draft from the list pane」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC2",
@@ -27,7 +28,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete removes a line draft from the thread pane」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC3",
@@ -36,7 +38,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete drops the draft row from the list after d in the list pane」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC4",
@@ -45,7 +48,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete drops the draft row from the list after d in the thread pane」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC5",
@@ -54,7 +58,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete asks Delete this draft? with Yes and No」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC6",
@@ -63,7 +68,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete keeps the draft when No is chosen」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC7",
@@ -72,7 +78,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete notifies Draft deleted」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC8",
@@ -81,7 +88,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete clears the input pane after deleting a PR-level draft」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC9",
@@ -90,7 +98,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete removes the draft indicator from the file buffer」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC10",
@@ -99,7 +108,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete d in the list pane deletes own comment on a review thread」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC11",
@@ -108,7 +118,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete d on a thread with a draft marker still deletes the comment」",
       "result": "",
       "evidence": "",
-      "red": "skipped"
+      "red": "skipped",
+      "mutation": "killed"
     },
     {
       "id": "AC12",
@@ -117,7 +128,8 @@
       "how": "`tests/fude/comment_browser_spec.lua`「comment browser draft delete d on a thread with a draft marker keeps the reply draft」",
       "result": "",
       "evidence": "",
-      "red": "skipped"
+      "red": "skipped",
+      "mutation": "killed"
     },
     {
       "id": "AC13",
