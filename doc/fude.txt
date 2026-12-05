@@ -730,6 +730,8 @@ File opening position                                 *fude-file-position*
       `<CR>`    Jump to file at comment line (review comments)
       `r`       Focus the input pane (Reply, or New PR Comment on the
                 PR-level row)
+      `d`       Delete the local draft of a `[draft]` row (with
+                confirmation); on other rows it does nothing
       `R`       Refresh comments
       `q`       Close browser
       `<Tab>`   Switch to thread pane
@@ -737,7 +739,8 @@ File opening position                                 *fude-file-position*
     Keymaps (upper pane):~
       `r`       Focus the input pane (same as the left pane's `r`)
       `e`       Edit own comment
-      `d`       Delete own comment (with confirmation)
+      `d`       Delete own comment (with confirmation); on a
+                `[draft]` row, delete the local draft instead
       `+`       Add/remove a reaction on the comment under the cursor
                 (|fude-reactions|)
       `q`       Close browser
@@ -2188,7 +2191,10 @@ Drafts also appear in the comment browser (|:FudeReviewListComments|). A draft
 that targets an existing comment/thread adds a `✎draft` marker to that entry; a
 new draft with no submitted counterpart shows as a `[draft]` row. On a draft row,
 `<CR>` jumps to the file (line/suggestion drafts) so you can resume editing
-there, or focuses the input pane (PR-level drafts).
+there, or focuses the input pane (PR-level drafts). `d` on a `[draft]` row, in
+the list or the thread pane, deletes the draft after a Yes/No confirmation.
+A `✎draft` marker on an existing thread is not deleted by `d` (in the thread
+pane `d` still deletes your comment).
 Line/suggestion drafts match the full range, not just its ending line. If
 multiple threads share that range, the draft gets its own row rather than
 marking an arbitrary thread. Reply/edit drafts match their target comment ID.
