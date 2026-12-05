@@ -24,7 +24,8 @@
       "how": "`tests/fude/commands_spec.lua`「送信中は種別の選択を開かない」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC2",
@@ -33,7 +34,8 @@
       "how": "`tests/fude/commands_spec.lua`「送信中に実行すると送信中と INFO で知らせる」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC3",
@@ -42,7 +44,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「送信中の 2 回目は create_review を呼ばずに ERR_SUBMITTING を返す」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC4",
@@ -51,7 +54,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「保留中のレビューの送信中の 2 回目は gh を呼ばずに ERR_SUBMITTING を返す」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC5",
@@ -60,7 +64,8 @@
       "how": "`tests/fude/commands_spec.lua`「送信の直前で断られたら本文を下書きに残す」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC6",
@@ -69,7 +74,8 @@
       "how": "`tests/fude/commands_spec.lua`「下書きが使えないときは断られた本文を無名レジスタに入れる」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC7",
@@ -78,7 +84,8 @@
       "how": "`tests/fude/commands_spec.lua`「送信の直前で断られたら INFO で知らせる」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC8",
@@ -87,7 +94,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「断られた呼び出しは送信中の記録を消さない」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC9",
@@ -96,7 +104,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「送信が成功した後は次の送信ができる」",
       "result": "",
       "evidence": "",
-      "red": "skipped"
+      "red": "skipped",
+      "mutation": "killed"
     },
     {
       "id": "AC10",
@@ -105,7 +114,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「送信が失敗した後は次の送信ができる」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC11",
@@ -114,7 +124,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「SHA が取れずに終わった後は次の送信ができる」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC12",
@@ -123,7 +134,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「止めて始め直しても送信中の扱いが続く」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC13",
@@ -132,7 +144,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「別リポジトリの同じ番号の PR の送信中でも送信できる」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC14",
@@ -141,7 +154,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「状態機械: 4 つの違反の手順のどの手の後も、同じ PR の送信は同時に 1 つ以下」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC15",
@@ -150,7 +164,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「build_submit_key: 同じ PR は同じキー、別リポジトリの同じ番号は違うキー」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC16",
@@ -167,7 +182,8 @@
       "how": "`tests/fude/commands_spec.lua`「送信が成功した後は種別の選択を開く」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC18",
@@ -176,7 +192,8 @@
       "how": "`tests/fude/commands_spec.lua`「送信が失敗した後は種別の選択を開く」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC19",
@@ -185,7 +202,8 @@
       "how": "`tests/fude/commands_spec.lua`「SHA が取れずに終わった後は種別の選択を開く」",
       "result": "",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     }
   ],
   "verification": {
