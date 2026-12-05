@@ -1,0 +1,23 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -848,19 +848,7 @@
+ 			if browser.closing then
+ 				return
+ 			end
+-			-- Clear an unedited restore of the deleted draft from the input pane,
+-			-- so closing it with "Save draft" cannot bring the draft back.
+-			if
+-				browser.restored_draft ~= nil
+-				and not browser.edit_target
+-				and vim.api.nvim_buf_is_valid(lower_buf)
+-				and get_lower_text(lower_buf) == vim.trim(browser.restored_draft)
+-				and lower_key_for_entry(current_entry(), browser.mode, nil) == key
+-			then
+-				vim.api.nvim_buf_set_lines(lower_buf, 0, -1, false, { "" })
+-				browser.restored_draft = nil
+-			end
+-			rebuild(issue_comments)
++			refresh()
+ 			get_ui().refresh_visible_extmarks()
+ 		end)
+ 	end

@@ -1,0 +1,10 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -861,7 +861,6 @@
+ 				browser.restored_draft = nil
+ 			end
+ 			rebuild(issue_comments)
+-			get_ui().refresh_visible_extmarks()
+ 		end)
+ 	end
+ 

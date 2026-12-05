@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -906,6 +906,8 @@
+ 		local entry = current_entry()
+ 		if entry and entry.type == "draft" then
+ 			delete_draft(entry)
++		elseif entry then
++			vim.ui.select({ "Yes", "No" }, { prompt = "Delete this comment?" }, function() end)
+ 		end
+ 	end, { buffer = left_buf, desc = "Delete draft" })
+ 

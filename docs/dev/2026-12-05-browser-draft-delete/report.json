@@ -15,97 +15,113 @@
       "id": "AC1",
       "text": "リストのペイン（左）で `line` の下書きの行にカーソルを置いて `d` を押し、確認で `Yes` を選んだとき、その下書きが `drafts.get(<その下書きのキー>)` で nil になる",
       "verify": "auto",
-      "how": "`comment browser d on a draft row`「deletes a line draft from the list pane after Yes」"
+      "how": "`comment browser d on a draft row`「deletes a line draft from the list pane after Yes」",
+      "red": "fail"
     },
     {
       "id": "AC2",
       "text": "スレッドのペイン（右上）で `issue` の下書きの行を選んだ状態で `d` を押し、確認で `Yes` を選んだとき、その下書きが `drafts.get(<その下書きのキー>)` で nil になる",
       "verify": "auto",
-      "how": "`comment browser d on a draft row`「deletes a PR comment draft from the thread pane after Yes」"
+      "how": "`comment browser d on a draft row`「deletes a PR comment draft from the thread pane after Yes」",
+      "red": "fail"
     },
     {
       "id": "AC3",
       "text": "下書きの行で `d` を押したとき、`vim.ui.select` が選択肢 `{ \"Yes\", \"No\" }`・prompt `Delete this draft?` で 1 回呼ばれる",
       "verify": "auto",
-      "how": "`comment browser d on a draft row`「asks Delete this draft? with Yes and No」"
+      "how": "`comment browser d on a draft row`「asks Delete this draft? with Yes and No」",
+      "red": "fail"
     },
     {
       "id": "AC4",
       "text": "下書きの行で `d` を押し、確認で `No` を選んだとき、その下書きは `drafts.get` で元の本文のまま残る（設計の検証の `NoDeleteOnNo`）",
       "verify": "auto",
-      "how": "`comment browser d on a draft row`「keeps the draft when No is chosen」"
+      "how": "`comment browser d on a draft row`「keeps the draft when No is chosen」",
+      "red": "fail"
     },
     {
       "id": "AC5",
       "text": "下書きの行で `d` を押し、確認を選ばずに閉じた（`vim.ui.select` のコールバックが nil を受けた）とき、その下書きは `drafts.get` で元の本文のまま残る",
       "verify": "auto",
-      "how": "`comment browser d on a draft row`「keeps the draft when the confirmation is dismissed」"
+      "how": "`comment browser d on a draft row`「keeps the draft when the confirmation is dismissed」",
+      "red": "fail"
     },
     {
       "id": "AC6",
       "text": "下書きが 2 件あり一覧に下書きの行が 2 行ある状態で、片方の行を `d` → `Yes` で消したとき、gh の応答を返す前に（`Yes` のコールバックが戻った時点で）、リストのペインのバッファの行数が 1 減り、どの行にも消した下書きの本文が出ない（設計の検証の `RowGoneOnYes`）",
       "verify": "auto",
-      "how": "`comment browser d on a draft row`「removes the deleted draft row from the list at once」（gh の応答は保留したまま確かめる）"
+      "how": "`comment browser d on a draft row`「removes the deleted draft row from the list at once」（gh の応答は保留したまま確かめる）",
+      "red": "fail"
     },
     {
       "id": "AC7",
       "text": "`line` の下書きを持つファイルのバッファを開き、そのバッファに `ns_id` の extmark で virt_text に `draft` を含むものが 1 件ある状態で、その下書きの行を `d` → `Yes` で消したとき、そのバッファのその extmark が 0 件になる",
       "verify": "auto",
-      "how": "`comment browser d on a draft row`「clears the draft marker in the diff buffer」"
+      "how": "`comment browser d on a draft row`「clears the draft marker in the diff buffer」",
+      "red": "fail"
     },
     {
       "id": "AC8",
       "text": "下の入力欄に `issue` の下書きの本文が復元され、手を加えていない状態でその下書きの行を `d` → `Yes` で消したとき、下の入力欄が `{ \"\" }` になる（設計の検証の `NoResurrection`）",
       "verify": "auto",
-      "how": "`comment browser d on a draft row`「clears the restored draft from the input pane」"
+      "how": "`comment browser d on a draft row`「clears the restored draft from the input pane」",
+      "red": "fail"
     },
     {
       "id": "AC9",
       "text": "自分（`state.github_user`）の提出済みコメントのスレッドに `reply` の下書き（一覧で `✎draft`）が付いた行を選び、保留中のレビューが無い状態でスレッドのペインの `d` → `Yes` を選んだとき、`comments/sync.delete_comment` がそのコメントの ID で呼ばれる（既存の挙動）",
       "verify": "auto",
-      "how": "`comment browser d on a thread row`「deletes the comment on a thread row with a reply draft」"
+      "how": "`comment browser d on a thread row`「deletes the comment on a thread row with a reply draft」",
+      "red": "skipped"
     },
     {
       "id": "AC10",
       "text": "AC9 と同じ場面で `d` → `Yes` を選んだとき、`reply` の下書きは `drafts.get` で元の本文のまま残る（既存の挙動）",
       "verify": "auto",
-      "how": "`comment browser d on a thread row`「keeps the reply draft when deleting the comment on a thread row」"
+      "how": "`comment browser d on a thread row`「keeps the reply draft when deleting the comment on a thread row」",
+      "red": "skipped"
     },
     {
       "id": "AC11",
       "text": "リストのペインでスレッドの行（下書きでない行）を選んで `d` を押したとき、`vim.ui.select`・`comments/sync.delete_comment`・`gh.delete_issue_comment` のどれも呼ばれず、`drafts.list_drafts()` の結果が押す前と同じになる（既存の挙動）",
       "verify": "auto",
-      "how": "`comment browser d on a thread row`「does nothing on a thread row in the list pane」"
+      "how": "`comment browser d on a thread row`「does nothing on a thread row in the list pane」",
+      "red": "skipped"
     },
     {
       "id": "AC12",
       "text": "（設計の検証から。順番の性質 `OnlyPressedDeleted`、`R` の手順）一覧が新しい順に line の下書き L1・L2 の行を持ち、カーソルが 2 行目（L2）にある状態で、`R` を押し（gh の応答は保留）→ L2 で `d` → 保留していた `R` の応答を、L1・L2 より新しい PR コメントを含めて返す（一覧の先頭に PR 全体の行が入り、カーソルの 2 行目が L1 になる）→ `Yes` の順に進めたとき、L1 は `drafts.get` で元の本文のまま残る（L2 は nil）",
       "verify": "auto",
-      "how": "`comment browser d on a draft row`「deletes only the pressed draft when the list is rebuilt by R before Yes」（状態機械テスト。各手のあとに「消えた下書きは d を押した行のものだけ」と「`sync.delete_comment`・`gh.delete_issue_comment` が呼ばれていない」を照らす）"
+      "how": "`comment browser d on a draft row`「deletes only the pressed draft when the list is rebuilt by R before Yes」（状態機械テスト。各手のあとに「消えた下書きは d を押した行のものだけ」と「`sync.delete_comment`・`gh.delete_issue_comment` が呼ばれていない」を照らす）",
+      "red": "fail"
     },
     {
       "id": "AC13",
       "text": "（設計の検証から。順番の性質 `OnlyPressedDeleted`、送信の手順）一覧が新しい順に L1・L2・PR コメントの下書き I の行を持つ状態で、I の行から下の入力欄で PR コメントを送信し（gh の応答は保留）→ 2 行目（L2）で `d` → 送信と作り直しの応答を返す（一覧の 2 行目が L1 になる）→ `Yes` の順に進めたとき、L1 は `drafts.get` で元の本文のまま残る（L2 は nil）",
       "verify": "auto",
-      "how": "`comment browser d on a draft row`「deletes only the pressed draft when the list is rebuilt after a submit before Yes」（状態機械テスト。各手のあとに AC12 と同じことを照らす）"
+      "how": "`comment browser d on a draft row`「deletes only the pressed draft when the list is rebuilt after a submit before Yes」（状態機械テスト。各手のあとに AC12 と同じことを照らす）",
+      "red": "fail"
     },
     {
       "id": "AC14",
       "text": "（設計の検証から。形の性質 `RowCarriesOwnKey`）既存の行が無く、下書きが `line`・path `P0`・L6-L7 の 1 件のとき、`merge_draft_entries` が作る下書きの行の `draft_key` が、その下書きの `key`（`...:line:P0:6:7`）と等しい",
       "verify": "auto",
-      "how": "`tests/fude/comments_spec.lua` `merge_draft_entries draft key`「carries the draft's own key for a ranged draft」"
+      "how": "`tests/fude/comments_spec.lua` `merge_draft_entries draft key`「carries the draft's own key for a ranged draft」",
+      "red": "fail"
     },
     {
       "id": "AC15",
       "text": "（設計の検証から。形の性質 `RowKeysDistinct`）既存の行が無く、下書きが `line`・`P0`・L1-L7 と `line`・`P0`・L1-L1 の 2 件のとき、`merge_draft_entries` が作る 2 つの下書きの行の `draft_key` が異なり、それぞれの下書きの `key` と等しい",
       "verify": "auto",
-      "how": "`tests/fude/comments_spec.lua` `merge_draft_entries draft key`「gives drafts sharing a start line distinct keys」"
+      "how": "`tests/fude/comments_spec.lua` `merge_draft_entries draft key`「gives drafts sharing a start line distinct keys」",
+      "red": "fail"
     },
     {
       "id": "AC16",
       "text": "（設計の検証から。形の性質 `MatchedKeyNotOnRow`）既存のスレッドの行（path `P0`、`line = 1`、`start_line` なし、コメント `c0`）があり、下書きが `line`・`P0`・L1-L1、`line`・`P0`・L1-L7、`reply`・`comment_id = c0` の 3 件のとき、どの下書きの行の `draft_key` も、L1-L1 の下書きと `reply` の下書きの `key` にならない",
       "verify": "auto",
-      "how": "`tests/fude/comments_spec.lua` `merge_draft_entries draft key`「never puts a matched draft's key on a draft row」"
+      "how": "`tests/fude/comments_spec.lua` `merge_draft_entries draft key`「never puts a matched draft's key on a draft row」",
+      "red": "fail"
     },
     {
       "id": "AC17",
@@ -119,7 +135,8 @@
       "id": "AC18",
       "text": "AC6 と同じ場面で `d` → `Yes` を選んだとき、gh の応答を返す前に、リストのペインの窓のタイトルが ` Threads (<残りの行数>) `（消す前より 1 少ない数）になる",
       "verify": "auto",
-      "how": "`comment browser d on a draft row`「updates the Threads count in the title at once」"
+      "how": "`comment browser d on a draft row`「updates the Threads count in the title at once」",
+      "red": "fail"
     }
   ],
   "prd": {
@@ -267,7 +284,7 @@
     {
       "id": "D-007",
       "title": "入力欄を空にする守りは、その場の作り直し（update_right_panes）で満たしてよい",
-      "at": "2026-12-05 10:55",
+      "at": "2026-12-05 10:41",
       "phase": "ヒアリング",
       "severity": "低",
       "severityReason": "結果（AC8）は同じで、実装の手段の選び方だけ",
@@ -286,7 +303,7 @@
     {
       "id": "D-008",
       "title": "送信中のその下書きの行での d は止めない",
-      "at": "2026-12-05 10:55",
+      "at": "2026-12-05 10:41",
       "phase": "ヒアリング",
       "severity": "低",
       "severityReason": "守りありでは害がない（もう無い下書きを remove するだけ）",
@@ -301,11 +318,49 @@
       "impact": "なし",
       "revisit": "空振りの確認が分かりにくいという声が出たとき",
       "refs": "AC13"
+    },
+    {
+      "id": "D-009",
+      "title": "閉じた browser に遅れて届いた refresh の応答を無視する（rebuild の browser.closing の守りを残す）",
+      "at": "2026-12-05 11:05",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "閉じたあとに遅れて応答が届き一覧が空になる狭い場面だけ",
+      "by": "判断役",
+      "background": "実装役が refresh のコールバックを rebuild に切り出し、頭に browser.closing の守りを足した。既存の refresh の挙動を少し変える（閉じたあとの応答で No comments found を出したり、開き直した別の browser を閉じたりしなくなる）。",
+      "options": [
+        "残す",
+        "外す（既存の挙動を一切変えない）"
+      ],
+      "decided": "残す",
+      "reason": "誤った動作を止めるだけで、開いている browser の挙動は変わらない。close_browser 自身の書き方と揃い、1 行で戻せる。",
+      "impact": "lua/fude/ui/comment_browser.lua の rebuild",
+      "revisit": "close_browser が閉じる対象を引数で受け取るように変わったとき",
+      "refs": "T2"
     }
   ],
   "reviews": [],
   "unresolved": [],
-  "tasks": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "merge_draft_entries が下書きの行に draft_key を載せる（AC14〜AC16）",
+      "status": "完了",
+      "owner": "impl-1"
+    },
+    {
+      "id": "T2",
+      "title": "comment browser の下書きの行で d を効かせる（AC1〜AC13, AC18）",
+      "status": "完了",
+      "owner": "impl-2"
+    },
+    {
+      "id": "T3",
+      "title": "ドキュメント（README.md・doc/fude.txt・CLAUDE.md）",
+      "status": "実装中",
+      "owner": "impl-3"
+    }
+  ],
   "revision": 1,
   "revisions": [],
   "pr": {
