@@ -1,0 +1,15 @@
+{
+  "module": "BrowserPosition",
+  "config": "BrowserPosition_opendrop_nt3.cfg",
+  "at": "2026-12-05T00:13:02+00:00",
+  "result": "ok",
+  "violation": null,
+  "states": {
+    "generated": 6193866,
+    "distinct": 1886992
+  },
+  "depth": 17,
+  "seconds": 13.5,
+  "detail": null,
+  "error": null
+}

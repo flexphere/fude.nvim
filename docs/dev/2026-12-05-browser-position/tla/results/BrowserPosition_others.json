@@ -1,0 +1,15 @@
+{
+  "module": "BrowserPosition",
+  "config": "BrowserPosition_others.cfg",
+  "at": "2026-12-05T00:02:29+00:00",
+  "result": "ok",
+  "violation": null,
+  "states": {
+    "generated": 1385770,
+    "distinct": 487065
+  },
+  "depth": 17,
+  "seconds": 4.2,
+  "detail": null,
+  "error": null
+}
