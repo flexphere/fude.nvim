@@ -280,13 +280,13 @@
           "id": "R1-1",
           "severity": "SHOULD",
           "text": "PR-level の下書きを消すと、入力欄の下書きでない文字（打ちかけの返信）も確かめなしに消える（comment_browser.lua:985）",
-          "response": "直す（入力欄が下書きそのままのときだけ空にする）"
+          "response": "直した（9699d20。入力欄が下書きそのままのときだけ空にする。テスト keeps unsent text in the input pane when deleting a PR-level draft）"
         },
         {
           "id": "R1-2",
           "severity": "SHOULD",
           "text": "browser が閉じていると diff の draft の印が更新されない（comment_browser.lua:982）",
-          "response": "直す（refresh_visible_extmarks を closing の判定より前へ）"
+          "response": "直した（9699d20。refresh_visible_extmarks を closing の判定より前へ。テスト updates the draft indicator when the browser is closed before Yes is chosen）"
         },
         {
           "id": "R1-3",

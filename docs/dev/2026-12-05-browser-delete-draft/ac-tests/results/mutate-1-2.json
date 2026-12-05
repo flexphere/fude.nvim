@@ -1,0 +1,66 @@
+{
+  "mode": "mutate",
+  "at": "2026-12-05T10:28:15+09:00",
+  "results": [
+    {
+      "ac": "AC1",
+      "mutation": "killed",
+      "detail": "exit 1: d with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t23\t\n\u001b[31mFailed : \u001b[0m\t9\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC2",
+      "mutation": "killed",
+      "detail": "exit 1: d with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t30\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC3",
+      "mutation": "killed",
+      "detail": "exit 1: d with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t30\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC4",
+      "mutation": "killed",
+      "detail": "exit 1: d with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t30\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC5",
+      "mutation": "killed",
+      "detail": "exit 1: d with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t31\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC6",
+      "mutation": "killed",
+      "detail": "exit 1: d with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t31\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC7",
+      "mutation": "killed",
+      "detail": "exit 1: d with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t31\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC8",
+      "mutation": "killed",
+      "detail": "exit 1: d with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t31\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC9",
+      "mutation": "killed",
+      "detail": "exit 1: d with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t30\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC10",
+      "mutation": "killed",
+      "detail": "exit 1: d with a draft marker still deletes the comment\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t31\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC11",
+      "mutation": "killed",
+      "detail": "exit 1: fude/comment_browser_spec.lua:800>\n            \t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser draft delete d on a thread with a draft marker keeps the reply draft\t\n\t\n\u001b[32mSuccess: \u001b[0m\t31\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC12",
+      "mutation": "killed",
+      "detail": "exit 1: .fude.nvim-exp2-251-b/tests/fude/comment_browser_spec.lua:825: in function <...fude.nvim-exp2-251-b/tests/fude/comment_browser_spec.lua:815>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t31\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    }
+  ]
+}
