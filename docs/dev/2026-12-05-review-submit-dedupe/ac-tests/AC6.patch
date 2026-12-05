@@ -1,11 +1,13 @@
 --- a/lua/fude/commands.lua
 +++ b/lua/fude/commands.lua
-@@ -219,7 +219,7 @@
- 				return
- 			end
- 			-- Checked before "discard" removes the draft, so a refused send keeps it.
--			if refuse_while_submitting() then
-+			if comments.is_submitting() then
+@@ -220,10 +220,6 @@
+ 				if saved then
+ 					drafts.set(draft_key, body)
+ 				end
+-				vim.notify(
+-					"fude.nvim: Review submission already in progress" .. (saved and " (body saved as draft)" or ""),
+-					vim.log.levels.WARN
+-				)
  				return
  			end
  			if action == "discard" then

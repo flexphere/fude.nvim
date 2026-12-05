@@ -184,14 +184,8 @@ local function submit_review()
 	-- A review sent earlier has no gh answer yet: a second one would post the
 	-- same review twice. Checked here and again right before sending, since
 	-- another submit can start while the select / input is open.
-	local function refuse_while_submitting()
-		if comments.is_submitting() then
-			vim.notify("fude.nvim: Review submission already in progress", vim.log.levels.WARN)
-			return true
-		end
-		return false
-	end
-	if refuse_while_submitting() then
+	if comments.is_submitting() then
+		vim.notify("fude.nvim: Review submission already in progress", vim.log.levels.WARN)
 		return
 	end
 
@@ -218,8 +212,18 @@ local function submit_review()
 				vim.notify("fude.nvim: Review not submitted (draft kept)", vim.log.levels.INFO)
 				return
 			end
-			-- Checked before "discard" removes the draft, so a refused send keeps it.
-			if refuse_while_submitting() then
+			-- Checked before "discard" removes the draft, so a refused send keeps
+			-- it. The input is closed by now, so a body typed for <CR> would be
+			-- lost: keep it as the review draft instead.
+			if comments.is_submitting() then
+				local saved = action == "submit" and body ~= nil and body ~= "" and draft_key ~= nil and drafts.enabled()
+				if saved then
+					drafts.set(draft_key, body)
+				end
+				vim.notify(
+					"fude.nvim: Review submission already in progress" .. (saved and " (body saved as draft)" or ""),
+					vim.log.levels.WARN
+				)
 				return
 			end
 			if action == "discard" then

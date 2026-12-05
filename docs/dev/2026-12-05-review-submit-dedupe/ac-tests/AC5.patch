@@ -1,14 +1,13 @@
 --- a/lua/fude/commands.lua
 +++ b/lua/fude/commands.lua
-@@ -190,11 +190,7 @@
- 			return true
- 		end
- 		return false
--	end
--	if refuse_while_submitting() then
+@@ -184,10 +184,6 @@
+ 	-- A review sent earlier has no gh answer yet: a second one would post the
+ 	-- same review twice. Checked here and again right before sending, since
+ 	-- another submit can start while the select / input is open.
+-	if comments.is_submitting() then
+-		vim.notify("fude.nvim: Review submission already in progress", vim.log.levels.WARN)
 -		return
- 	end
--
+-	end
+ 
  	-- Step 1: Select review event type
  	ui.select_review_event(function(event)
- 		if not event then
