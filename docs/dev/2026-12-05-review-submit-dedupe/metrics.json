@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "slug": "review-submit-dedupe",
+  "title": ":FudeReviewSubmit の二重投稿を防ぐ",
+  "date": "2026-12-05",
+  "branch": "exp2/324-c",
+  "pr": {
+    "number": 364,
+    "url": "https://github.com/flexphere/fude.nvim/pull/364"
+  },
+  "revision": 1,
+  "hearing": {
+    "questions_asked": 4,
+    "prd_drafts": 1,
+    "ac_checks": 2,
+    "ac_check_findings": 5,
+    "prd_changes_after_approval": 5
+  },
+  "implementation": {
+    "tasks": 3,
+    "commits": 8,
+    "review_rounds": 2,
+    "must_by_round": [
+      1,
+      0
+    ],
+    "must_total": 1,
+    "rounds_after_copilot": 0,
+    "review_end": {
+      "capped_revisions": 0,
+      "capped_after_copilot": 0,
+      "long_after_copilot": 0,
+      "max_rounds": 2,
+      "late_must_rounds": 0
+    },
+    "acceptance": {
+      "total": 20,
+      "met": 19,
+      "partial": 0,
+      "unmet": 0,
+      "unverified": 1,
+      "manual": 1,
+      "auto_without_evidence": 0,
+      "red_fail": 17,
+      "red_skipped": 1,
+      "mutation_killed": 19,
+      "mutation_survived": 0,
+      "auto_without_mutation": 0
+    },
+    "tests_failed": 0
+  },
+  "decisions": {
+    "total": 13,
+    "by_judge": 5,
+    "high": 1,
+    "escalated_to_user": 0
+  },
+  "copilot": {
+    "comments": 0,
+    "fixed": 0,
+    "reply_only": 0,
+    "declined": 0,
+    "timed_out": false
+  },
+  "revisions": {
+    "count": 0,
+    "rework": 0,
+    "requirement_change": 0
+  },
+  "phase_hours": {
+    "hearing": 0.45,
+    "prd_approval": 0.02,
+    "implementing": 0.18,
+    "reviewing": 0.27,
+    "pr": 0.0,
+    "reporting": 0.0
+  },
+  "unresolved": 7,
+  "verification": {
+    "used": true,
+    "properties": 10,
+    "holds": 9,
+    "violated": 1,
+    "guard_violated": 9,
+    "guard_holds": 0,
+    "guard_missing": 1,
+    "tools": {
+      "tla": 7,
+      "alloy": 3
+    }
+  }
+}
