@@ -38,7 +38,7 @@ JAR_NAME = "alloy-6.2.0.jar"
 
 
 def _load_tlc_tests():
-    # 読み込みで scripts/__pycache__/ を作らない（未追跡のファイルが残ると check-ac-tests.py mutate が走らない）。
+    # 読み込みで scripts/__pycache__/ を作らない（作業ツリーに未追跡のファイルを残さないため）。
     sys.dont_write_bytecode = True
     spec = importlib.util.spec_from_file_location("test_run_tlc", HERE / "test_run_tlc.py")
     module = importlib.util.module_from_spec(spec)

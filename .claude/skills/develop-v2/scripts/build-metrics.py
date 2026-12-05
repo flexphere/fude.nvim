@@ -7,6 +7,13 @@
 書くのではなく、記録から機械的に数える（自己申告の揺れを避けるため）。
 欠けている欄は null にし、推測で埋めない。
 
+今の流れで無くなった手続きの指標は、出力の形を変えずに残し、記録が無ければ null にする
+（過去の metrics.json と並べて集計できるように）。
+- hearing.ac_checks / ac_check_findings（受け入れ基準の点検）: state.json に無ければ null
+- implementation.acceptance の red_* / mutation_* / auto_without_mutation: どの基準にも red / mutation が無ければ null
+- decisions.by_judge（決める役のエージェントが決めた判断の数）: 常に null
+- decisions.escalated_to_user: どの判断にも escalated が無ければ null
+
 最上位の verification は、report.json の verification（TLA+・Alloy による設計の検証）から数える。
 report.json に verification が無ければ null、used が false なら数をすべて 0 にする。
 used が true なら、性質の数（properties）、result が holds / violated の性質の数（holds / violated）、
@@ -113,7 +120,8 @@ def review_end(agent_rounds, outcomes):
 def red_mutation_counts(acc):
     """受け入れ基準の red（実装前に落ちたか）と mutation（壊すと落ちるか）の数。
 
-    どの基準にも red / mutation の欄が無い古い記録では、数えずに null にする（推測で埋めない）。
+    今の流れではこの欄を書かないので、どの基準にも red / mutation の欄が無ければ数えずに null にする
+    （推測で埋めない）。欄のある過去の記録だけ数える。
     """
     keys = ("red_fail", "red_skipped", "mutation_killed", "mutation_survived", "auto_without_mutation")
     if not any("red" in a or "mutation" in a for a in acc):
@@ -186,7 +194,7 @@ def build(report, state):
         "hearing": {
             "questions_asked": hearing.get("questions_asked"),
             "prd_drafts": hearing.get("prd_drafts"),
-            # 受け入れ基準の点検（PRD の承認前）の回数と指摘の合計
+            # 受け入れ基準の点検（PRD の承認前）の回数と指摘の合計。今の流れでは書かないので、無ければ null
             "ac_checks": hearing.get("ac_checks"),
             "ac_check_findings": hearing.get("ac_check_findings"),
             "prd_changes_after_approval": len(arr(prd.get("changes"))),
@@ -219,10 +227,13 @@ def build(report, state):
         },
         "decisions": {
             "total": len(decs),
-            "by_judge": count(decs, lambda d: d.get("by") == "判断役"),
+            # 決める役のエージェントが決めた判断の数。今の流れにその役はいないので null（形は過去の metrics.json と揃える）
+            "by_judge": None,
             "high": count(decs, lambda d: d.get("severity") == "高"),
-            # 判断役が「人が決めるべき」と返したもの（判断の記録に escalated: true を付ける）
-            "escalated_to_user": count(decs, lambda d: d.get("escalated") is True),
+            # 「人が決めるべき」と返された判断（escalated: true）。どの判断にも escalated が無ければ null
+            "escalated_to_user": count(decs, lambda d: d.get("escalated") is True)
+            if any("escalated" in d for d in decs)
+            else None,
         },
         "copilot": None
         if copilot is None
@@ -241,7 +252,7 @@ def build(report, state):
         },
         "phase_hours": phase_hours(state.get("phase_history")),
         "unresolved": len(arr(report.get("unresolved"))),
-        # TLA+ による設計の検証。report.json に無ければ null
+        # TLA+・Alloy による設計の検証（道具ごとの性質の数は tools）。report.json に無ければ null
         "verification": verification_counts(report.get("verification")),
     }
 

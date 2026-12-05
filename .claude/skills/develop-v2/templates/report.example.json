@@ -44,19 +44,15 @@
       "result": "met",
       "how": "Unit テスト `ExportFilterTest`「期間の外の行を出さない」",
       "verify": "auto",
-      "red": "fail",
-      "mutation": "killed",
-      "evidence": "`ExportFilterTest`「期間の外の行を出さない」（通過。red: 実装前に落ちた。mutate: 期間の判定を外す AC1.patch で落ちた）"
+      "evidence": "`ExportFilterTest`「期間の外の行を出さない」（通過）"
     },
     {
       "id": "AC2",
       "text": "状態を指定したとき、その状態の行だけが出力される",
-      "result": "unmet",
+      "result": "partial",
       "how": "Unit テスト `ExportFilterTest`「指定した状態の行だけを出す」",
       "verify": "auto",
-      "red": "fail",
-      "mutation": "survived",
-      "evidence": "`ExportFilterTest`「指定した状態の行だけを出す」（通過。mutate: 状態の条件を外す AC2.patch でも落ちない。テストのデータがすべて同じ状態のため）"
+      "evidence": "`ExportFilterTest`「指定した状態の行だけを出す」（通過。ただしテストのデータがすべて同じ状態のため、別の状態の行を除くことは確かめられていない）"
     },
     {
       "id": "AC3",
@@ -64,9 +60,7 @@
       "result": "met",
       "how": "`ExportSnapshotTest`「絞り込みなしの出力が保存済みの CSV と一致する」",
       "verify": "auto",
-      "red": "skipped",
-      "mutation": "killed",
-      "evidence": "`ExportSnapshotTest`「絞り込みなしの出力が保存済みの CSV と一致する」（通過。red: existing のため走らせていない。mutate: 列の順を入れ替える AC3.patch で落ちた）"
+      "evidence": "`ExportSnapshotTest`「絞り込みなしの出力が保存済みの CSV と一致する」（通過）"
     },
     {
       "id": "AC4",
@@ -79,40 +73,34 @@
     {
       "id": "AC5",
       "text": "期間の終わりの日に作成された行も出力される",
-      "result": "unmet",
+      "result": "met",
       "how": "Unit テスト `ExportFilterTest`「期間の終わりの日の行を出す」",
       "verify": "auto",
-      "red": "pass",
-      "mutation": "rejected",
-      "evidence": "`ExportFilterTest`「期間の終わりの日の行を出す」（通過。red: 実装前から通った。mutate: AC5.patch が ExportFilterTest を書き換えているため走らせていない）"
+      "evidence": "`ExportFilterTest`「期間の終わりの日の行を出す」（通過。第 2 版で足した）"
     },
     {
       "id": "AC6",
       "text": "1 万件を超える出力は、全件をメモリに載せずにストリームで返す",
-      "result": "unmet",
+      "result": "met",
       "how": "Unit テスト `ExportStreamTest`「1 万件を超えるとストリームで返す」",
       "verify": "auto",
-      "red": "fail",
-      "mutation": "baseline_failed",
-      "evidence": "`ExportStreamTest`「1 万件を超えるとストリームで返す」（mutate: パッチを当てる前のコマンドが失敗。テストのデータの用意が時間切れになる）"
+      "evidence": "`ExportStreamTest`「1 万件を超えるとストリームで返す」（通過。取り消しの確認を外すと落ちることも確かめた）"
     },
     {
       "id": "AC7",
       "text": "状態の選択肢に「下書き」が含まれる",
-      "result": "unmet",
+      "result": "met",
       "how": "Unit テスト `ExportQueryTest`「状態の選択肢に下書きを含む」",
       "verify": "auto",
-      "red": "fail",
-      "mutation": "no_patch",
-      "evidence": "`ExportQueryTest`「状態の選択肢に下書きを含む」（通過。mutate: ac-tests.json の項目に patch が無い）"
+      "evidence": "`ExportQueryTest`「状態の選択肢に下書きを含む」（通過）"
     },
     {
       "id": "AC8",
       "text": "絞り込みの条件が不正な値のとき、400 を返して CSV を出力しない",
-      "result": "unmet",
+      "result": "met",
       "how": "Unit テスト `ExportControllerTest`「不正な期間で 400 を返す」",
       "verify": "auto",
-      "evidence": "`ExportControllerTest`「不正な期間で 400 を返す」（通過。red・mutate を走らせる前に追加した基準のため記録がなく、mutate が killed でないので満たすにしていない）"
+      "evidence": ""
     }
   ],
   "verification": {
@@ -239,7 +227,7 @@
       "phase": "実装",
       "severity": "高",
       "severityReason": "今までの CSV に無かった行が出るようになり、利用者の集計に影響しうる",
-      "by": "判断役",
+      "by": "作業する側",
       "background": "状態の一覧を画面と揃えると「下書き」が入る。今までの全件出力には下書きが含まれていなかった。",
       "options": [
         "画面と同じく下書きを含める",
@@ -258,7 +246,7 @@
       "phase": "レビュー",
       "severity": "高",
       "severityReason": "本番の負荷とメモリの使い方が変わる。手元では本番の件数を再現できない",
-      "by": "判断役",
+      "by": "作業する側",
       "background": "レビューで、全件をメモリに載せてから返すとメモリ上限を超えうると MUST の指摘があった。",
       "options": [
         "ストリームで返す",
@@ -289,7 +277,7 @@
       "reason": "既存の部品は jQuery に依存しており、新しい画面では使わない方針（CLAUDE.md）。",
       "impact": "見た目のみ",
       "revisit": "画面の部品を作り直すとき",
-      "refs": "R2-1"
+      "refs": "R1-3"
     },
     {
       "id": "D-008",
@@ -317,26 +305,8 @@
       "date": "2026-11-25",
       "tests": "pass",
       "must": 2,
-      "should": 3,
-      "may": 4,
-      "revision": 1,
-      "reviewer": "レビュー役",
-      "mutateByReviewer": [
-        { "ac": "AC1", "mutation": "killed" },
-        { "ac": "AC2", "mutation": "survived" },
-        { "ac": "AC3", "mutation": "killed" },
-        { "ac": "AC5", "mutation": "rejected" },
-        { "ac": "AC6", "mutation": "baseline_failed" },
-        { "ac": "AC7", "mutation": "no_patch" }
-      ]
-    },
-    {
-      "round": 2,
-      "date": "2026-11-25",
-      "tests": "pass",
-      "must": 0,
-      "should": 1,
-      "may": 2,
+      "should": 4,
+      "may": 6,
       "revision": 1,
       "reviewer": "レビュー役"
     },
@@ -363,19 +333,19 @@
   ],
   "unresolved": [
     {
-      "id": "R2-1",
+      "id": "R1-3",
       "severity": "SHOULD",
       "text": "日付の入力欄を既存の部品に揃える",
       "reason": "D-007。既存の部品は使わない方針"
     },
     {
-      "id": "R2-2",
+      "id": "R1-4",
       "severity": "MAY",
       "text": "ExportQuery の変数名 $f を $filter にする",
       "reason": "見送り"
     },
     {
-      "id": "R2-3",
+      "id": "R1-5",
       "severity": "MAY",
       "text": "テストのデータを共通のファクトリにまとめる",
       "reason": "見送り。ほかのテストと合わせて別の作業で行う"
@@ -386,25 +356,25 @@
       "id": "T1",
       "title": "ExportQuery に期間・状態の条件を足す",
       "status": "完了",
-      "owner": "impl-1"
+      "owner": "メイン"
     },
     {
       "id": "T2",
       "title": "画面に絞り込みの入力欄を足す",
       "status": "完了",
-      "owner": "impl-2"
+      "owner": "メイン"
     },
     {
       "id": "T3",
       "title": "1 万件超をストリームで返す",
       "status": "完了",
-      "owner": "impl-1"
+      "owner": "メイン"
     },
     {
       "id": "T4",
       "title": "Unit テストを足す",
       "status": "完了",
-      "owner": "impl-3"
+      "owner": "メイン"
     }
   ],
   "revision": 2,

@@ -10,6 +10,8 @@
 - 「設計の検証」の列は TLA+・Alloy による検証の結果を `性質 N・破れた V・守り外し G/N`（G は守りを外した版で
   違反が出た性質の数）で出す。Alloy の性質があれば `性質 N（Alloy M）・…` と、N のうち Alloy の性質の数 M を添える。
   検証しなかった開発は `検証なし`、欄の無い古い metrics.json は `—`。
+- 今の流れで無くなった手続きの列（基準の点検・委ねた判断・人へ・先に赤・壊して）は、その記録がある過去の
+  開発だけ値が出て、ほかは `—`（build-metrics.py が null にする）。
 - HARNESS.md §4.2 の着手のきっかけに当たりそうな傾向を「シグナル」として出す。目安であり、
   決めるのは /harness-audit でのユーザーの判断。
 """
@@ -133,7 +135,7 @@ def main():
         ("打ち切り", lambda m: g(m, "implementation", "review_end", "capped_revisions")),
         ("Copilot 後の打ち切り", lambda m: g(m, "implementation", "review_end", "capped_after_copilot")),
         ("4 周目以降の MUST", lambda m: g(m, "implementation", "review_end", "late_must_rounds")),
-        ("判断役", lambda m: g(m, "decisions", "by_judge")),
+        ("委ねた判断", lambda m: g(m, "decisions", "by_judge")),
         ("人へ", lambda m: g(m, "decisions", "escalated_to_user")),
         ("Copilot 直した", lambda m: g(m, "copilot", "fixed")),
         ("基準 未達", lambda m: g(m, "implementation", "acceptance", "partial", default=0)
@@ -175,18 +177,18 @@ def main():
     if len(miss) >= 2:
         signals.append(
             f"レビュー役の見逃し: 直近 {k} 件中 {len(miss)} 件で、MUST 0 のあとに Copilot の指摘で直した、"
-            "またはマージ後の fix 候補がある → §4.2 案 4（レビュー役の観点別並列化）または案 7（レビュー役・判断役を毎回新しく立てる）を検討"
+            "またはマージ後の fix 候補がある → §4.2 案 4（レビュー役の観点別並列化）または案 5（直したあとにもう 1 回のレビュー）を検討"
         )
     req = [m for m in recent if g(m, "revisions", "requirement_change", default=0) > 0
            or g(m, "hearing", "prd_changes_after_approval", default=0) > 0]
     if len(req) >= 2:
         signals.append(
             f"要件の手戻り: 直近 {k} 件中 {len(req)} 件で、承認後の PRD 変更か「要件の変更」の修正がある → "
-            "ヒアリングの手順、または §4.2 案 5（重要度 高 の判断を判断役 2 人に）を検討"
+            "計画の手順（影響分析・非同期の入口の洗い出し）の見直しを検討"
         )
     esc = [m for m in recent if g(m, "decisions", "escalated_to_user", default=0) > 0]
     if len(esc) >= 3:
-        signals.append(f"人への差し戻し: 直近 {k} 件中 {len(esc)} 件で判断役が「人が決めるべき」と返した → ヒアリングで先に決めるべき論点の見直しを検討")
+        signals.append(f"人への差し戻し: 直近 {k} 件中 {len(esc)} 件で判断が「人が決めるべき」と差し戻された → ヒアリングで先に決めるべき論点の見直しを検討")
     capped = [
         m for m in recent
         if g(m, "implementation", "review_end", "capped_revisions", default=0) > 0
@@ -194,20 +196,8 @@ def main():
     ]
     if len(capped) >= 2:
         signals.append(
-            f"レビューの打ち切り: 直近 {k} 件中 {len(capped)} 件で、MUST 0 の周で終えられなかった → "
-            "周の上限を増やすより §4.2 案 4（レビュー役の観点別並列化）を検討"
-        )
-    last10 = [m for m in items[-10:] if g(m, "implementation", "review_end") is not None]
-    if len(last10) >= 10 and not any(
-        g(m, "implementation", "review_end", "late_must_rounds", default=0) > 0
-        or g(m, "implementation", "review_end", "capped_revisions", default=0) > 0
-        or g(m, "implementation", "review_end", "capped_after_copilot", default=0) > 0
-        or g(m, "implementation", "review_end", "long_after_copilot", default=0) > 0
-        for m in last10
-    ):
-        signals.append(
-            "周の上限: 直近 10 件で 4 周目以降に MUST が出た開発も、打ち切った開発も無い → "
-            "/develop-v2 の周の上限を 5 から 4 に下げることを検討"
+            f"レビューの打ち切り: 直近 {k} 件中 {len(capped)} 件で、MUST を直しきれなかった → "
+            "§4.2 案 4（レビュー役の観点別並列化）を検討"
         )
     print("\n## シグナル（目安）\n")
     print("\n".join(f"- {s}" for s in signals) if signals else "- 着手のきっかけに当たる傾向は見つかりませんでした。")

@@ -13,13 +13,10 @@
   ],
   "hearing": {
     "questions_asked": 0,
-    "prd_drafts": 0,
-    "ac_checks": 0,
-    "ac_check_findings": 0
+    "prd_drafts": 0
   },
   "agents": {
     "reviewer": null,
-    "judge": null,
     "_note": "SendMessage で続けて頼むための ID（セッションをまたぐと使えない）"
   },
   "review_outcomes": [],
