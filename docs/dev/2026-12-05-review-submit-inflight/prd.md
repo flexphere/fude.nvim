@@ -19,15 +19,15 @@ GitHub の PR をレビューする fude.nvim の利用者。`:FudeReviewSubmit`
 
 | # | 基準 | 種類 | 確かめる方法 | 結果 | 根拠 |
 |---|---|---|---|---|---|
-| AC1 | pending review が無い状態で、`submit_as_review` の応答が返る前にもう一度 `submit_as_review` を呼ぶと、2 回目の callback に `"A review submission is already in progress"` が渡り、`gh.create_review` は 1 回だけ呼ばれる | 自動 | `tests/fude/sync_integration_spec.lua`「refuses a second submit while creating a review is in flight」 | | |
-| AC2 | pending review がある状態で、`submit_as_review` の応答が返る前にもう一度 `submit_as_review` を呼ぶと、2 回目の callback に同じエラーが渡り、`gh.submit_review` は 1 回だけ呼ばれる | 自動 | `tests/fude/sync_integration_spec.lua`「refuses a second submit while submitting the pending review is in flight」 | | |
-| AC3 | 送信が成功して応答が返ったあとに `submit_as_review` を呼ぶと、GitHub への送信がもう一度走る | 自動 | `tests/fude/sync_integration_spec.lua`「accepts a new submit after the previous one finished」 | | |
-| AC4 | 送信が失敗して応答が返ったあとに `submit_as_review` を呼ぶと、GitHub への送信がもう一度走る | 自動 | `tests/fude/sync_integration_spec.lua`「accepts a new submit after the previous one failed」 | | |
-| AC5 | 本文が必要なのに無い、または HEAD の SHA が取れずに送信の前で断ったあと、`submit_as_review` を呼ぶと、GitHub への送信が走る | 自動 | `tests/fude/sync_integration_spec.lua`「a submit refused before sending does not block the next one」 | | |
-| AC6 | 送信中に `:FudeReviewSubmit` を実行すると、WARN の通知「A review submission is already in progress」が出て、種類の選択（`ui.select_review_event`）は開かない | 自動 | `tests/fude/commands_spec.lua`「refuses :FudeReviewSubmit while a submit is in flight」 | | |
-| AC7 | 送信中に `:FudeReviewStop` → `:FudeReviewStart` をしてから古い応答が届くと、新しいセッションの `pending_review_id`・`pending_comments`・送信中の印は変わらず、古い送信の callback は結果を受け取る | 自動 | `tests/fude/sync_integration_spec.lua`「a response arriving after stop and restart leaves the new session untouched」 | | |
-| AC8 | 既存の `submit_as_review` と `:FudeReviewSubmit` のテストがすべて通る（既存の挙動） | 自動 | `make all` → 終了コード 0 | | |
-| AC9 | 実際の PR で、`:FudeReviewSubmit` → Approve → 本文を空のまま `q` の直後にもう一度 `:FudeReviewSubmit` を実行すると、WARN が出る。PR の Reviews に Approve は 1 件だけ増える | 手動 | 手順のとおり実行し、GitHub の PR の Conversation で増えた Approve を数える → 1 件 | 未確認 | |
+| AC1 | pending review が無い状態で、`submit_as_review` の応答が返る前にもう一度 `submit_as_review` を呼ぶと、2 回目の callback に `"A review submission is already in progress"` が渡り、`gh.create_review` は 1 回だけ呼ばれる | 自動 | `tests/fude/sync_integration_spec.lua`「refuses a second submit while creating a review is in flight」 | 満たした | refuses a second submit while creating a review is in flight（通過。拒否を外すと落ちる） |
+| AC2 | pending review がある状態で、`submit_as_review` の応答が返る前にもう一度 `submit_as_review` を呼ぶと、2 回目の callback に同じエラーが渡り、`gh.submit_review` は 1 回だけ呼ばれる | 自動 | `tests/fude/sync_integration_spec.lua`「refuses a second submit while submitting the pending review is in flight」 | 満たした | refuses a second submit while submitting the pending review is in flight（通過） |
+| AC3 | 送信が成功して応答が返ったあとに `submit_as_review` を呼ぶと、GitHub への送信がもう一度走る | 自動 | `tests/fude/sync_integration_spec.lua`「accepts a new submit after the previous one finished」 | 満たした | accepts a new submit after the previous one finished（通過。解除を外すと落ちる） |
+| AC4 | 送信が失敗して応答が返ったあとに `submit_as_review` を呼ぶと、GitHub への送信がもう一度走る | 自動 | `tests/fude/sync_integration_spec.lua`「accepts a new submit after the previous one failed」 | 満たした | accepts a new submit after the previous one failed / accepts a new submit after submitting the pending review failed（通過） |
+| AC5 | 本文が必要なのに無い、または HEAD の SHA が取れずに送信の前で断ったあと、`submit_as_review` を呼ぶと、GitHub への送信が走る | 自動 | `tests/fude/sync_integration_spec.lua`「a submit refused before sending does not block the next one」 | 満たした | a submit refused before sending does not block the next one（通過） |
+| AC6 | 送信中に `:FudeReviewSubmit` を実行すると、WARN の通知「A review submission is already in progress」が出て、種類の選択（`ui.select_review_event`）は開かない | 自動 | `tests/fude/commands_spec.lua`「refuses :FudeReviewSubmit while a submit is in flight」 | 満たした | refuses :FudeReviewSubmit while a submit is in flight（通過） |
+| AC7 | 送信中に `:FudeReviewStop` → `:FudeReviewStart` をしてから古い応答が届くと、新しいセッションの `pending_review_id`・`pending_comments`・送信中の印は変わらず、古い送信の callback は結果を受け取る | 自動 | `tests/fude/sync_integration_spec.lua`「a response arriving after stop and restart leaves the new session untouched」 | 満たした | a response arriving after stop and restart leaves the new session untouched / a created review answered after stop and restart does not refresh the new session（通過） |
+| AC8 | 既存の `submit_as_review` と `:FudeReviewSubmit` のテストがすべて通る（既存の挙動） | 自動 | `make all` → 終了コード 0 | 満たした | make all 終了コード 0（レビュー役が確認） |
+| AC9 | 実際の PR で、`:FudeReviewSubmit` → Approve → 本文を空のまま `q` の直後にもう一度 `:FudeReviewSubmit` を実行すると、WARN が出る。PR の Reviews に Approve は 1 件だけ増える | 手動 | 手順のとおり実行し、GitHub の PR の Conversation で増えた Approve を数える → 1 件 | 未確認 | レビュー役がコードを読み、手順どおりなら合格になると判定（実機は未確認） |
 
 ## 影響分析
 - **変えるモジュールと関数**

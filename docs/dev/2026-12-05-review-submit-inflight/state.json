@@ -3,7 +3,7 @@
   "title": ":FudeReviewSubmit の送信中に重ねて送らない",
   "branch": "fix/review-submit-inflight",
   "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-dev-review-submit-inflight",
-  "phase": "pr",
+  "phase": "done",
   "phase_history": [
     {
       "phase": "hearing",
@@ -24,6 +24,14 @@
     {
       "phase": "pr",
       "at": "2026-12-05T17:45:59+09:00"
+    },
+    {
+      "phase": "reporting",
+      "at": "2026-12-05T17:46:40+09:00"
+    },
+    {
+      "phase": "done",
+      "at": "2026-12-05T17:46:40+09:00"
     }
   ],
   "hearing": {

@@ -4,9 +4,9 @@
   "date": "2026-12-05",
   "branch": "fix/review-submit-inflight",
   "base": "origin/main",
-  "status": "実装中",
+  "status": "完了",
   "commits": 3,
-  "summary": "PRD の承認を待っています。承認されたら実装に入り、レビューと PR まで止まらずに進めます。（新しい /develop-v2 の試走。issue #324）",
+  "summary": "送信中の :FudeReviewSubmit を断る守りを足し、レビュー（MUST 0）と CI を通して PR を ready にしました。実機での確認（AC9）をお願いします。",
   "generatedBy": "/develop-v2",
   "tests": [
     {
@@ -50,7 +50,23 @@
       "detail": "入力の callback の印の確認を外す → a submit started while the input was open is refused without dropping the draft が落ちた"
     }
   ],
-  "attention": [],
+  "attention": [
+    {
+      "text": "AC9（手動）: 実際の PR で :FudeReviewSubmit → Approve → 本文を空のまま q の直後に、もう一度 :FudeReviewSubmit を実行してください。WARN「A review submission is already in progress」が出て、PR の Conversation に増えた Approve が 1 件なら合格です。",
+      "ref": "AC9",
+      "kind": "動作確認"
+    },
+    {
+      "text": "Copilot のレビューは受けられませんでした（待つためのスクリプトが unable を返しました）。",
+      "ref": "Copilot",
+      "kind": "その他"
+    },
+    {
+      "text": "送信中に :FudeReviewStop → Start をすると、新しいセッションから同じ PR にもう一度送れます（PRD で承認した振る舞い。R1-4）。気になるなら報告後の修正で扱います。",
+      "ref": "R1-4",
+      "kind": "その他"
+    }
+  ],
   "acceptance": [
     {
       "id": "AC1",
@@ -275,7 +291,10 @@
     "number": 367,
     "url": "https://github.com/flexphere/fude.nvim/pull/367"
   },
-  "copilot": {},
+  "copilot": {
+    "status": "Copilot のレビューは受けられませんでした（copilot-wait.sh が unable を返した）",
+    "comments": []
+  },
   "verification": {
     "used": false,
     "reason": "既存の resolving_thread と同じ守りを 1 か所なぞるだけで、守りは 3 つ。テストと守りを外す確認で足りる（ユーザーが「しない」を選んだ）"
