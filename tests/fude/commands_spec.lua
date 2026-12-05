@@ -384,6 +384,91 @@ describe("FudeReviewSubmit review body drafts", function()
 		assert.equals("newer", drafts.get(key))
 	end)
 
+	it("refuses to start while a submit is in flight", function()
+		local selected = false
+		local notified
+		helpers.mock(ui, "select_review_event", function()
+			selected = true
+		end)
+		helpers.mock(vim, "notify", function(msg, level)
+			notified = { msg = msg, level = level }
+		end)
+		helpers.mock(require("fude.comments.sync"), "is_submitting_review", function()
+			return true
+		end)
+		run_submit()
+		assert.is_false(selected)
+		assert.are.same({
+			msg = "fude.nvim: " .. require("fude.comments.sync").SUBMIT_IN_PROGRESS_ERROR,
+			level = vim.log.levels.WARN,
+		}, notified)
+	end)
+
+	it("only warns when a submit without a body is refused as in flight", function()
+		local sync = require("fude.comments.sync")
+		local notes = {}
+		helpers.mock(vim, "notify", function(msg, level)
+			table.insert(notes, { msg = msg, level = level })
+		end)
+		submit_with(nil, "submit", sync.SUBMIT_IN_PROGRESS_ERROR)
+		assert.is_nil(drafts.get(drafts.current_key("review")))
+		assert.are.same({ { msg = "fude.nvim: " .. sync.SUBMIT_IN_PROGRESS_ERROR, level = vim.log.levels.WARN } }, notes)
+	end)
+
+	it("saves the typed body as a draft when the submit is refused as in flight", function()
+		local sync = require("fude.comments.sync")
+		local notes = {}
+		helpers.mock(vim, "notify", function(msg, level)
+			table.insert(notes, { msg = msg, level = level })
+		end)
+		submit_with("typed body", "submit", sync.SUBMIT_IN_PROGRESS_ERROR)
+		assert.equals("typed body", drafts.get(drafts.current_key("review")))
+		assert.are.same({
+			{ msg = "fude.nvim: " .. sync.SUBMIT_IN_PROGRESS_ERROR .. " (body saved as draft)", level = vim.log.levels.WARN },
+		}, notes)
+	end)
+
+	it("tells that the review is being submitted once the request is sent", function()
+		local notes = {}
+		helpers.mock(vim, "notify", function(msg, level)
+			table.insert(notes, { msg = msg, level = level })
+		end)
+		helpers.mock(ui, "select_review_event", function(cb)
+			cb("APPROVE")
+		end)
+		helpers.mock(ui, "open_comment_input", function(cb)
+			cb(nil, "submit")
+		end)
+		helpers.mock(comments, "submit_as_review", function()
+			-- Request sent, response not yet arrived
+		end)
+		run_submit()
+		assert.are.same({ { msg = "fude.nvim: Submitting review...", level = vim.log.levels.INFO } }, notes)
+	end)
+
+	it("does not claim to submit when another float's submit is in flight", function()
+		local sync = require("fude.comments.sync")
+		local notes = {}
+		helpers.mock(vim, "notify", function(msg, level)
+			table.insert(notes, { msg = msg, level = level })
+		end)
+		helpers.mock(ui, "select_review_event", function(cb)
+			cb("APPROVE")
+		end)
+		local submit_body
+		helpers.mock(ui, "open_comment_input", function(cb)
+			submit_body = cb
+		end)
+		run_submit()
+		-- The first float's request is in flight when this one submits
+		helpers.mock_head_sha("abc123")
+		helpers.mock(require("fude.gh"), "create_review", function() end)
+		sync.submit_as_review("APPROVE", nil, function() end)
+		assert.is_true(sync.is_submitting_review())
+		submit_body(nil, "submit")
+		assert.are.same({ { msg = "fude.nvim: " .. sync.SUBMIT_IN_PROGRESS_ERROR, level = vim.log.levels.WARN } }, notes)
+	end)
+
 	it("discard drops the draft and submits without a body", function()
 		drafts.set(drafts.current_key("review"), "saved body")
 		submit_with(nil, "discard")
