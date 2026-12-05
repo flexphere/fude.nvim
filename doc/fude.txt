@@ -730,6 +730,9 @@ File opening position                                 *fude-file-position*
       `<CR>`    Jump to file at comment line (review comments)
       `r`       Focus the input pane (Reply, or New PR Comment on the
                 PR-level row)
+      `d`       Delete the local draft of a `[draft]` row, or your own
+                comment on any other row (same as the upper pane's `d`;
+                with confirmation)
       `R`       Refresh comments
       `q`       Close browser
       `<Tab>`   Switch to thread pane
@@ -737,7 +740,8 @@ File opening position                                 *fude-file-position*
     Keymaps (upper pane):~
       `r`       Focus the input pane (same as the left pane's `r`)
       `e`       Edit own comment
-      `d`       Delete own comment (with confirmation)
+      `d`       Delete own comment, or the local draft on a `[draft]`
+                row (with confirmation)
       `+`       Add/remove a reaction on the comment under the cursor
                 (|fude-reactions|)
       `q`       Close browser
@@ -2188,7 +2192,11 @@ Drafts also appear in the comment browser (|:FudeReviewListComments|). A draft
 that targets an existing comment/thread adds a `✎draft` marker to that entry; a
 new draft with no submitted counterpart shows as a `[draft]` row. On a draft row,
 `<CR>` jumps to the file (line/suggestion drafts) so you can resume editing
-there, or focuses the input pane (PR-level drafts).
+there, or focuses the input pane (PR-level drafts). `d` on a draft row (list
+or thread pane) deletes that draft after a Yes/No confirmation and removes the
+row; other drafts are kept. If the draft was saved again or submitted before
+you answered, it is not deleted. A draft attached to an existing thread
+(`✎draft`) is not deleted by `d`, which deletes your comment there as usual.
 Line/suggestion drafts match the full range, not just its ending line. If
 multiple threads share that range, the draft gets its own row rather than
 marking an arbitrary thread. Reply/edit drafts match their target comment ID.

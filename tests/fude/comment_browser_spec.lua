@@ -502,6 +502,235 @@ describe("comment browser r key", function()
 	end)
 end)
 
+describe("comment browser d key on draft rows", function()
+	local drafts = require("fude.drafts")
+	local tmp, notified, pending_select, fetches, redraws
+	local LINE_A = drafts.make_draft_key("o/r", 42, "line", "a.lua", 7, 7)
+	local LINE_B = drafts.make_draft_key("o/r", 42, "line", "b.lua", 3, 3)
+	local REPLY = drafts.make_draft_key("o/r", 42, "reply", 1)
+
+	before_each(function()
+		tmp = vim.fn.tempname()
+		vim.fn.mkdir(tmp, "p")
+		drafts._dir = tmp
+		config.setup({})
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 42
+		config.state.pr_url = "https://github.com/o/r/pull/42"
+		config.state.github_user = "me"
+		config.state.comments = {
+			{ id = 1, path = "c.lua", line = 9, body = "root", user = { login = "me" }, created_at = "2026-01-01" },
+		}
+		config.state.comment_map = data.build_comment_map(config.state.comments)
+		drafts.set(LINE_A, "draft a")
+		drafts.set(LINE_B, "draft b")
+		drafts.set(REPLY, "reply draft")
+		notified, fetches, pending_select, redraws = {}, 0, nil, 0
+		helpers.mock(require("fude.diff"), "get_repo_root", function()
+			return "/repo"
+		end)
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			fetches = fetches + 1
+			cb({})
+		end)
+		helpers.mock(require("fude.ui"), "refresh_visible_extmarks", function()
+			redraws = redraws + 1
+		end)
+		helpers.mock(vim, "notify", function(msg)
+			table.insert(notified, msg)
+		end)
+		-- Hold the confirmation so tests can act before answering it
+		helpers.mock(vim.ui, "select", function(_, opts, cb)
+			pending_select = { prompt = opts.prompt, answer = cb }
+		end)
+	end)
+
+	after_each(function()
+		browser_mod.close()
+		helpers.cleanup()
+		drafts._dir = nil
+		vim.fn.delete(tmp, "rf")
+	end)
+
+	local function row_of(browser, key)
+		for i, e in ipairs(browser.entries) do
+			if e.draft_key == key then
+				return i
+			end
+		end
+	end
+
+	local function select_row(browser, idx)
+		vim.api.nvim_set_current_win(browser.left_win)
+		vim.api.nvim_win_set_cursor(browser.left_win, { idx, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = browser.left_buf })
+	end
+
+	it("deletes only the selected draft from the thread pane and from the list pane", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, row_of(browser, LINE_A))
+		press(browser.upper_buf, "d")
+		assert.are.equal("Delete this draft?", pending_select.prompt)
+		pending_select.answer("Yes")
+		assert.is_nil(drafts.get(LINE_A))
+		assert.are.equal("draft b", drafts.get(LINE_B))
+		assert.are.equal("reply draft", drafts.get(REPLY))
+		assert.is_nil(row_of(browser, LINE_A))
+		assert.are.same({ "fude.nvim: Draft deleted" }, notified)
+		-- The diff's `draft` indicator is redrawn
+		assert.are.equal(1, redraws)
+
+		select_row(browser, row_of(browser, LINE_B))
+		press(browser.left_buf, "d")
+		pending_select.answer("Yes")
+		assert.is_nil(drafts.get(LINE_B))
+		assert.are.equal("reply draft", drafts.get(REPLY))
+		assert.is_nil(row_of(browser, LINE_B))
+		-- The thread with a reply draft is untouched and still marked
+		assert.are.equal(1, #browser.entries)
+		assert.is_true(browser.entries[1].has_draft)
+	end)
+
+	it("keeps the draft when the confirmation is declined", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, row_of(browser, LINE_A))
+		press(browser.left_buf, "d")
+		pending_select.answer("No")
+		assert.are.equal("draft a", drafts.get(LINE_A))
+		assert.is_truthy(row_of(browser, LINE_A))
+	end)
+
+	it("keeps a draft re-saved while the confirmation was shown, even with the same body", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, row_of(browser, LINE_A))
+		press(browser.left_buf, "d")
+		drafts.set(LINE_A, "draft a")
+		pending_select.answer("Yes")
+		assert.are.equal("draft a", drafts.get(LINE_A))
+		assert.are.same({ "fude.nvim: Draft changed after d was pressed; not deleted" }, notified)
+	end)
+
+	it("deletes the row d was pressed on even if the cursor moved before answering", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, row_of(browser, LINE_A))
+		press(browser.left_buf, "d")
+		select_row(browser, row_of(browser, LINE_B))
+		pending_select.answer("Yes")
+		assert.is_nil(drafts.get(LINE_A))
+		assert.are.equal("draft b", drafts.get(LINE_B))
+	end)
+
+	it("deletes after the browser closed without refreshing the closed browser", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, row_of(browser, LINE_A))
+		press(browser.left_buf, "d")
+		browser_mod.close()
+		local before = fetches
+		pending_select.answer("Yes")
+		assert.is_nil(drafts.get(LINE_A))
+		assert.are.equal(before, fetches)
+	end)
+
+	it("rebuilds a browser reopened while the confirmation was shown", function()
+		browser_mod.open()
+		local first = config.state.comment_browser
+		select_row(first, row_of(first, LINE_A))
+		press(first.left_buf, "d")
+		browser_mod.close()
+		browser_mod.open()
+		local second = config.state.comment_browser
+		assert.is_truthy(row_of(second, LINE_A))
+		pending_select.answer("Yes")
+		assert.is_nil(row_of(second, LINE_A))
+		local listed = table.concat(vim.api.nvim_buf_get_lines(second.left_buf, 0, -1, false), "\n")
+		assert.is_nil(listed:find("a.lua", 1, true))
+	end)
+
+	it("says the draft is gone when it was submitted or deleted by another confirmation meanwhile", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, row_of(browser, LINE_A))
+		press(browser.left_buf, "d")
+		local first = pending_select
+		press(browser.left_buf, "d")
+		local second = pending_select
+		first.answer("Yes")
+		second.answer("Yes")
+		assert.is_nil(drafts.get(LINE_A))
+		assert.are.same({ "fude.nvim: Draft deleted", "fude.nvim: Draft no longer exists" }, notified)
+		-- Submitted (removed) while the confirmation was shown
+		notified = {}
+		select_row(browser, row_of(browser, LINE_B))
+		press(browser.left_buf, "d")
+		drafts.remove_if_unchanged(LINE_B, drafts.revision(LINE_B))
+		pending_select.answer("Yes")
+		assert.are.same({ "fude.nvim: Draft no longer exists" }, notified)
+		assert.is_nil(row_of(browser, LINE_B))
+	end)
+
+	it("clears an unedited PR-level draft from the input pane so closing cannot save it again", function()
+		local ISSUE = drafts.make_draft_key("o/r", 42, "issue")
+		drafts.set(ISSUE, "pr level draft")
+		-- Keep the refresh in flight, as a slow gh response would
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			fetches = fetches + 1
+			if fetches == 1 then
+				cb({})
+			end
+		end)
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, row_of(browser, ISSUE))
+		assert.are.same({ "pr level draft" }, vim.api.nvim_buf_get_lines(browser.lower_buf, 0, -1, false))
+		press(browser.left_buf, "d")
+		pending_select.answer("Yes")
+		assert.is_nil(drafts.get(ISSUE))
+		assert.are.same({ "" }, vim.api.nvim_buf_get_lines(browser.lower_buf, 0, -1, false))
+		assert.is_nil(browser.restored_draft)
+	end)
+
+	it("still deletes after :FudeReviewStop without touching the old browser", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, row_of(browser, LINE_A))
+		press(browser.left_buf, "d")
+		config.reset_state()
+		local before = fetches
+		pending_select.answer("Yes")
+		assert.is_nil(drafts.get(LINE_A))
+		assert.are.equal(before, fetches)
+		-- Let after_each close the windows left open
+		config.state.comment_browser = browser
+	end)
+
+	it("d in the list pane on a thread row deletes your comment like the thread pane", function()
+		local deleted
+		helpers.mock(require("fude.comments.sync"), "delete_comment", function(id)
+			deleted = id
+		end)
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		local idx
+		for i, e in ipairs(browser.entries) do
+			if e.type == "review" then
+				idx = i
+			end
+		end
+		select_row(browser, idx)
+		press(browser.left_buf, "d")
+		assert.are.equal("Delete this comment?", pending_select.prompt)
+		pending_select.answer("Yes")
+		assert.are.equal(1, deleted)
+		assert.are.equal("reply draft", drafts.get(REPLY))
+	end)
+end)
+
 describe("comment browser open helpers", function()
 	it("find_entry_open_target picks the thread root, the PR, or explains a draft", function()
 		local root = { id = 1 }

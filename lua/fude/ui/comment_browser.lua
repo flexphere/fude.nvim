@@ -349,7 +349,7 @@ local function create_browser(entries, issue_comments)
 		border = border,
 		title = string.format(" Threads (%d) ", #entries),
 		title_pos = "center",
-		footer = " <CR> jump | r reply | o open | R refresh | <Tab> switch | q close ",
+		footer = " <CR> jump | r reply | d delete | o open | R refresh | <Tab> switch | q close ",
 		footer_pos = "center",
 	})
 	vim.wo[left_win].cursorline = true
@@ -550,6 +550,9 @@ local function create_browser(entries, issue_comments)
 			update_right_panes(browser, new_entries[new_idx], state.comments or {}, new_issue_comments)
 		end)
 	end
+	-- Reachable from outside this closure: a draft deletion confirmed after the
+	-- browser was closed and reopened rebuilds the browser open at that time.
+	browser.refresh = refresh
 
 	-- Local draft key + stored body captured when submit starts; the pane stays
 	-- editable while the request runs, so on success the draft is removed only
@@ -965,8 +968,61 @@ local function create_browser(entries, issue_comments)
 		end
 	end, { buffer = upper_buf, desc = "Edit comment" })
 
-	vim.keymap.set("n", "d", function()
+	-- Delete a [draft] row's local draft. The key and the stored revision are
+	-- taken when `d` is pressed: the confirmation may be answered after the
+	-- cursor moved, the browser closed, or the draft was re-saved or submitted
+	-- meanwhile, and only the version the user saw is removed.
+	local function delete_draft(entry)
+		local key = entry.draft_key
+		local snapshot = drafts.revision(key)
+		if not key or snapshot == nil then
+			vim.notify("fude.nvim: This draft no longer exists", vim.log.levels.INFO)
+			return
+		end
+		vim.ui.select({ "Yes", "No" }, { prompt = "Delete this draft?" }, function(choice)
+			if choice ~= "Yes" then
+				return
+			end
+			local current_rev = drafts.revision(key)
+			if current_rev == nil then
+				-- Submitted, discarded, or deleted by another confirmation meanwhile
+				vim.notify("fude.nvim: Draft no longer exists", vim.log.levels.INFO)
+			elseif current_rev ~= snapshot then
+				vim.notify("fude.nvim: Draft changed after d was pressed; not deleted", vim.log.levels.INFO)
+			else
+				drafts.remove_if_unchanged(key, snapshot)
+				vim.notify("fude.nvim: Draft deleted", vim.log.levels.INFO)
+				-- A PR-level draft is prefilled in the input pane; drop it while it is
+				-- unedited so closing before the refresh lands cannot save it again.
+				if
+					not browser.closing
+					and browser.restored_draft ~= nil
+					and lower_key_for_entry(current_entry(), browser.mode, browser.edit_target) == key
+					and vim.api.nvim_buf_is_valid(lower_buf)
+					and get_lower_text(lower_buf) == vim.trim(browser.restored_draft)
+				then
+					vim.api.nvim_buf_set_lines(lower_buf, 0, -1, false, { "" })
+					browser.restored_draft = nil
+				end
+			end
+			-- Rebuild the browser open now (possibly reopened while the
+			-- confirmation was shown), never a closed one.
+			local current = config.state.comment_browser
+			if current and not current.closing and current.refresh then
+				current.refresh()
+			end
+			get_ui().refresh_visible_extmarks()
+		end)
+	end
+
+	-- `d` in the list and thread panes: a [draft] row deletes its draft, any
+	-- other row your most recent comment of the thread.
+	local function delete_selected()
 		local entry = current_entry()
+		if entry and entry.type == "draft" then
+			delete_draft(entry)
+			return
+		end
 		if not entry or not entry.comments then
 			return
 		end
@@ -1034,7 +1090,9 @@ local function create_browser(entries, issue_comments)
 				end
 			end
 		end)
-	end, { buffer = upper_buf, desc = "Delete comment" })
+	end
+	vim.keymap.set("n", "d", delete_selected, { buffer = left_buf, desc = "Delete draft / comment" })
+	vim.keymap.set("n", "d", delete_selected, { buffer = upper_buf, desc = "Delete draft / comment" })
 
 	-- === LOWER PANE KEYMAPS ===
 
