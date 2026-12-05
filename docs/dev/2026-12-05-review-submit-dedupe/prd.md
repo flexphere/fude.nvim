@@ -3,7 +3,7 @@
 - 状態: 承認
 - 承認日: 2026-12-05
 - ブランチ: exp2/324-b
-- PR:
+- PR: https://github.com/flexphere/fude.nvim/pull/362
 
 ## 目的
 Issue #324。`:FudeReviewSubmit` で Approve すると、同じ Approve のレビューがたまに 2 回投稿される。今のコードには「レビューを送信中」という印がなく、gh の返事が届く前に送信がもう一度走ると、そのまま 2 回目も送られる（pending review の無い Approve は本文なしで `POST pulls/{n}/reviews` を呼び、2 回とも通る）。送信が二重になりうる経路は 2 つある。
