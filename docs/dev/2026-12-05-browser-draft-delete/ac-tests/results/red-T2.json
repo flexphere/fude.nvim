@@ -1,0 +1,76 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T10:47:54+09:00",
+  "results": [
+    {
+      "ac": "AC1",
+      "red": "fail",
+      "detail": "exit 1: ply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t21\t\n\u001b[31mFailed : \u001b[0m\t11\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC2",
+      "red": "fail",
+      "detail": "exit 1: ply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t21\t\n\u001b[31mFailed : \u001b[0m\t11\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC3",
+      "red": "fail",
+      "detail": "exit 1: ply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t21\t\n\u001b[31mFailed : \u001b[0m\t11\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC4",
+      "red": "fail",
+      "detail": "exit 1: ply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t21\t\n\u001b[31mFailed : \u001b[0m\t11\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC5",
+      "red": "fail",
+      "detail": "exit 1: ply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t21\t\n\u001b[31mFailed : \u001b[0m\t11\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC6",
+      "red": "fail",
+      "detail": "exit 1: ply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t21\t\n\u001b[31mFailed : \u001b[0m\t11\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC7",
+      "red": "fail",
+      "detail": "exit 1: ply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t21\t\n\u001b[31mFailed : \u001b[0m\t11\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC8",
+      "red": "fail",
+      "detail": "exit 1: ply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t21\t\n\u001b[31mFailed : \u001b[0m\t11\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC9",
+      "red": "skipped",
+      "detail": "existing: true（走らせていない）"
+    },
+    {
+      "ac": "AC10",
+      "red": "skipped",
+      "detail": "existing: true（走らせていない）"
+    },
+    {
+      "ac": "AC11",
+      "red": "skipped",
+      "detail": "existing: true（走らせていない）"
+    },
+    {
+      "ac": "AC12",
+      "red": "fail",
+      "detail": "exit 1: ply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t21\t\n\u001b[31mFailed : \u001b[0m\t11\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC13",
+      "red": "fail",
+      "detail": "exit 1: ply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t21\t\n\u001b[31mFailed : \u001b[0m\t11\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC18",
+      "red": "fail",
+      "detail": "exit 1: ply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t21\t\n\u001b[31mFailed : \u001b[0m\t11\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    }
+  ]
+}

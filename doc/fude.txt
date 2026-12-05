@@ -730,6 +730,8 @@ File opening position                                 *fude-file-position*
       `<CR>`    Jump to file at comment line (review comments)
       `r`       Focus the input pane (Reply, or New PR Comment on the
                 PR-level row)
+      `d`       Delete the local draft of a `[draft]` row (with
+                confirmation); does nothing on other rows
       `R`       Refresh comments
       `q`       Close browser
       `<Tab>`   Switch to thread pane
@@ -737,7 +739,8 @@ File opening position                                 *fude-file-position*
     Keymaps (upper pane):~
       `r`       Focus the input pane (same as the left pane's `r`)
       `e`       Edit own comment
-      `d`       Delete own comment (with confirmation)
+      `d`       Delete own comment (with confirmation); on a `[draft]`
+                row, delete that local draft (with confirmation)
       `+`       Add/remove a reaction on the comment under the cursor
                 (|fude-reactions|)
       `q`       Close browser
@@ -2188,7 +2191,18 @@ Drafts also appear in the comment browser (|:FudeReviewListComments|). A draft
 that targets an existing comment/thread adds a `✎draft` marker to that entry; a
 new draft with no submitted counterpart shows as a `[draft]` row. On a draft row,
 `<CR>` jumps to the file (line/suggestion drafts) so you can resume editing
-there, or focuses the input pane (PR-level drafts).
+there, or focuses the input pane (PR-level drafts). `d` on a draft row (list or
+thread pane) asks "Delete this draft?" and, on Yes, removes the stored draft
+without sending anything to GitHub: the row disappears at once, the
+` Threads (<n>) ` count and the `draft` indicator in the diff follow, and a
+restored copy of it still unedited in the input pane is cleared. The diff
+indicator is updated even if the browser was closed while the question was
+open. If the draft could not be removed, an error is shown and the list is left
+as it was. When the input pane holds that same draft with unsent changes, `d`
+refuses with a warning and deletes nothing; submit or close the input first.
+`d` deletes
+only the draft of a `[draft]` row; a `✎draft` marker on an existing thread is
+not removed this way.
 Line/suggestion drafts match the full range, not just its ending line. If
 multiple threads share that range, the draft gets its own row rather than
 marking an arbitrary thread. Reply/edit drafts match their target comment ID.

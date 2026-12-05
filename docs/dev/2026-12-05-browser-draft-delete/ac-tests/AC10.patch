@@ -1,0 +1,10 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -1106,6 +1106,7 @@
+ 						end)
+ 					end)
+ 				else
++					drafts.remove(drafts.current_key("reply", entry.comments[1].id))
+ 					get_sync().delete_comment(target_comment.id, function(err)
+ 						if err then
+ 							vim.notify("fude.nvim: Delete failed: " .. err, vim.log.levels.ERROR)

@@ -349,7 +349,7 @@ local function create_browser(entries, issue_comments)
 		border = border,
 		title = string.format(" Threads (%d) ", #entries),
 		title_pos = "center",
-		footer = " <CR> jump | r reply | o open | R refresh | <Tab> switch | q close ",
+		footer = " <CR> jump | r reply | d delete draft | o open | R refresh | <Tab> switch | q close ",
 		footer_pos = "center",
 	})
 	vim.wo[left_win].cursorline = true
@@ -477,78 +477,86 @@ local function create_browser(entries, issue_comments)
 		return nil
 	end
 
-	-- Refresh the browser (re-fetch and rebuild)
-	local function refresh()
-		fetch_issue_comments(function(new_issue_comments)
-			local diff = require("fude.diff")
-			local repo_root = diff.get_repo_root()
-			if not repo_root then
-				return
-			end
-			local new_entries = data.build_comment_browser_entries(
-				state.comment_map,
-				new_issue_comments,
-				repo_root,
-				config.format_date,
-				state.pending_review_id,
-				state.github_user,
-				state.comments
-			)
-			new_entries = data.merge_draft_entries(new_entries, drafts.list_drafts(), repo_root, config.format_date)
-			if #new_entries == 0 then
-				close_browser()
-				vim.notify("fude.nvim: No comments found", vim.log.levels.INFO)
-				return
-			end
+	-- Rebuild the list from the current review comments, the given PR-level
+	-- comments and the stored drafts: rows, title count, clamped cursor and the
+	-- right panes. Closes the browser when nothing is left to show.
+	local function rebuild(new_issue_comments)
+		if browser.closing then
+			return
+		end
+		local diff = require("fude.diff")
+		local repo_root = diff.get_repo_root()
+		if not repo_root then
+			return
+		end
+		local new_entries = data.build_comment_browser_entries(
+			state.comment_map,
+			new_issue_comments,
+			repo_root,
+			config.format_date,
+			state.pending_review_id,
+			state.github_user,
+			state.comments
+		)
+		new_entries = data.merge_draft_entries(new_entries, drafts.list_drafts(), repo_root, config.format_date)
+		if #new_entries == 0 then
+			close_browser()
+			vim.notify("fude.nvim: No comments found", vim.log.levels.INFO)
+			return
+		end
 
-			-- Rebuild left pane
-			browser.entries = new_entries
-			browser.open_ctx = get_ui().capture_open_context()
-			browser.issue_comments = new_issue_comments
-			entries = new_entries
-			issue_comments = new_issue_comments
+		-- Rebuild left pane
+		browser.entries = new_entries
+		browser.open_ctx = get_ui().capture_open_context()
+		browser.issue_comments = new_issue_comments
+		entries = new_entries
+		issue_comments = new_issue_comments
 
-			local new_list = format.format_comment_browser_list(
-				new_entries,
-				config.format_date,
-				config.opts.outdated,
-				config.format_path,
-				config.opts.resolved
-			)
-			if vim.api.nvim_buf_is_valid(left_buf) then
-				vim.bo[left_buf].modifiable = true
-				vim.api.nvim_buf_set_lines(left_buf, 0, -1, false, new_list.lines)
-				vim.bo[left_buf].modifiable = false
+		local new_list = format.format_comment_browser_list(
+			new_entries,
+			config.format_date,
+			config.opts.outdated,
+			config.format_path,
+			config.opts.resolved
+		)
+		if vim.api.nvim_buf_is_valid(left_buf) then
+			vim.bo[left_buf].modifiable = true
+			vim.api.nvim_buf_set_lines(left_buf, 0, -1, false, new_list.lines)
+			vim.bo[left_buf].modifiable = false
 
-				vim.api.nvim_buf_clear_namespace(left_buf, ns, 0, -1)
-				for _, hl in ipairs(new_list.hl_ranges) do
-					if hl.col_start and hl.col_end then
-						pcall(vim.api.nvim_buf_add_highlight, left_buf, ns, hl.hl, hl.line, hl.col_start, hl.col_end)
-					else
-						pcall(vim.api.nvim_buf_add_highlight, left_buf, ns, hl.hl, hl.line, 0, -1)
-					end
+			vim.api.nvim_buf_clear_namespace(left_buf, ns, 0, -1)
+			for _, hl in ipairs(new_list.hl_ranges) do
+				if hl.col_start and hl.col_end then
+					pcall(vim.api.nvim_buf_add_highlight, left_buf, ns, hl.hl, hl.line, hl.col_start, hl.col_end)
+				else
+					pcall(vim.api.nvim_buf_add_highlight, left_buf, ns, hl.hl, hl.line, 0, -1)
 				end
 			end
+		end
 
-			-- Update title
-			if vim.api.nvim_win_is_valid(left_win) then
-				pcall(vim.api.nvim_win_set_config, left_win, {
-					title = string.format(" Threads (%d) ", #new_entries),
-					title_pos = "center",
-				})
-			end
+		-- Update title
+		if vim.api.nvim_win_is_valid(left_win) then
+			pcall(vim.api.nvim_win_set_config, left_win, {
+				title = string.format(" Threads (%d) ", #new_entries),
+				title_pos = "center",
+			})
+		end
 
-			-- Clamp cursor
-			local new_idx = math.min(browser.current_entry_idx, #new_entries)
-			if new_idx < 1 then
-				new_idx = 1
-			end
-			browser.current_entry_idx = new_idx
-			if vim.api.nvim_win_is_valid(left_win) then
-				pcall(vim.api.nvim_win_set_cursor, left_win, { new_idx, 0 })
-			end
-			update_right_panes(browser, new_entries[new_idx], state.comments or {}, new_issue_comments)
-		end)
+		-- Clamp cursor
+		local new_idx = math.min(browser.current_entry_idx, #new_entries)
+		if new_idx < 1 then
+			new_idx = 1
+		end
+		browser.current_entry_idx = new_idx
+		if vim.api.nvim_win_is_valid(left_win) then
+			pcall(vim.api.nvim_win_set_cursor, left_win, { new_idx, 0 })
+		end
+		update_right_panes(browser, new_entries[new_idx], state.comments or {}, new_issue_comments)
+	end
+
+	-- Refresh the browser (re-fetch and rebuild)
+	local function refresh()
+		fetch_issue_comments(rebuild)
 	end
 
 	-- Local draft key + stored body captured when submit starts; the pane stays
@@ -556,10 +564,14 @@ local function create_browser(entries, issue_comments)
 	-- if it wasn't re-saved in the meantime (a mid-flight save is newer intent).
 	local pending_submit_key
 	local pending_submit_snapshot
+	-- True while the input pane shows the "Submitting..." placeholder (until the
+	-- request reports success or failure); the placeholder is not user text.
+	local submitting = false
 
 	-- Restore lower pane to default state after successful submit
 	local function restore_lower_after_submit()
 		vim.schedule(function()
+			submitting = false
 			if pending_submit_key then
 				drafts.remove_if_unchanged(pending_submit_key, pending_submit_snapshot)
 				pending_submit_key = nil
@@ -596,6 +608,7 @@ local function create_browser(entries, issue_comments)
 	-- Restore text to lower buffer on error
 	local function restore_lower_text(saved_lines)
 		vim.schedule(function()
+			submitting = false
 			if vim.api.nvim_buf_is_valid(lower_buf) then
 				vim.api.nvim_buf_set_lines(lower_buf, 0, -1, false, saved_lines)
 			end
@@ -726,6 +739,7 @@ local function create_browser(entries, issue_comments)
 		end
 
 		-- Show submitting state
+		submitting = true
 		if vim.api.nvim_buf_is_valid(lower_buf) then
 			vim.api.nvim_buf_set_lines(lower_buf, 0, -1, false, { "Submitting..." })
 		end
@@ -821,6 +835,63 @@ local function create_browser(entries, issue_comments)
 		end
 	end
 
+	-- Delete the local draft of a draft row after confirming. The key is the
+	-- one the row under the cursor carries when `d` is pressed, so a list
+	-- rebuilt (R, a submit) while the confirmation is open cannot retarget it.
+	-- Nothing is sent to GitHub; the list is rebuilt at once from the data at
+	-- hand instead of waiting for a re-fetch.
+	local function delete_draft(entry)
+		local key = entry.draft_key
+		if not key then
+			return
+		end
+		-- The input pane holds this draft with unsent changes: deleting would let
+		-- the rebuild drop or retarget that text, so ask to send or close it first.
+		local lower_text = vim.api.nvim_buf_is_valid(lower_buf) and get_lower_text(lower_buf) or ""
+		if
+			not submitting
+			and lower_text ~= ""
+			and lower_text ~= vim.trim(browser.restored_draft or "")
+			and lower_key_for_entry(entry, browser.mode, browser.edit_target) == key
+		then
+			vim.notify(
+				"fude.nvim: The input pane has unsent text for this draft. Submit or close it before deleting the draft",
+				vim.log.levels.WARN
+			)
+			return
+		end
+		vim.ui.select({ "Yes", "No" }, { prompt = "Delete this draft?" }, function(choice)
+			if choice ~= "Yes" then
+				return
+			end
+			drafts.remove(key)
+			-- drafts.save swallows write errors, so check the draft is really gone
+			if drafts.get(key) ~= nil then
+				vim.notify("fude.nvim: Failed to delete the draft", vim.log.levels.ERROR)
+				return
+			end
+			vim.notify("fude.nvim: Draft deleted", vim.log.levels.INFO)
+			-- The diff's draft marker goes even when the browser closed meanwhile
+			get_ui().refresh_visible_extmarks()
+			if browser.closing then
+				return
+			end
+			-- Clear an unedited restore of the deleted draft from the input pane,
+			-- so closing it with "Save draft" cannot bring the draft back.
+			if
+				browser.restored_draft ~= nil
+				and not browser.edit_target
+				and vim.api.nvim_buf_is_valid(lower_buf)
+				and get_lower_text(lower_buf) == vim.trim(browser.restored_draft)
+				and lower_key_for_entry(current_entry(), browser.mode, nil) == key
+			then
+				vim.api.nvim_buf_set_lines(lower_buf, 0, -1, false, { "" })
+				browser.restored_draft = nil
+			end
+			rebuild(issue_comments)
+		end)
+	end
+
 	-- === LEFT PANE KEYMAPS ===
 
 	vim.keymap.set("n", "q", close_with_confirm, { buffer = left_buf, desc = "Close comment browser" })
@@ -856,6 +927,14 @@ local function create_browser(entries, issue_comments)
 	vim.keymap.set("n", "R", function()
 		refresh()
 	end, { buffer = left_buf, desc = "Refresh" })
+
+	-- Only draft rows: deleting comments from the list is not supported.
+	vim.keymap.set("n", "d", function()
+		local entry = current_entry()
+		if entry and entry.type == "draft" then
+			delete_draft(entry)
+		end
+	end, { buffer = left_buf, desc = "Delete draft" })
 
 	vim.keymap.set("n", "o", function()
 		local comment, url, reason = M.find_entry_open_target(current_entry(), browser.open_ctx.pr_url)
@@ -967,6 +1046,10 @@ local function create_browser(entries, issue_comments)
 
 	vim.keymap.set("n", "d", function()
 		local entry = current_entry()
+		if entry and entry.type == "draft" then
+			delete_draft(entry)
+			return
+		end
 		if not entry or not entry.comments then
 			return
 		end
@@ -1034,7 +1117,7 @@ local function create_browser(entries, issue_comments)
 				end
 			end
 		end)
-	end, { buffer = upper_buf, desc = "Delete comment" })
+	end, { buffer = upper_buf, desc = "Delete comment / draft" })
 
 	-- === LOWER PANE KEYMAPS ===
 

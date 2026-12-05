@@ -1,0 +1,113 @@
+[
+  {
+    "ac": "AC1",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row deletes a line draft from the list pane after Yes\\s*$",
+    "patch": "AC1.patch"
+  },
+  {
+    "ac": "AC2",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row deletes a PR comment draft from the thread pane after Yes\\s*$",
+    "patch": "AC2.patch"
+  },
+  {
+    "ac": "AC3",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row asks Delete this draft\\? with Yes and No\\s*$",
+    "patch": "AC3.patch"
+  },
+  {
+    "ac": "AC4",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row keeps the draft when No is chosen\\s*$",
+    "patch": "AC4.patch"
+  },
+  {
+    "ac": "AC5",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row keeps the draft when the confirmation is dismissed\\s*$",
+    "patch": "AC5.patch"
+  },
+  {
+    "ac": "AC6",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row removes the deleted draft row from the list at once\\s*$",
+    "patch": "AC6.patch"
+  },
+  {
+    "ac": "AC7",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row clears the draft marker in the diff buffer\\s*$",
+    "patch": "AC7.patch"
+  },
+  {
+    "ac": "AC8",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row clears the restored draft from the input pane\\s*$",
+    "patch": "AC8.patch"
+  },
+  {
+    "ac": "AC9",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a thread row deletes the comment on a thread row with a reply draft\\s*$",
+    "patch": "AC9.patch",
+    "existing": true
+  },
+  {
+    "ac": "AC10",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a thread row keeps the reply draft when deleting the comment on a thread row\\s*$",
+    "patch": "AC10.patch",
+    "existing": true
+  },
+  {
+    "ac": "AC11",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a thread row does nothing on a thread row in the list pane\\s*$",
+    "patch": "AC11.patch",
+    "existing": true
+  },
+  {
+    "ac": "AC12",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row deletes only the pressed draft when the list is rebuilt by R before Yes\\s*$",
+    "patch": "AC12.patch"
+  },
+  {
+    "ac": "AC13",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row deletes only the pressed draft when the list is rebuilt after a submit before Yes\\s*$",
+    "patch": "AC13.patch"
+  },
+  {
+    "ac": "AC14",
+    "command": "bash run_tests.sh tests/fude/comments_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+merge_draft_entries draft key carries the draft's own key for a ranged draft\\s*$",
+    "patch": "AC14.patch"
+  },
+  {
+    "ac": "AC15",
+    "command": "bash run_tests.sh tests/fude/comments_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+merge_draft_entries draft key gives drafts sharing a start line distinct keys\\s*$",
+    "patch": "AC15.patch"
+  },
+  {
+    "ac": "AC16",
+    "command": "bash run_tests.sh tests/fude/comments_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+merge_draft_entries draft key never puts a matched draft's key on a draft row\\s*$",
+    "patch": "AC16.patch"
+  },
+  {
+    "ac": "AC18",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row updates the Threads count in the title at once\\s*$",
+    "patch": "AC18.patch"
+  },
+  {
+    "ac": "AC19",
+    "command": "bash run_tests.sh tests/fude/comment_browser_spec.lua",
+    "fail_marker": "(?m)Fail.*\\|\\|\\s+comment browser d on a draft row refuses to delete a draft whose restored text was edited in the input pane\\s*$",
+    "patch": "AC19.patch"
+  }
+]

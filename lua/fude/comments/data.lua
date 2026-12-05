@@ -852,7 +852,8 @@ end
 --- by path:line; issue when a PR-comment entry exists) flag that entry with
 --- `has_draft`. Line/suggest drafts match the full range only when it identifies
 --- one entry; ambiguous ranges keep their own row. Drafts with no corresponding entry are
---- appended as `type = "draft"` rows. reply/edit drafts whose target is not in
+--- appended as `type = "draft"` rows carrying the draft's own `key` as `draft_key`
+--- (matched drafts put no key on any row). reply/edit drafts whose target is not in
 --- the list are skipped (no thread to show). Entries are re-sorted by `last_ts`.
 --- @param entries table[] from build_comment_browser_entries
 --- @param drafts_list table[] from drafts.list_drafts()
@@ -914,6 +915,9 @@ function M.merge_draft_entries(entries, drafts_list, repo_root, format_date_fn)
 				last_date = format_date_fn(d.saved_at or ""),
 				body = d.body,
 				has_draft = true,
+				-- The draft's own storage key, never rebuilt from path/line: the row
+				-- only keeps the range start, so a rebuilt key could name another draft.
+				draft_key = d.key,
 			}
 			if d.kind == "line" or d.kind == "suggest" then
 				entry.path = d.path

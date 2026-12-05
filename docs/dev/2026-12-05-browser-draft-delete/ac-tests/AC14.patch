@@ -1,0 +1,13 @@
+--- a/lua/fude/comments/data.lua
++++ b/lua/fude/comments/data.lua
+@@ -917,7 +917,9 @@
+ 				has_draft = true,
+ 				-- The draft's own storage key, never rebuilt from path/line: the row
+ 				-- only keeps the range start, so a rebuilt key could name another draft.
+-				draft_key = d.key,
++				draft_key = d.key and d.path and d.start_line and (
++					d.key:match("^(.-:#[^:]*:)") .. d.kind .. ":" .. d.path .. ":" .. d.start_line .. ":" .. d.start_line
++				) or d.key,
+ 			}
+ 			if d.kind == "line" or d.kind == "suggest" then
+ 				entry.path = d.path

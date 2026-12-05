@@ -1,0 +1,10 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -864,6 +864,7 @@
+ 			if choice ~= "Yes" then
+ 				return
+ 			end
++			key = (current_entry() or {}).draft_key
+ 			drafts.remove(key)
+ 			-- drafts.save swallows write errors, so check the draft is really gone
+ 			if drafts.get(key) ~= nil then

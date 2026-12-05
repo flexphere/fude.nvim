@@ -1,0 +1,20 @@
+{
+  "module": "BrowserDraftDelete",
+  "config": "docs/dev/2026-12-05-browser-draft-delete/tla/BrowserDraftDelete_unguarded_confirm.cfg",
+  "at": "2026-12-05T01:39:41+00:00",
+  "result": "violation",
+  "violation": {
+    "kind": "action",
+    "name": "NoDeleteOnNo",
+    "steps": 3,
+    "trace": "State 1: <Initial predicate>\n/\\ dialog = None\n/\\ lowerVal = \"none\"\n/\\ remotePr = FALSE\n/\\ deleted = {}\n/\\ store = (I :> I @@ L1 :> L1 @@ L2 :> L2)\n/\\ submitSnap = \"none\"\n/\\ clock = 4\n/\\ knownPr = FALSE\n/\\ open = TRUE\n/\\ restored = FALSE\n/\\ wrong = FALSE\n/\\ other = FALSE\n/\\ awaiting = {}\n/\\ submitting = FALSE\n/\\ ts = (I :> 1 @@ L1 :> 2 @@ L2 :> 4 @@ T :> 3 @@ P :> 0)\n/\\ lowerKey = None\n/\\ idx = 1\n/\\ refreshPending = FALSE\n/\\ entries = <<L2, T, L1, I>>\n\nState 2: <PressD line 146, col 5 to line 151, col 64 of module BrowserDraftDelete>\n/\\ dialog = L2\n/\\ lowerVal = \"none\"\n/\\ remotePr = FALSE\n/\\ deleted = {}\n/\\ store = (I :> I @@ L1 :> L1 @@ L2 :> L2)\n/\\ submitSnap = \"none\"\n/\\ clock = 4\n/\\ knownPr = FALSE\n/\\ open = TRUE\n/\\ restored = FALSE\n/\\ wrong = FALSE\n/\\ other = FALSE\n/\\ awaiting = {}\n/\\ submitting = FALSE\n/\\ ts = (I :> 1 @@ L1 :> 2 @@ L2 :> 4 @@ T :> 3 @@ P :> 0)\n/\\ lowerKey = None\n/\\ idx = 1\n/\\ refreshPending = FALSE\n/\\ entries = <<L2, T, L1, I>>\n\nState 3: <AnswerYes line 188, col 5 to line 191, col 79 of module BrowserDraftDelete>\n/\\ dialog = None\n/\\ lowerVal = \"none\"\n/\\ remotePr = FALSE\n/\\ deleted = {L2}\n/\\ store = (I :> I @@ L1 :> L1 @@ L2 :> \"none\")\n/\\ submitSnap = \"none\"\n/\\ clock = 4\n/\\ knownPr = FALSE\n/\\ open = TRUE\n/\\ restored = FALSE\n/\\ wrong = FALSE\n/\\ other = FALSE\n/\\ awaiting = {L2}\n/\\ submitting = FALSE\n/\\ ts = (I :> 1 @@ L1 :> 2 @@ L2 :> 4 @@ T :> 3 @@ P :> 0)\n/\\ lowerKey = None\n/\\ idx = 1\n/\\ refreshPending = FALSE\n/\\ entries = <<T, L1, I>>"
+  },
+  "states": {
+    "generated": 1351,
+    "distinct": 692
+  },
+  "depth": 3,
+  "seconds": 1.1,
+  "detail": null,
+  "error": null
+}

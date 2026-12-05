@@ -1,0 +1,11 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -871,8 +871,6 @@
+ 				return
+ 			end
+ 			vim.notify("fude.nvim: Draft deleted", vim.log.levels.INFO)
+-			-- The diff's draft marker goes even when the browser closed meanwhile
+-			get_ui().refresh_visible_extmarks()
+ 			if browser.closing then
+ 				return
+ 			end

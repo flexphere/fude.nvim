@@ -1,0 +1,13 @@
+--- a/lua/fude/ui/comment_browser.lua
++++ b/lua/fude/ui/comment_browser.lua
+@@ -1046,10 +1046,6 @@
+ 
+ 	vim.keymap.set("n", "d", function()
+ 		local entry = current_entry()
+-		if entry and entry.type == "draft" then
+-			delete_draft(entry)
+-			return
+-		end
+ 		if not entry or not entry.comments then
+ 			return
+ 		end

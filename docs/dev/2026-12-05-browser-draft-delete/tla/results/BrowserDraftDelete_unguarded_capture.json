@@ -1,0 +1,20 @@
+{
+  "module": "BrowserDraftDelete",
+  "config": "docs/dev/2026-12-05-browser-draft-delete/tla/BrowserDraftDelete_unguarded_capture.cfg",
+  "at": "2026-12-05T01:39:29+00:00",
+  "result": "violation",
+  "violation": {
+    "kind": "invariant",
+    "name": "OnlyPressedDeleted",
+    "steps": 6,
+    "trace": "State 1: <Initial predicate>\n/\\ dialog = None\n/\\ lowerVal = \"none\"\n/\\ remotePr = FALSE\n/\\ deleted = {}\n/\\ store = (I :> I @@ L1 :> L1 @@ L2 :> L2)\n/\\ submitSnap = \"none\"\n/\\ clock = 4\n/\\ knownPr = FALSE\n/\\ open = TRUE\n/\\ restored = FALSE\n/\\ wrong = FALSE\n/\\ other = FALSE\n/\\ awaiting = {}\n/\\ submitting = FALSE\n/\\ ts = (I :> 1 @@ L1 :> 2 @@ L2 :> 4 @@ T :> 3 @@ P :> 0)\n/\\ lowerKey = None\n/\\ idx = 1\n/\\ refreshPending = FALSE\n/\\ entries = <<L2, T, L1, I>>\n\nState 2: <RemoteComment line 213, col 5 to line 219, col 52 of module BrowserDraftDelete>\n/\\ dialog = None\n/\\ lowerVal = \"none\"\n/\\ remotePr = TRUE\n/\\ deleted = {}\n/\\ store = (I :> I @@ L1 :> L1 @@ L2 :> L2)\n/\\ submitSnap = \"none\"\n/\\ clock = 5\n/\\ knownPr = FALSE\n/\\ open = TRUE\n/\\ restored = FALSE\n/\\ wrong = FALSE\n/\\ other = FALSE\n/\\ awaiting = {}\n/\\ submitting = FALSE\n/\\ ts = (I :> 1 @@ L1 :> 2 @@ L2 :> 4 @@ T :> 3 @@ P :> 5)\n/\\ lowerKey = None\n/\\ idx = 1\n/\\ refreshPending = FALSE\n/\\ entries = <<L2, T, L1, I>>\n\nState 3: <PressR line 205, col 5 to line 209, col 52 of module BrowserDraftDelete>\n/\\ dialog = None\n/\\ lowerVal = \"none\"\n/\\ remotePr = TRUE\n/\\ deleted = {}\n/\\ store = (I :> I @@ L1 :> L1 @@ L2 :> L2)\n/\\ submitSnap = \"none\"\n/\\ clock = 5\n/\\ knownPr = FALSE\n/\\ open = TRUE\n/\\ restored = FALSE\n/\\ wrong = FALSE\n/\\ other = FALSE\n/\\ awaiting = {}\n/\\ submitting = FALSE\n/\\ ts = (I :> 1 @@ L1 :> 2 @@ L2 :> 4 @@ T :> 3 @@ P :> 5)\n/\\ lowerKey = None\n/\\ idx = 1\n/\\ refreshPending = TRUE\n/\\ entries = <<L2, T, L1, I>>\n\nState 4: <PressD line 146, col 5 to line 151, col 64 of module BrowserDraftDelete>\n/\\ dialog = L2\n/\\ lowerVal = \"none\"\n/\\ remotePr = TRUE\n/\\ deleted = {}\n/\\ store = (I :> I @@ L1 :> L1 @@ L2 :> L2)\n/\\ submitSnap = \"none\"\n/\\ clock = 5\n/\\ knownPr = FALSE\n/\\ open = TRUE\n/\\ restored = FALSE\n/\\ wrong = FALSE\n/\\ other = FALSE\n/\\ awaiting = {}\n/\\ submitting = FALSE\n/\\ ts = (I :> 1 @@ L1 :> 2 @@ L2 :> 4 @@ T :> 3 @@ P :> 5)\n/\\ lowerKey = None\n/\\ idx = 1\n/\\ refreshPending = TRUE\n/\\ entries = <<L2, T, L1, I>>\n\nState 5: <FinishRefresh line 226, col 5 to line 239, col 64 of module BrowserDraftDelete>\n/\\ dialog = L2\n/\\ lowerVal = I\n/\\ remotePr = TRUE\n/\\ deleted = {}\n/\\ store = (I :> I @@ L1 :> L1 @@ L2 :> L2)\n/\\ submitSnap = \"none\"\n/\\ clock = 5\n/\\ knownPr = TRUE\n/\\ open = TRUE\n/\\ restored = TRUE\n/\\ wrong = FALSE\n/\\ other = FALSE\n/\\ awaiting = {}\n/\\ submitting = FALSE\n/\\ ts = (I :> 1 @@ L1 :> 2 @@ L2 :> 4 @@ T :> 3 @@ P :> 5)\n/\\ lowerKey = I\n/\\ idx = 1\n/\\ refreshPending = FALSE\n/\\ entries = <<P, L2, T, L1>>\n\nState 6: <AnswerYes line 188, col 5 to line 191, col 79 of module BrowserDraftDelete>\n/\\ dialog = None\n/\\ lowerVal = I\n/\\ remotePr = TRUE\n/\\ deleted = {}\n/\\ store = (I :> I @@ L1 :> L1 @@ L2 :> L2)\n/\\ submitSnap = \"none\"\n/\\ clock = 5\n/\\ knownPr = TRUE\n/\\ open = TRUE\n/\\ restored = TRUE\n/\\ wrong = TRUE\n/\\ other = FALSE\n/\\ awaiting = {}\n/\\ submitting = FALSE\n/\\ ts = (I :> 1 @@ L1 :> 2 @@ L2 :> 4 @@ T :> 3 @@ P :> 5)\n/\\ lowerKey = I\n/\\ idx = 1\n/\\ refreshPending = FALSE\n/\\ entries = <<P, L2, T, L1>>"
+  },
+  "states": {
+    "generated": 28225,
+    "distinct": 10038
+  },
+  "depth": 6,
+  "seconds": 1.4,
+  "detail": null,
+  "error": null
+}

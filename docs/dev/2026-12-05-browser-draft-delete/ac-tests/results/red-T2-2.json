@@ -1,0 +1,11 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T11:03:33+09:00",
+  "results": [
+    {
+      "ac": "AC19",
+      "red": "fail",
+      "detail": "exit 1: eply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t32\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "module": "DraftRowKey",
+  "at": "2026-12-05T01:15:23+00:00",
+  "result": "violation",
+  "commands": [
+    {
+      "name": "MatchedKeyNotOnRow_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4"
+    }
+  ],
+  "violation": {
+    "kind": "counterexample",
+    "command": "MatchedKeyNotOnRow_unguarded",
+    "instance": {
+      "skolems": {
+        "$MatchedKeyNotOnRow_unguarded_d": {
+          "arity": 1,
+          "data": [
+            [
+              "Draft$2"
+            ]
+          ]
+        },
+        "$MatchedKeyNotOnRow_unguarded_r": {
+          "arity": 1,
+          "data": [
+            [
+              "DraftRow$0"
+            ]
+          ]
+        }
+      },
+      "values": {
+        "0": {},
+        "1": {},
+        "2": {},
+        "3": {},
+        "CommentId$3": {},
+        "Draft$1": {
+          "key": [
+            [
+              "Key$1"
+            ]
+          ]
+        },
+        "Draft$2": {
+          "key": [
+            [
+              "Key$0"
+            ]
+          ]
+        },
+        "Draft$3": {
+          "key": []
+        },
+        "DraftRow$3": {
+          "src": []
+        },
+        "EditK$0": {},
+        "Entry$3": {
+          "eline": [],
+          "epath": [],
+          "estart": []
+        },
+        "IssueK$0": {},
+        "Key$1": {
+          "path": [],
+          "kind": [
+            [
+              "ReplyK$0"
+            ]
+          ],
+          "el": [],
+          "sl": [],
+          "cid": [
+            [
+              "CommentId$0"
+            ]
+          ]
+        },
+        "Key$2": {
+          "path": [
+            [
+              "Path$0"
+            ]
+          ],
+          "kind": [
+            [
+              "LineK$0"
+            ]
+          ],
+          "el": [
+            [
+              "7"
+            ]
+          ],
+          "sl": [
+            [
+              "1"
+            ]
+          ],
+          "cid": []
+        },
+        "Key$3": {
+          "path": [],
+          "kind": [],
+          "el": [],
+          "sl": [],
+          "cid": []
+        },
+        "LineK$0": {},
+        "Path$3": {},
+        "ReplyK$0": {},
+        "SuggestK$0": {}
+      }
+    },
+    "text": "---Trace---\n------State 0 (loop)-------\nuniv={LineK$0, SuggestK$0, IssueK$0, ReplyK$0, EditK$0, Path$0, CommentId$0, Key$0, Key$1, Key$2, Draft$0, Draft$1, Draft$2, ReviewEntry$0, DraftRow$0, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nInt={-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nseq/Int={0, 1, 2, 3}\nString={}\nnone={}\nthis/LineK={LineK$0}\nthis/SuggestK={SuggestK$0}\nthis/IssueK={IssueK$0}\nthis/ReplyK={ReplyK$0}\nthis/EditK={EditK$0}\nthis/Kind={LineK$0, SuggestK$0, IssueK$0, ReplyK$0, EditK$0}\nthis/Path={Path$0}\nthis/CommentId={CommentId$0}\nthis/Key={Key$0, Key$1, Key$2}\nthis/Key<:kind={Key$0->LineK$0, Key$1->ReplyK$0, Key$2->LineK$0}\nthis/Key<:path={Key$0->Path$0, Key$2->Path$0}\nthis/Key<:sl={Key$0->1, Key$2->1}\nthis/Key<:el={Key$0->1, Key$2->7}\nthis/Key<:cid={Key$1->CommentId$0}\nthis/Draft={Draft$0, Draft$1, Draft$2}\nthis/Draft<:key={Draft$0->Key$2, Draft$1->Key$1, Draft$2->Key$0}\nthis/ReviewEntry={ReviewEntry$0}\nthis/ReviewEntry<:epath={ReviewEntry$0->Path$0}\nthis/ReviewEntry<:eline={ReviewEntry$0->1}\nthis/ReviewEntry<:estart={}\nthis/IssueEntry={}\nthis/Entry={ReviewEntry$0}\nthis/Entry<:comments={ReviewEntry$0->CommentId$0}\nthis/DraftRow={DraftRow$0}\nthis/DraftRow<:src={DraftRow$0->Draft$0}\nskolem $MatchedKeyNotOnRow_unguarded_d={Draft$2}\nskolem $MatchedKeyNotOnRow_unguarded_r={DraftRow$0}\n\n"
+  },
+  "seconds": 7.2,
+  "detail": null,
+  "error": null
+}
