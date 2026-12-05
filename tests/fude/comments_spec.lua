@@ -1926,6 +1926,85 @@ describe("merge_draft_entries", function()
 	end)
 end)
 
+describe("merge_draft_entries draft key", function()
+	local drafts = require("fude.drafts")
+	local REPO, PR = "owner/repo", 42
+	local function fmt(s)
+		return s
+	end
+	local function line_draft(path, first, last, body)
+		return {
+			key = drafts.make_draft_key(REPO, PR, "line", path, first, last),
+			kind = "line",
+			path = path,
+			start_line = first,
+			end_line = last,
+			body = body,
+			saved_at = "2026-01-01T00:00:00Z",
+		}
+	end
+	local function draft_rows(entries)
+		local rows = {}
+		for _, e in ipairs(entries) do
+			if e.type == "draft" then
+				table.insert(rows, e)
+			end
+		end
+		return rows
+	end
+
+	-- Alloy RowCarriesOwnKey_unguarded: a key rebuilt from the row's start line
+	-- (line:P0:6:6) differs from the draft's own key (line:P0:6:7).
+	it("carries the draft's own key for a ranged draft", function()
+		local d = line_draft("P0", 6, 7, "ranged")
+		local rows = draft_rows(data.merge_draft_entries({}, { d }, "/repo", fmt))
+		assert.are.equal(1, #rows)
+		assert.are.equal(drafts.make_draft_key(REPO, PR, "line", "P0", 6, 7), rows[1].draft_key)
+		assert.are.equal(d.key, rows[1].draft_key)
+	end)
+
+	-- Alloy RowKeysDistinct_unguarded: L1-L7 and L1-L1 share a start line, so keys
+	-- rebuilt from it would both be line:P0:1:1.
+	it("gives drafts sharing a start line distinct keys", function()
+		local wide = line_draft("P0", 1, 7, "wide")
+		local single = line_draft("P0", 1, 1, "single")
+		local rows = draft_rows(data.merge_draft_entries({}, { wide, single }, "/repo", fmt))
+		assert.are.equal(2, #rows)
+		assert.are_not.equal(rows[1].draft_key, rows[2].draft_key)
+		local by_body = {}
+		for _, r in ipairs(rows) do
+			by_body[r.body] = r
+		end
+		assert.are.equal(wide.key, by_body.wide.draft_key)
+		assert.are.equal(single.key, by_body.single.draft_key)
+	end)
+
+	-- Alloy MatchedKeyNotOnRow_unguarded: the L1-L1 and reply drafts attach to the
+	-- thread; a key rebuilt from the L1-L7 row (line:P0:1:1) is the matched one.
+	it("never puts a matched draft's key on a draft row", function()
+		local entries = {
+			{ type = "review", path = "P0", line = 1, last_ts = "t", comments = { { id = 100 } } },
+		}
+		local single = line_draft("P0", 1, 1, "single")
+		local wide = line_draft("P0", 1, 7, "wide")
+		local reply = {
+			key = drafts.make_draft_key(REPO, PR, "reply", 100),
+			kind = "reply",
+			comment_id = 100,
+			body = "reply",
+			saved_at = "2026-01-01T00:00:00Z",
+		}
+		local out = data.merge_draft_entries(entries, { single, wide, reply }, "/repo", fmt)
+		local rows = draft_rows(out)
+		assert.are.equal(1, #rows)
+		assert.are.equal(wide.key, rows[1].draft_key)
+		for _, r in ipairs(rows) do
+			assert.are_not.equal(single.key, r.draft_key)
+			assert.are_not.equal(reply.key, r.draft_key)
+		end
+	end)
+end)
+
 describe("build_pr_level_comments", function()
 	it("appends submitted review bodies as review-summary comments, oldest first", function()
 		local issue_comments = {

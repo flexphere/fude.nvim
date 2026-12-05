@@ -1,0 +1,21 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T10:43:44+09:00",
+  "results": [
+    {
+      "ac": "AC14",
+      "red": "fail",
+      "detail": "exit 1: m before opening the next file\t\n\u001b[32mSuccess\u001b[0m\t||\tnext_comment_across_files / prev_comment_across_files reports an :edit failure instead of raising it\t\n\t\n\u001b[32mSuccess: \u001b[0m\t218\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC15",
+      "red": "fail",
+      "detail": "exit 1: m before opening the next file\t\n\u001b[32mSuccess\u001b[0m\t||\tnext_comment_across_files / prev_comment_across_files reports an :edit failure instead of raising it\t\n\t\n\u001b[32mSuccess: \u001b[0m\t218\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC16",
+      "red": "fail",
+      "detail": "exit 1: m before opening the next file\t\n\u001b[32mSuccess\u001b[0m\t||\tnext_comment_across_files / prev_comment_across_files reports an :edit failure instead of raising it\t\n\t\n\u001b[32mSuccess: \u001b[0m\t218\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    }
+  ]
+}
