@@ -4,9 +4,9 @@
   "date": "2026-12-05",
   "branch": "exp2/251-c",
   "base": "origin/exp/verification-comparison",
-  "status": "PRD 承認待ち",
+  "status": "実装中",
   "commits": 0,
-  "summary": "PRD の承認待ちです。承認されたら実装に入ります。",
+  "summary": "PRD は承認されました。実装中です。",
   "generatedBy": "/develop-v2",
   "tests": [],
   "attention": [],
@@ -43,9 +43,9 @@
     },
     {
       "id": "AC6",
-      "text": "下書きが 2 件あり一覧に下書きの行が 2 行ある状態で、片方の行を `d` → `Yes` で消し、一覧の作り直し（gh の応答）が終わったとき、リストのペインのバッファの行数が 1 減り、どの行にも消した下書きの本文が出ない（設計の検証の `RowEventuallyGone`）",
+      "text": "下書きが 2 件あり一覧に下書きの行が 2 行ある状態で、片方の行を `d` → `Yes` で消したとき、gh の応答を返す前に（`Yes` のコールバックが戻った時点で）、リストのペインのバッファの行数が 1 減り、どの行にも消した下書きの本文が出ない（設計の検証の `RowGoneOnYes`）",
       "verify": "auto",
-      "how": "`comment browser d on a draft row`「removes the deleted draft row from the list」"
+      "how": "`comment browser d on a draft row`「removes the deleted draft row from the list at once」（gh の応答は保留したまま確かめる）"
     },
     {
       "id": "AC7",
@@ -79,7 +79,7 @@
     },
     {
       "id": "AC12",
-      "text": "（設計の検証から。順番の性質 `OnlyPressedDeleted`、`R` の手順）一覧が新しい順に line の下書き L1・L2 の行を持ち、カーソルが L1 の行にある状態で、L1 で `d` → `Yes`（L1 が消え、作り直しの gh の応答は保留）→ まだ出ている L1 の行でもう一度 `d` → 保留していた作り直しの応答を返す（カーソルの行が L2 になる）→ `Yes` の順に進めたとき、L2 は `drafts.get` で元の本文のまま残る（L1 は nil）",
+      "text": "（設計の検証から。順番の性質 `OnlyPressedDeleted`、`R` の手順）一覧が新しい順に line の下書き L1・L2 の行を持ち、カーソルが 2 行目（L2）にある状態で、`R` を押し（gh の応答は保留）→ L2 で `d` → 保留していた `R` の応答を、L1・L2 より新しい PR コメントを含めて返す（一覧の先頭に PR 全体の行が入り、カーソルの 2 行目が L1 になる）→ `Yes` の順に進めたとき、L1 は `drafts.get` で元の本文のまま残る（L2 は nil）",
       "verify": "auto",
       "how": "`comment browser d on a draft row`「deletes only the pressed draft when the list is rebuilt by R before Yes」（状態機械テスト。各手のあとに「消えた下書きは d を押した行のものだけ」と「`sync.delete_comment`・`gh.delete_issue_comment` が呼ばれていない」を照らす）"
     },
@@ -114,11 +114,17 @@
       "how": "GitHub の PR かローカルレビューで `:FudeReviewStart`（ローカルなら `:FudeReviewLocal`）→ ある行で `:FudeReviewComment` に本文を書き「Save draft & close」→ `:FudeReviewListComments` → リストで `[draft]` の行にカーソルを置き `d` → `Delete this draft?` が出る → `Yes` → 行が一覧から消え、ファイルのその行の `draft` の印も消えている",
       "result": "unverified",
       "evidence": ""
+    },
+    {
+      "id": "AC18",
+      "text": "AC6 と同じ場面で `d` → `Yes` を選んだとき、gh の応答を返す前に、リストのペインの窓のタイトルが ` Threads (<残りの行数>) `（消す前より 1 少ない数）になる",
+      "verify": "auto",
+      "how": "`comment browser d on a draft row`「updates the Threads count in the title at once」"
     }
   ],
   "prd": {
-    "approvedAt": "",
-    "purpose": "comment browser（:FudeReviewListComments）の下書きの行（[draft]）を d → 確認の Yes で消せるようにする（Issue #251）。今は d を押しても何も起きない。",
+    "approvedAt": "2026-12-05",
+    "purpose": "comment browser（:FudeReviewListComments）の下書きの行（[draft]）を d → 確認の Yes で消し、一覧の行と件数をすぐに合わせる（Issue #251）。今は d を押しても何も起きない。",
     "users": "fude.nvim でレビューする人（GitHub の PR レビュー・ローカルレビュー）。comment browser で書きかけの下書きを片付ける場面。",
     "outOfScope": [
       "既存のスレッドの行・PR 全体の行に付いた下書き（✎draft）の削除",
@@ -132,8 +138,8 @@
       "既存のスレッドの行の d を変えない",
       "GitHub に何も送らない",
       "Yes で入力欄を空にするのは復元したまま手を加えていないときだけ",
-      "GitHub モードで作り直しの完了まで消した行が残ることを許す",
-      "README.md・doc/fude.txt・CLAUDE.md を更新する"
+      "README.md・doc/fude.txt・CLAUDE.md を更新する",
+      "Yes で消したら、GitHub からの再取得を待たずに手元のデータで一覧を作り直し、行と件数をすぐ合わせる"
     ],
     "changes": [],
     "verification": [
@@ -241,22 +247,60 @@
     },
     {
       "id": "D-006",
-      "title": "GitHub モードで作り直しの完了まで消した行が残ることを許す",
-      "at": "2026-12-05 10:45",
+      "title": "Yes で消したら一覧をその場で作り直し、行と件数をすぐ合わせる",
+      "at": "2026-12-05 10:40",
       "phase": "ヒアリング",
       "severity": "低",
-      "severityReason": "見た目の遅れだけで、別の下書きは消えない（OnlyPressedDeleted）",
-      "by": "作業する側",
-      "background": "一覧の作り直しは gh の非同期取得を待つ。",
+      "severityReason": "一覧の作り直しの時機だけ",
+      "by": "ユーザー",
+      "background": "作業する側は、GitHub モードで作り直し（gh の非同期取得）の完了まで消した行が残ることを許す案を PRD 草稿に書いた。PRD の承認の際にユーザーが直しを求めた。",
       "options": [
-        "許す（作り直しで消える）",
-        "Yes のときに同期で行を一覧から外す"
+        "作り直しの完了まで行が残ることを許す（草稿）",
+        "Yes でその場で作り直し、行と件数をすぐ合わせる（再取得はしてもしなくてもよい）"
       ],
-      "decided": "許す（作り直しで消える）",
-      "reason": "既存の削除の流れ（refresh で作り直す）と同じで、変更が小さい。",
-      "impact": "制約",
-      "revisit": "行が残るのが分かりにくいという声が出たとき",
-      "refs": "AC6, AC12, AC13"
+      "decided": "Yes でその場で作り直し、行と件数をすぐ合わせる",
+      "reason": "ユーザーの指示（行が残るのは困る）。",
+      "impact": "AC6・AC12・AC18・制約、TLA+ の RowGoneOnYes",
+      "revisit": "なし",
+      "refs": "AC6, AC12, AC18"
+    },
+    {
+      "id": "D-007",
+      "title": "入力欄を空にする守りは、その場の作り直し（update_right_panes）で満たしてよい",
+      "at": "2026-12-05 10:55",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "結果（AC8）は同じで、実装の手段の選び方だけ",
+      "by": "作業する側",
+      "background": "再検査で、入力欄を空にする守りだけを外しても NoResurrection は破れなかった。その場の作り直しが update_right_panes で入力欄を今の行の下書き（消したので無い）に置き換えるため。",
+      "options": [
+        "制約に書いたまま、手段は作り直しでもよいと書き添える",
+        "入力欄を空にする処理を別に必ず入れる"
+      ],
+      "decided": "制約に書いたまま、手段は作り直しでもよいと書き添える",
+      "reason": "AC8 のテストが結果で確かめる。守りを外した版は 2 つを両方外した設定で違反が出る。",
+      "impact": "PRD の制約の文面、AC8 のパッチは両方を外す必要がある",
+      "revisit": "作り直しが入力欄を置き換えなくなったとき",
+      "refs": "AC8, NoResurrection"
+    },
+    {
+      "id": "D-008",
+      "title": "送信中のその下書きの行での d は止めない",
+      "at": "2026-12-05 10:55",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "守りありでは害がない（もう無い下書きを remove するだけ）",
+      "by": "作業する側",
+      "background": "モデル役が、PR コメントの送信中に、その下書きの行で d を押せることを挙げた。",
+      "options": [
+        "止めない",
+        "送信中は止める"
+      ],
+      "decided": "止めない",
+      "reason": "害がなく、PRD の範囲を広げない。",
+      "impact": "なし",
+      "revisit": "空振りの確認が分かりにくいという声が出たとき",
+      "refs": "AC13"
     }
   ],
   "reviews": [],
@@ -464,6 +508,261 @@
         "scope": "for 4",
         "result": "ok",
         "seconds": 11.0
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete_unguarded_capture.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 25076,
+          "distinct": 8896
+        },
+        "depth": 6,
+        "seconds": 1.4,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 6
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "OnlyPressedDeleted",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete_unguarded_lower_sync.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 8137,
+          "distinct": 3137
+        },
+        "depth": 5,
+        "seconds": 1.2,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 6
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "NoResurrection",
+          "steps": 4
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete_unguarded_confirm.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 1120,
+          "distinct": 593
+        },
+        "depth": 3,
+        "seconds": 1.0,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 6
+        },
+        "violation": {
+          "kind": "action",
+          "name": "NoDeleteOnNo",
+          "steps": 3
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete_unguarded_sync.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 1210,
+          "distinct": 617
+        },
+        "depth": 3,
+        "seconds": 1.0,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 6
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "RowGoneOnYes",
+          "steps": 3
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete_unguarded_lower.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 1476292,
+          "distinct": 348174
+        },
+        "depth": 23,
+        "seconds": 3.8,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 1476292,
+          "distinct": 348174
+        },
+        "depth": 23,
+        "seconds": 4.0,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 3552466,
+          "distinct": 814514
+        },
+        "depth": 26,
+        "seconds": 7.4,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 7
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete_unguarded_capture.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 28225,
+          "distinct": 10038
+        },
+        "depth": 6,
+        "seconds": 1.4,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 7
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "OnlyPressedDeleted",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete_unguarded_capture_other.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 51650,
+          "distinct": 17579
+        },
+        "depth": 6,
+        "seconds": 1.4,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 7
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "NoOtherDraftDeleted",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete_unguarded_lower.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 3552466,
+          "distinct": 814514
+        },
+        "depth": 26,
+        "seconds": 7.2,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 7
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete_unguarded_lower_sync.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 7266,
+          "distinct": 2850
+        },
+        "depth": 5,
+        "seconds": 1.2,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 7
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "NoResurrection",
+          "steps": 4
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete_unguarded_confirm.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 1351,
+          "distinct": 692
+        },
+        "depth": 3,
+        "seconds": 1.1,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 7
+        },
+        "violation": {
+          "kind": "action",
+          "name": "NoDeleteOnNo",
+          "steps": 3
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete_unguarded_sync.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 1129,
+          "distinct": 598
+        },
+        "depth": 3,
+        "seconds": 1.0,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 7
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "RowGoneOnYes",
+          "steps": 3
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "BrowserDraftDelete.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 6826292,
+          "distinct": 1519624
+        },
+        "depth": 30,
+        "seconds": 12.9,
+        "constants": {
+          "DraftKeys": 3,
+          "MaxClock": 8
+        }
       }
     ],
     "properties": [
@@ -481,43 +780,56 @@
         "ac": "AC12, AC13"
       },
       {
+        "name": "NoOtherDraftDeleted",
+        "kind": "invariant",
+        "tool": "tla",
+        "text": "Yes は、押した行と別の下書きを決して消さない",
+        "result": "holds",
+        "guard": {
+          "config": "BrowserDraftDelete_unguarded_capture_other.cfg",
+          "result": "violated",
+          "steps": 6
+        },
+        "ac": "AC12, AC13"
+      },
+      {
         "name": "NoResurrection",
         "kind": "invariant",
         "tool": "tla",
         "text": "d → Yes で消した下書きの本文が、閉じるときの Save draft で戻らない",
         "result": "holds",
         "guard": {
-          "config": "BrowserDraftDelete_unguarded_lower.cfg",
+          "config": "BrowserDraftDelete_unguarded_lower_sync.cfg",
           "result": "violated",
           "steps": 4
         },
         "ac": "AC8"
       },
       {
+        "name": "RowGoneOnYes",
+        "kind": "invariant",
+        "tool": "tla",
+        "text": "Yes で消した下書きの行は、そのあとどの作り直しが届いても一覧に無い",
+        "result": "holds",
+        "guard": {
+          "config": "BrowserDraftDelete_unguarded_sync.cfg",
+          "result": "violated",
+          "steps": 3
+        },
+        "ac": "AC6, AC18"
+      },
+      {
         "name": "NoDeleteOnNo",
         "kind": "action",
         "tool": "tla",
-        "text": "No を選んでも、どの下書きも変わらない",
+        "text": "No（または閉じて nil）では、どの下書きも変わらない",
         "result": "holds",
         "guard": {
           "config": "BrowserDraftDelete_unguarded_confirm.cfg",
           "result": "violated",
           "steps": 3
         },
-        "ac": "AC4"
-      },
-      {
-        "name": "RowEventuallyGone",
-        "kind": "temporal",
-        "tool": "tla",
-        "text": "Yes で消した下書きの行は、いずれ一覧から消える",
-        "result": "holds",
-        "guard": {
-          "config": "BrowserDraftDelete_unguarded_refresh.cfg",
-          "result": "violated",
-          "steps": 5
-        },
-        "ac": "AC6"
+        "ac": "AC4, AC5"
       },
       {
         "name": "RowCarriesOwnKey",

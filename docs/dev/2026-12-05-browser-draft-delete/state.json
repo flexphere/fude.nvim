@@ -3,7 +3,7 @@
   "title": "comment browser から下書きを削除する",
   "branch": "exp2/251-c",
   "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-exp2-251-c",
-  "phase": "prd_approval",
+  "phase": "implementing",
   "phase_history": [
     {
       "phase": "hearing",
@@ -12,11 +12,15 @@
     {
       "phase": "prd_approval",
       "at": "2026-12-05T10:34:08+09:00"
+    },
+    {
+      "phase": "implementing",
+      "at": "2026-12-05T10:42:19+09:00"
     }
   ],
   "hearing": {
     "questions_asked": 4,
-    "prd_drafts": 1,
+    "prd_drafts": 2,
     "ac_checks": 2,
     "ac_check_findings": 5
   },

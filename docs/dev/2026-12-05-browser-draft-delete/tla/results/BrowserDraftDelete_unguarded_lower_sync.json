@@ -1,0 +1,20 @@
+{
+  "module": "BrowserDraftDelete",
+  "config": "docs/dev/2026-12-05-browser-draft-delete/tla/BrowserDraftDelete_unguarded_lower_sync.cfg",
+  "at": "2026-12-05T01:39:39+00:00",
+  "result": "violation",
+  "violation": {
+    "kind": "invariant",
+    "name": "NoResurrection",
+    "steps": 4,
+    "trace": "State 1: <Initial predicate>\n/\\ dialog = None\n/\\ lowerVal = I\n/\\ remotePr = FALSE\n/\\ deleted = {}\n/\\ store = (I :> I @@ L1 :> L1 @@ L2 :> L2)\n/\\ submitSnap = \"none\"\n/\\ clock = 4\n/\\ knownPr = FALSE\n/\\ open = TRUE\n/\\ restored = TRUE\n/\\ wrong = FALSE\n/\\ other = FALSE\n/\\ awaiting = {}\n/\\ submitting = FALSE\n/\\ ts = (I :> 4 @@ L1 :> 2 @@ L2 :> 1 @@ T :> 3 @@ P :> 0)\n/\\ lowerKey = I\n/\\ idx = 1\n/\\ refreshPending = FALSE\n/\\ entries = <<I, T, L1, L2>>\n\nState 2: <PressD line 146, col 5 to line 151, col 64 of module BrowserDraftDelete>\n/\\ dialog = I\n/\\ lowerVal = I\n/\\ remotePr = FALSE\n/\\ deleted = {}\n/\\ store = (I :> I @@ L1 :> L1 @@ L2 :> L2)\n/\\ submitSnap = \"none\"\n/\\ clock = 4\n/\\ knownPr = FALSE\n/\\ open = TRUE\n/\\ restored = TRUE\n/\\ wrong = FALSE\n/\\ other = FALSE\n/\\ awaiting = {}\n/\\ submitting = FALSE\n/\\ ts = (I :> 4 @@ L1 :> 2 @@ L2 :> 1 @@ T :> 3 @@ P :> 0)\n/\\ lowerKey = I\n/\\ idx = 1\n/\\ refreshPending = FALSE\n/\\ entries = <<I, T, L1, L2>>\n\nState 3: <AnswerYes line 188, col 5 to line 191, col 79 of module BrowserDraftDelete>\n/\\ dialog = None\n/\\ lowerVal = I\n/\\ remotePr = FALSE\n/\\ deleted = {I}\n/\\ store = (I :> \"none\" @@ L1 :> L1 @@ L2 :> L2)\n/\\ submitSnap = \"none\"\n/\\ clock = 4\n/\\ knownPr = FALSE\n/\\ open = TRUE\n/\\ restored = TRUE\n/\\ wrong = FALSE\n/\\ other = FALSE\n/\\ awaiting = {I}\n/\\ submitting = FALSE\n/\\ ts = (I :> 4 @@ L1 :> 2 @@ L2 :> 1 @@ T :> 3 @@ P :> 0)\n/\\ lowerKey = I\n/\\ idx = 1\n/\\ refreshPending = TRUE\n/\\ entries = <<I, T, L1, L2>>\n\nState 4: <Close line 297, col 5 to line 316, col 66 of module BrowserDraftDelete>\n/\\ dialog = None\n/\\ lowerVal = \"none\"\n/\\ remotePr = FALSE\n/\\ deleted = {I}\n/\\ store = (I :> I @@ L1 :> L1 @@ L2 :> L2)\n/\\ submitSnap = \"none\"\n/\\ clock = 5\n/\\ knownPr = FALSE\n/\\ open = TRUE\n/\\ restored = FALSE\n/\\ wrong = FALSE\n/\\ other = FALSE\n/\\ awaiting = {}\n/\\ submitting = FALSE\n/\\ ts = (I :> 5 @@ L1 :> 2 @@ L2 :> 1 @@ T :> 3 @@ P :> 0)\n/\\ lowerKey = None\n/\\ idx = 1\n/\\ refreshPending = TRUE\n/\\ entries = <<I, T, L1, L2>>"
+  },
+  "states": {
+    "generated": 7266,
+    "distinct": 2850
+  },
+  "depth": 5,
+  "seconds": 1.2,
+  "detail": null,
+  "error": null
+}
