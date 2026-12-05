@@ -1,0 +1,96 @@
+{
+  "mode": "mutate",
+  "at": "2026-12-05T11:08:24+09:00",
+  "results": [
+    {
+      "ac": "AC1",
+      "mutation": "killed",
+      "detail": "exit 1: ply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t23\t\n\u001b[31mFailed : \u001b[0m\t13\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC2",
+      "mutation": "killed",
+      "detail": "exit 1: eply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC3",
+      "mutation": "killed",
+      "detail": "exit 1: eply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC4",
+      "mutation": "killed",
+      "detail": "exit 1: eply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t34\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC5",
+      "mutation": "killed",
+      "detail": "exit 1: eply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t34\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC6",
+      "mutation": "killed",
+      "detail": "exit 1: eply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t34\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC7",
+      "mutation": "killed",
+      "detail": "exit 1: eply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t34\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC8",
+      "mutation": "killed",
+      "detail": "exit 1: eply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t33\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC9",
+      "mutation": "killed",
+      "detail": "exit 1: sts/fude/comment_browser_spec.lua:1144>\n            \t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t34\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC10",
+      "mutation": "killed",
+      "detail": "exit 1: sts/fude/comment_browser_spec.lua:1144>\n            \t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC11",
+      "mutation": "killed",
+      "detail": "exit 1: ude.nvim-exp2-251-c/tests/fude/comment_browser_spec.lua:1156: in function <...fude.nvim-exp2-251-c/tests/fude/comment_browser_spec.lua:1152>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC12",
+      "mutation": "killed",
+      "detail": "exit 1: eply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t34\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC13",
+      "mutation": "killed",
+      "detail": "exit 1: eply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t34\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC14",
+      "mutation": "killed",
+      "detail": "exit 1: m before opening the next file\t\n\u001b[32mSuccess\u001b[0m\t||\tnext_comment_across_files / prev_comment_across_files reports an :edit failure instead of raising it\t\n\t\n\u001b[32mSuccess: \u001b[0m\t218\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC15",
+      "mutation": "killed",
+      "detail": "exit 1: m before opening the next file\t\n\u001b[32mSuccess\u001b[0m\t||\tnext_comment_across_files / prev_comment_across_files reports an :edit failure instead of raising it\t\n\t\n\u001b[32mSuccess: \u001b[0m\t218\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC16",
+      "mutation": "killed",
+      "detail": "exit 1: m before opening the next file\t\n\u001b[32mSuccess\u001b[0m\t||\tnext_comment_across_files / prev_comment_across_files reports an :edit failure instead of raising it\t\n\t\n\u001b[32mSuccess: \u001b[0m\t218\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC18",
+      "mutation": "killed",
+      "detail": "exit 1: eply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t34\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC19",
+      "mutation": "killed",
+      "detail": "exit 1: eply draft when deleting the comment on a thread row\t\n\u001b[32mSuccess\u001b[0m\t||\tcomment browser d on a thread row does nothing on a thread row in the list pane\t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    }
+  ]
+}

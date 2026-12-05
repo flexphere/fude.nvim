@@ -177,7 +177,8 @@
       "text": "下の入力欄に issue の下書きが復元され、その本文を書き換えた状態でその下書きの行で d を押したとき、vim.ui.select が呼ばれず、drafts.get で下書きが元の本文のまま残り、入力欄の本文も書き換えたまま残る",
       "verify": "auto",
       "how": "tests/fude/comment_browser_spec.lua comment browser d on a draft row「refuses to delete a draft whose restored text was edited in the input pane」",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     }
   ],
   "prd": {
