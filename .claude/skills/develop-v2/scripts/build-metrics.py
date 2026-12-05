@@ -7,11 +7,19 @@
 書くのではなく、記録から機械的に数える（自己申告の揺れを避けるため）。
 欠けている欄は null にし、推測で埋めない。
 
-最上位の verification は、report.json の verification（TLA+ による設計の検証）から数える。
+今の流れで無くなった手続きの指標は、出力の形を変えずに残し、記録が無ければ null にする
+（過去の metrics.json と並べて集計できるように）。
+- hearing.ac_checks / ac_check_findings（受け入れ基準の点検）: state.json に無ければ null
+- implementation.acceptance の red_* / mutation_* / auto_without_mutation: どの基準にも red / mutation が無ければ null
+- decisions.by_judge（決める役のエージェントが決めた判断の数）: `by` がユーザーでも作業する側でもない判断の数。無ければ null（過去の記録の数を保つ）
+- decisions.escalated_to_user: どの判断にも escalated が無ければ null
+
+最上位の verification は、report.json の verification（TLA+・Alloy による設計の検証）から数える。
 report.json に verification が無ければ null、used が false なら数をすべて 0 にする。
 used が true なら、性質の数（properties）、result が holds / violated の性質の数（holds / violated）、
 守りを外した版の結果 guard.result が violated / holds の性質の数（guard_violated / guard_holds）、
-guard の無い性質の数（guard_missing）を持つ。
+guard の無い性質の数（guard_missing）、道具ごとの性質の数（tools: {"tla": n, "alloy": m}。
+性質の tool が "alloy" なら alloy、無いか "tla" なら tla に数える）を持つ。used が false なら tools も 0。
 """
 import datetime
 import json
@@ -112,7 +120,8 @@ def review_end(agent_rounds, outcomes):
 def red_mutation_counts(acc):
     """受け入れ基準の red（実装前に落ちたか）と mutation（壊すと落ちるか）の数。
 
-    どの基準にも red / mutation の欄が無い古い記録では、数えずに null にする（推測で埋めない）。
+    今の流れではこの欄を書かないので、どの基準にも red / mutation の欄が無ければ数えずに null にする
+    （推測で埋めない）。欄のある過去の記録だけ数える。
     """
     keys = ("red_fail", "red_skipped", "mutation_killed", "mutation_survived", "auto_without_mutation")
     if not any("red" in a or "mutation" in a for a in acc):
@@ -128,8 +137,16 @@ def red_mutation_counts(acc):
     }
 
 
+VERIFICATION_TOOLS = ("tla", "alloy")
+
+
+def verification_tool(p):
+    """性質・実行の道具。tool が alloy なら alloy、無いか tla（ほかの値も）なら tla。"""
+    return "alloy" if p.get("tool") == "alloy" else "tla"
+
+
 def verification_counts(v):
-    """report.json の verification（TLA+ による設計の検証）を数える。無ければ None。"""
+    """report.json の verification（TLA+・Alloy による設計の検証）を数える。無ければ None。"""
     if not isinstance(v, dict):
         return None
     used = v.get("used") is True
@@ -143,6 +160,8 @@ def verification_counts(v):
         "guard_violated": sum(1 for g in guards if isinstance(g, dict) and g.get("result") == "violated"),
         "guard_holds": sum(1 for g in guards if isinstance(g, dict) and g.get("result") == "holds"),
         "guard_missing": sum(1 for g in guards if not isinstance(g, dict)),
+        # 道具ごとの性質の数。tool の無い性質（Alloy を足す前の記録）は TLA+ に数える
+        "tools": {t: sum(1 for p in props if verification_tool(p) == t) for t in VERIFICATION_TOOLS},
     }
 
 
@@ -175,7 +194,7 @@ def build(report, state):
         "hearing": {
             "questions_asked": hearing.get("questions_asked"),
             "prd_drafts": hearing.get("prd_drafts"),
-            # 受け入れ基準の点検（PRD の承認前）の回数と指摘の合計
+            # 受け入れ基準の点検（PRD の承認前）の回数と指摘の合計。今の流れでは書かないので、無ければ null
             "ac_checks": hearing.get("ac_checks"),
             "ac_check_findings": hearing.get("ac_check_findings"),
             "prd_changes_after_approval": len(arr(prd.get("changes"))),
@@ -208,10 +227,13 @@ def build(report, state):
         },
         "decisions": {
             "total": len(decs),
-            "by_judge": count(decs, lambda d: d.get("by") == "判断役"),
+            # 決める役のエージェントが決めた判断の数（過去の記録だけ）。今の流れには無いので null
+            "by_judge": count(decs, lambda d: d.get("by") not in (None, "ユーザー", "作業する側")) or None,
             "high": count(decs, lambda d: d.get("severity") == "高"),
-            # 判断役が「人が決めるべき」と返したもの（判断の記録に escalated: true を付ける）
-            "escalated_to_user": count(decs, lambda d: d.get("escalated") is True),
+            # 「人が決めるべき」と返された判断（escalated: true）。どの判断にも escalated が無ければ null
+            "escalated_to_user": count(decs, lambda d: d.get("escalated") is True)
+            if any("escalated" in d for d in decs)
+            else None,
         },
         "copilot": None
         if copilot is None
@@ -230,7 +252,7 @@ def build(report, state):
         },
         "phase_hours": phase_hours(state.get("phase_history")),
         "unresolved": len(arr(report.get("unresolved"))),
-        # TLA+ による設計の検証。report.json に無ければ null
+        # TLA+・Alloy による設計の検証（道具ごとの性質の数は tools）。report.json に無ければ null
         "verification": verification_counts(report.get("verification")),
     }
 
