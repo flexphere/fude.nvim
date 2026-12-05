@@ -3,7 +3,7 @@
   "title": "comment browser から下書きを削除する",
   "branch": "exp2/251-c",
   "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-exp2-251-c",
-  "phase": "reviewing",
+  "phase": "done",
   "phase_history": [
     {
       "phase": "hearing",
@@ -20,6 +20,18 @@
     {
       "phase": "reviewing",
       "at": "2026-12-05T10:55:02+09:00"
+    },
+    {
+      "phase": "pr",
+      "at": "2026-12-05T11:14:54+09:00"
+    },
+    {
+      "phase": "reporting",
+      "at": "2026-12-05T11:14:54+09:00"
+    },
+    {
+      "phase": "done",
+      "at": "2026-12-05T11:14:54+09:00"
     }
   ],
   "hearing": {
@@ -33,7 +45,13 @@
     "judge": null,
     "model": "a23a7ceab7e37f1a9"
   },
-  "review_outcomes": [],
+  "review_outcomes": [
+    {
+      "revision": 1,
+      "ended": "must0",
+      "rounds": 2
+    }
+  ],
   "pr": {
     "number": 365,
     "url": "https://github.com/flexphere/fude.nvim/pull/365"

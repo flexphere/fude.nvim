@@ -4,15 +4,20 @@
   "date": "2026-12-05",
   "branch": "exp2/251-c",
   "base": "origin/exp/verification-comparison",
-  "status": "レビュー対応中",
-  "commits": 0,
-  "summary": "draft の PR を作り、レビューの 1 周目に入っています。",
+  "status": "完了",
+  "commits": 11,
+  "summary": "comment browser の下書きの行で d → Yes を選ぶと下書きを消し、一覧の行と件数をすぐ合わせるようにしました。レビューは 2 周目で MUST 0 件になりました。手動の AC17 の動作確認をお願いします。",
   "generatedBy": "/develop-v2",
   "tests": [
     {
       "command": "make all",
       "result": "pass",
       "detail": "lint・format-check・テスト（43 spec、失敗 0）・check-state-deps・check-purity・check-docs・check-doc-lang すべて通過"
+    },
+    {
+      "command": "check-ac-tests.py mutate（mutate-1-2.json）",
+      "result": "pass",
+      "detail": "自動の 18 基準すべて killed"
     }
   ],
   "attention": [
@@ -25,6 +30,31 @@
       "text": "承認後に PRD を変えた点（2）: 編集中（e）に一覧が作り直されると編集が返信に変わる以前からの問題を、スコープ外に書きました（直していません）。直すなら別の作業として指示してください。",
       "ref": "D-011 · 重要度 中",
       "kind": "PRD 変更"
+    },
+    {
+      "text": "AC17（手動）: GitHub の PR かローカルレビューで :FudeReviewStart（ローカルなら :FudeReviewLocal）→ ある行で :FudeReviewComment に本文を書き「Save draft & close」→ :FudeReviewListComments → リストで [draft] の行にカーソルを置き d → Delete this draft? が出る → Yes → 行が一覧から消え、ファイルのその行の draft の印も消えている、を確かめてください。下書きが 1 件だけで PR にコメントも無いと、一覧が空になって comment browser ごと閉じ No comments found が出ます（既存の作り直しと同じ動き）。",
+      "ref": "AC17",
+      "kind": "動作確認"
+    },
+    {
+      "text": "入力欄で書き換え中の下書きの行で d を押すと、WARN（The input pane has unsent text for this draft…）が出て何も消えないことを確かめてください（AC19、承認後に足した挙動）。",
+      "ref": "D-010 · AC19",
+      "kind": "動作確認"
+    },
+    {
+      "text": "閉じた comment browser に遅れて届いた refresh の応答を無視するようにしました（以前からの不具合の付随修正）。戻すには rebuild の頭の browser.closing の 3 行を消します。",
+      "ref": "D-009",
+      "kind": "その他"
+    },
+    {
+      "text": "この PR の base（exp/verification-comparison）では CI のワークフロー（main 向けだけ）が走らないため、CI の結果はありません。make all は手元で通っています。",
+      "ref": "CI",
+      "kind": "その他"
+    },
+    {
+      "text": "比較実験の決まりにより、PR は draft のままで ready for review にしていません。Copilot のレビューも待っていません。",
+      "ref": "PR",
+      "kind": "その他"
     }
   ],
   "acceptance": [
@@ -34,7 +64,9 @@
       "verify": "auto",
       "how": "`comment browser d on a draft row`「deletes a line draft from the list pane after Yes」",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`deletes a line draft from the list pane after Yes`（通過。red: 実装前に落ちた（red-T2.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC2",
@@ -42,7 +74,9 @@
       "verify": "auto",
       "how": "`comment browser d on a draft row`「deletes a PR comment draft from the thread pane after Yes」",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`deletes a PR comment draft from the thread pane after Yes`（通過。red: 実装前に落ちた（red-T2.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC3",
@@ -50,7 +84,9 @@
       "verify": "auto",
       "how": "`comment browser d on a draft row`「asks Delete this draft? with Yes and No」",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`asks Delete this draft? with Yes and No`（通過。red: 実装前に落ちた（red-T2.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC4",
@@ -58,7 +94,9 @@
       "verify": "auto",
       "how": "`comment browser d on a draft row`「keeps the draft when No is chosen」",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`keeps the draft when No is chosen`（通過。red: 実装前に落ちた（red-T2.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC5",
@@ -66,7 +104,9 @@
       "verify": "auto",
       "how": "`comment browser d on a draft row`「keeps the draft when the confirmation is dismissed」",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`keeps the draft when the confirmation is dismissed`（通過。red: 実装前に落ちた（red-T2.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC6",
@@ -74,7 +114,9 @@
       "verify": "auto",
       "how": "`comment browser d on a draft row`「removes the deleted draft row from the list at once」（gh の応答は保留したまま確かめる）",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`removes the deleted draft row from the list at once`（通過。red: 実装前に落ちた（red-T2.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC7",
@@ -82,7 +124,9 @@
       "verify": "auto",
       "how": "`comment browser d on a draft row`「clears the draft marker in the diff buffer」",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`clears the draft marker in the diff buffer`（通過。red: 実装前に落ちた（red-T2.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC8",
@@ -90,7 +134,9 @@
       "verify": "auto",
       "how": "`comment browser d on a draft row`「clears the restored draft from the input pane」",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`clears the restored draft from the input pane`（通過。red: 実装前に落ちた（red-T2.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC9",
@@ -98,7 +144,9 @@
       "verify": "auto",
       "how": "`comment browser d on a thread row`「deletes the comment on a thread row with a reply draft」",
       "red": "skipped",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`deletes the comment on a thread row with a reply draft`（通過。red: existing のため走らせていない。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC10",
@@ -106,7 +154,9 @@
       "verify": "auto",
       "how": "`comment browser d on a thread row`「keeps the reply draft when deleting the comment on a thread row」",
       "red": "skipped",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`keeps the reply draft when deleting the comment on a thread row`（通過。red: existing のため走らせていない。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC11",
@@ -114,7 +164,9 @@
       "verify": "auto",
       "how": "`comment browser d on a thread row`「does nothing on a thread row in the list pane」",
       "red": "skipped",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`does nothing on a thread row in the list pane`（通過。red: existing のため走らせていない。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC12",
@@ -122,7 +174,9 @@
       "verify": "auto",
       "how": "`comment browser d on a draft row`「deletes only the pressed draft when the list is rebuilt by R before Yes」（状態機械テスト。各手のあとに「消えた下書きは d を押した行のものだけ」と「`sync.delete_comment`・`gh.delete_issue_comment` が呼ばれていない」を照らす）",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`deletes only the pressed draft when the list is rebuilt by R before Yes`・`消えた下書きは d を押した行のものだけ`・``sync.delete_comment`・`gh.delete_issue_comment` が呼ばれていない`（通過。red: 実装前に落ちた（red-T2.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC13",
@@ -130,7 +184,9 @@
       "verify": "auto",
       "how": "`comment browser d on a draft row`「deletes only the pressed draft when the list is rebuilt after a submit before Yes」（状態機械テスト。各手のあとに AC12 と同じことを照らす）",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`deletes only the pressed draft when the list is rebuilt after a submit before Yes`（通過。red: 実装前に落ちた（red-T2.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC14",
@@ -138,7 +194,9 @@
       "verify": "auto",
       "how": "`tests/fude/comments_spec.lua` `merge_draft_entries draft key`「carries the draft's own key for a ranged draft」",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`carries the draft's own key for a ranged draft`（通過。red: 実装前に落ちた（red-T1.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC15",
@@ -146,7 +204,9 @@
       "verify": "auto",
       "how": "`tests/fude/comments_spec.lua` `merge_draft_entries draft key`「gives drafts sharing a start line distinct keys」",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`gives drafts sharing a start line distinct keys`（通過。red: 実装前に落ちた（red-T1.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC16",
@@ -154,7 +214,9 @@
       "verify": "auto",
       "how": "`tests/fude/comments_spec.lua` `merge_draft_entries draft key`「never puts a matched draft's key on a draft row」",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`never puts a matched draft's key on a draft row`（通過。red: 実装前に落ちた（red-T1.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC17",
@@ -170,7 +232,9 @@
       "verify": "auto",
       "how": "`comment browser d on a draft row`「updates the Threads count in the title at once」",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`updates the Threads count in the title at once`（通過。red: 実装前に落ちた（red-T2.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     },
     {
       "id": "AC19",
@@ -178,7 +242,9 @@
       "verify": "auto",
       "how": "tests/fude/comment_browser_spec.lua comment browser d on a draft row「refuses to delete a draft whose restored text was edited in the input pane」",
       "red": "fail",
-      "mutation": "killed"
+      "mutation": "killed",
+      "result": "met",
+      "evidence": "`refuses to delete a draft whose restored text was edited in the input pane`（通過。red: 承認後に追加した基準で、実装前に落ちた（red-T2-2.json）。mutate: パッチで落ちた（mutate-1-2.json で killed、レビュー役の mutate も killed）。レビュー役の 2 周目の判定: 満たす）"
     }
   ],
   "prd": {
@@ -558,9 +624,162 @@
           "response": "直さない（任意。以前から切れていた）"
         }
       ]
+    },
+    {
+      "round": 2,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 0,
+      "should": 2,
+      "may": 2,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC13",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC14",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC15",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC16",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC18",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC19",
+          "mutation": "killed"
+        }
+      ],
+      "findings": [
+        {
+          "id": "R2-1",
+          "severity": "SHOULD",
+          "text": "送信中は書き換えの守りが外れるので、送信中に d → Yes し送信が失敗すると、本文が別の行の Reply 入力に戻るか失われる（comment_browser.lua:852）",
+          "response": "直さない（2 周目以降の SHOULD は unresolved に載せる）"
+        },
+        {
+          "id": "R2-2",
+          "severity": "SHOULD",
+          "text": "Yes のあとに状態を確かめ直さないので、非同期の select のあいだに同じ下書きを保存し直すと、新しい本文が消える（comment_browser.lua:866）",
+          "response": "直さない（同上）"
+        },
+        {
+          "id": "R2-3",
+          "severity": "MAY",
+          "text": "確認のあいだにカーソルを動かすと、入力欄を空にする判定が外れる（comment_browser.lua:882）",
+          "response": "直さない"
+        },
+        {
+          "id": "R2-4",
+          "severity": "MAY",
+          "text": "リストの d の割り当てに nowait が無い（comment_browser.lua:932）",
+          "response": "直さない"
+        }
+      ]
     }
   ],
-  "unresolved": [],
+  "unresolved": [
+    {
+      "id": "R2-1",
+      "severity": "SHOULD",
+      "text": "PR コメントの送信中にその下書きの行で d → Yes し、送信が失敗すると、本文が次のスレッドの Reply 入力に戻る（次の <CR> で無関係なスレッドへ投稿されうる）か、0 件で閉じて失われる。直し方の案: 送信中は pending_submit_key と同じ下書きを拒む",
+      "reason": "2 周目の SHOULD は直さない手順。送信中・Yes・送信の失敗の 3 つが重なったときだけ起きる"
+    },
+    {
+      "id": "R2-2",
+      "severity": "SHOULD",
+      "text": "非同期の select（snacks など）で確認を開いているあいだに同じ下書きを保存し直すと、Yes でその新しい本文が消える。直し方の案: d の時点で drafts.revision を取り、Yes で比べる",
+      "reason": "2 周目の SHOULD は直さない手順。確認中に利用者が動く場面（モデルの仮定の外）"
+    },
+    {
+      "id": "R2-3",
+      "severity": "MAY",
+      "text": "確認のあいだにカーソルを動かすと、消した下書きの手を加えていない復元が入力欄に残りうる",
+      "reason": "見送り（モデルの仮定の外）"
+    },
+    {
+      "id": "R2-4",
+      "severity": "MAY",
+      "text": "リストのペインの d の割り当てに nowait が無い（d で始まるグローバルの割り当てがあると timeoutlen だけ待つ）",
+      "reason": "見送り"
+    },
+    {
+      "id": "R1-4",
+      "severity": "SHOULD",
+      "text": "編集中（e）に一覧が作り直されると、編集が新しい返信に変わる（以前からある）",
+      "reason": "D-011。スコープ外として別 Issue に"
+    },
+    {
+      "id": "R1-5",
+      "severity": "MAY",
+      "text": "delete_draft の入力欄を空にする処理は rebuild と重複している",
+      "reason": "見送り（PRD の制約の守りとして明示に残す）"
+    },
+    {
+      "id": "R1-6",
+      "severity": "MAY",
+      "text": "左のペインの footer が長く d delete draft が切れて見えにくい",
+      "reason": "見送り（以前から切れていた）"
+    }
+  ],
   "tasks": [
     {
       "id": "T1",
@@ -582,12 +801,25 @@
     }
   ],
   "revision": 1,
-  "revisions": [],
+  "revisions": [
+    {
+      "revision": 1,
+      "date": "2026-12-05",
+      "kind": "最初の報告",
+      "request": "Issue #251: comment browser の下書きの行で d を押しても消せない",
+      "changes": "下書きの行の d で確認のうえ下書きを消し、一覧をその場で作り直す",
+      "refs": ""
+    }
+  ],
   "pr": {
     "number": 365,
     "url": "https://github.com/flexphere/fude.nvim/pull/365"
   },
-  "copilot": null,
+  "copilot": {
+    "status": "skipped（比較実験のため Copilot のレビューを待つ手順を飛ばした）",
+    "comments": [],
+    "timed_out": false
+  },
   "verification": {
     "used": true,
     "runs": [
@@ -1143,5 +1375,6 @@
         "ac": "AC16"
       }
     ]
-  }
+  },
+  "review_outcomes_note": "state.json に記録"
 }
