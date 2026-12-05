@@ -18,7 +18,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review refuses a second create while the first is in flight」",
       "result": "unverified",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC2",
@@ -27,7 +28,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review reports in-progress to the refused second call」",
       "result": "unverified",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC3",
@@ -36,7 +38,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review refuses a second pending review submit while the first is in flight」",
       "result": "unverified",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC4",
@@ -45,7 +48,8 @@
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit warns at start while a submit is in flight」",
       "result": "unverified",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC5",
@@ -54,7 +58,8 @@
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit does not open the event select while a submit is in flight」",
       "result": "unverified",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC6",
@@ -63,7 +68,8 @@
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit warns at send time when another submit started meanwhile」",
       "result": "unverified",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC7",
@@ -72,7 +78,8 @@
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit does not send when another submit started meanwhile」",
       "result": "unverified",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC8",
@@ -81,7 +88,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again after the first submit succeeded」",
       "result": "unverified",
       "evidence": "",
-      "red": "skipped"
+      "red": "skipped",
+      "mutation": "killed"
     },
     {
       "id": "AC9",
@@ -90,7 +98,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again after the first submit failed」",
       "result": "unverified",
       "evidence": "",
-      "red": "skipped"
+      "red": "skipped",
+      "mutation": "killed"
     },
     {
       "id": "AC10",
@@ -99,7 +108,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends after an early validation error」",
       "result": "unverified",
       "evidence": "",
-      "red": "skipped"
+      "red": "skipped",
+      "mutation": "killed"
     },
     {
       "id": "AC11",
@@ -108,7 +118,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review does not send across a review stop and start while in flight」",
       "result": "unverified",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC12",
@@ -117,7 +128,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review reports in-progress across a review stop and start」",
       "result": "unverified",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC13",
@@ -126,7 +138,8 @@
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again once the old request answers after a stop and start」",
       "result": "unverified",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC14",
@@ -135,7 +148,8 @@
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit opens the event select again after the submit finished」",
       "result": "unverified",
       "evidence": "",
-      "red": "skipped"
+      "red": "skipped",
+      "mutation": "killed"
     },
     {
       "id": "AC15",
@@ -144,7 +158,8 @@
       "how": "`tests/fude/ui_spec.lua`「open_comment_input calls the callback once when the discard choice is delivered twice」",
       "result": "unverified",
       "evidence": "",
-      "red": "fail"
+      "red": "fail",
+      "mutation": "killed"
     },
     {
       "id": "AC16",
@@ -161,7 +176,8 @@
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit opens the event select again after the submit failed」",
       "result": "unverified",
       "evidence": "",
-      "red": "skipped"
+      "red": "skipped",
+      "mutation": "killed"
     }
   ],
   "verification": {
