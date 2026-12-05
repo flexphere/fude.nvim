@@ -739,6 +739,224 @@ describe("sync integration", function()
 		end)
 	end)
 
+	describe("submit_as_review in-flight guard", function()
+		local gh = require("fude.gh")
+		local URL = "https://github.com/owner/repo/pull/42"
+		-- Held gh answers, released by the test to control the order of events.
+		local held
+		local create_calls
+		local submit_calls
+		local comment_fetches
+
+		local function start_session(opts)
+			opts = opts or {}
+			config.state.active = true
+			config.state.pr_number = opts.pr_number or 42
+			config.state.pr_url = opts.pr_url or URL
+			config.state.pending_review_id = opts.pending_review_id
+		end
+
+		before_each(function()
+			sync._reset_submit_guard()
+			held = {}
+			create_calls = 0
+			submit_calls = 0
+			comment_fetches = 0
+			helpers.mock(gh, "create_review", function(_, _, _, _, _, callback)
+				create_calls = create_calls + 1
+				table.insert(held, callback)
+			end)
+			helpers.mock(gh, "submit_review", function(_, _, _, _, callback)
+				submit_calls = submit_calls + 1
+				table.insert(held, callback)
+			end)
+			helpers.mock_gh({
+				["api:repos/{owner}/{repo}/pulls/42/comments"] = function(_, callback)
+					comment_fetches = comment_fetches + 1
+					callback(nil, {})
+				end,
+				["api:repos/{owner}/{repo}/pulls/42/reviews"] = {},
+				["api:repos/{owner}/{repo}/pulls/7/comments"] = {},
+				["api:repos/{owner}/{repo}/pulls/7/reviews"] = {},
+			})
+		end)
+
+		after_each(function()
+			sync._reset_submit_guard()
+		end)
+
+		it("refuses a second submit of the same PR while the first is in flight", function()
+			start_session()
+			local results = {}
+			sync.submit_as_review("APPROVE", nil, function(err)
+				table.insert(results, { first = true, err = err })
+			end)
+			assert.is_true(sync.is_submitting())
+
+			local second_err
+			sync.submit_as_review("APPROVE", nil, function(err)
+				second_err = err
+			end)
+			assert.are.equal(sync.SUBMIT_IN_PROGRESS_ERROR, second_err)
+			assert.are.equal(1, create_calls)
+
+			held[1](nil, { id = 1 })
+			assert.is_false(sync.is_submitting())
+			assert.same({ { first = true } }, results)
+		end)
+
+		it("refuses a second submit of a pending review while the first is in flight", function()
+			start_session({ pending_review_id = 100 })
+			sync.submit_as_review("APPROVE", nil, function() end)
+			local second_err
+			sync.submit_as_review("APPROVE", nil, function(err)
+				second_err = err
+			end)
+			assert.are.equal(sync.SUBMIT_IN_PROGRESS_ERROR, second_err)
+			assert.are.equal(1, submit_calls)
+		end)
+
+		it("allows another submit after the first one landed", function()
+			start_session()
+			sync.submit_as_review("APPROVE", nil, function() end)
+			held[1](nil, { id = 1 })
+			local err2 = "not called"
+			sync.submit_as_review("APPROVE", nil, function(err)
+				err2 = err
+			end)
+			assert.are.equal(2, create_calls)
+			held[2](nil, { id = 2 })
+			assert.is_nil(err2)
+		end)
+
+		it("releases the guard when the submit fails", function()
+			start_session()
+			local err1
+			sync.submit_as_review("APPROVE", nil, function(err)
+				err1 = err
+			end)
+			held[1]("network error", nil)
+			assert.are.equal("network error", err1)
+			assert.is_false(sync.is_submitting())
+			sync.submit_as_review("APPROVE", nil, function() end)
+			assert.are.equal(2, create_calls)
+		end)
+
+		it("releases the guard when submitting a pending review fails", function()
+			start_session({ pending_review_id = 100 })
+			local err1
+			sync.submit_as_review("APPROVE", nil, function(err)
+				err1 = err
+			end)
+			held[1]("network error", nil)
+			assert.are.equal("network error", err1)
+			assert.is_false(sync.is_submitting())
+			assert.are.equal(100, config.state.pending_review_id)
+		end)
+
+		it("does not hold the guard on an early failure", function()
+			start_session()
+			local err1
+			sync.submit_as_review("COMMENT", nil, function(err)
+				err1 = err
+			end)
+			assert.are.equal("Review body is required for COMMENT", err1)
+			assert.is_false(sync.is_submitting())
+			assert.are.equal(0, create_calls)
+		end)
+
+		it("calls on_send for a pending review right before the request", function()
+			start_session({ pending_review_id = 100 })
+			local calls_at_send
+			sync.submit_as_review("APPROVE", nil, function() end, function()
+				calls_at_send = submit_calls
+			end)
+			assert.are.equal(0, calls_at_send)
+			assert.are.equal(1, submit_calls)
+		end)
+
+		it("calls on_send only when the request goes out, right before it", function()
+			start_session()
+			local sends = 0
+			local function on_send()
+				assert.are.equal(sends, create_calls)
+				sends = sends + 1
+			end
+			sync.submit_as_review("COMMENT", nil, function() end, on_send)
+			assert.are.equal(0, sends)
+			sync.submit_as_review("APPROVE", nil, function() end, on_send)
+			assert.are.equal(1, sends)
+			sync.submit_as_review("APPROVE", nil, function() end, on_send)
+			assert.are.equal(1, sends)
+		end)
+
+		it("keeps refusing the same PR across a stop and start while in flight", function()
+			start_session()
+			sync.submit_as_review("APPROVE", nil, function() end)
+			config.reset_state()
+			start_session()
+			assert.is_true(sync.is_submitting())
+			local err2
+			sync.submit_as_review("APPROVE", nil, function(err)
+				err2 = err
+			end)
+			assert.are.equal(sync.SUBMIT_IN_PROGRESS_ERROR, err2)
+			assert.are.equal(1, create_calls)
+		end)
+
+		it("does not refuse another PR", function()
+			start_session()
+			sync.submit_as_review("APPROVE", nil, function() end)
+			config.reset_state()
+			start_session({ pr_number = 7, pr_url = "https://github.com/owner/repo/pull/7" })
+			assert.is_false(sync.is_submitting())
+			sync.submit_as_review("APPROVE", nil, function() end)
+			assert.are.equal(2, create_calls)
+		end)
+
+		it("an answer after a stop reports the outcome but leaves the new session alone", function()
+			start_session({ pending_review_id = 100 })
+			local result = "not called"
+			sync.submit_as_review("APPROVE", nil, function(err)
+				result = err
+			end)
+			config.reset_state()
+			start_session({ pending_review_id = 200 })
+			config.state.pending_comments = { k = { path = "a.lua", line = 1, body = "x" } }
+
+			held[1](nil, {})
+			assert.is_nil(result)
+			assert.is_false(sync.is_submitting())
+			assert.are.equal(200, config.state.pending_review_id)
+			assert.is_not_nil(config.state.pending_comments.k)
+			vim.wait(100, function()
+				return comment_fetches > 0
+			end)
+			assert.are.equal(0, comment_fetches)
+		end)
+
+		it("a failed answer after a stop is still reported", function()
+			start_session()
+			local result
+			sync.submit_as_review("APPROVE", nil, function(err)
+				result = err
+			end)
+			config.reset_state()
+			held[1]("boom", nil)
+			assert.are.equal("boom", result)
+			assert.is_false(sync.is_submitting())
+		end)
+
+		it("refreshes the comments when the answer reaches the same session", function()
+			start_session()
+			sync.submit_as_review("APPROVE", nil, function() end)
+			held[1](nil, { id = 1 })
+			assert.is_true(helpers.wait_for(function()
+				return comment_fetches > 0
+			end))
+		end)
+	end)
+
 	describe("sync_pending_review", function()
 		it("creates a pending review on GitHub", function()
 			local gh = require("fude.gh")

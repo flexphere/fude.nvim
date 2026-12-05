@@ -312,6 +312,22 @@ function M.build_review_comment_object(path, start_line, end_line, body)
 	return comment
 end
 
+--- Build the key that identifies a PR for the review-submit in-flight guard.
+--- The URL names the repository too, so the same number in another repository
+--- is a different key; the number alone is the fallback when no URL is known.
+--- @param pr_url string|nil
+--- @param pr_number number|nil
+--- @return string|nil key, nil when neither is known
+function M.build_submit_key(pr_url, pr_number)
+	if type(pr_url) == "string" and pr_url ~= "" then
+		return pr_url
+	end
+	if pr_number ~= nil then
+		return "#" .. tostring(pr_number)
+	end
+	return nil
+end
+
 --- Build the submit choices offered when saving a new line comment.
 --- GitHub rejects single (non-review) comments while the user has a pending
 --- review, so only the review choice is returned in that case.

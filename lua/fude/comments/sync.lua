@@ -286,35 +286,90 @@ function M.fetch_pr_level_comments(pr_number, callback)
 	end
 end
 
+-- PR keys (`data.build_submit_key`) whose review submit is waiting for GitHub's
+-- answer. Module-local rather than on `config.state`, so a stop → start of the
+-- same PR while the request is in flight cannot send a second review: GitHub
+-- does not reject a duplicate APPROVE created through `create_review`.
+local submitting = {}
+
+--- Key of the PR the given state reviews, for the submit in-flight guard.
+--- @param state table
+--- @return string|nil
+local function submit_key(state)
+	return data.build_submit_key(state.pr_url, state.pr_number)
+end
+
+--- Whether a review submit for the current session's PR is still waiting for
+--- GitHub's answer.
+--- @return boolean
+function M.is_submitting()
+	local key = submit_key(config.state)
+	return key ~= nil and submitting[key] == true
+end
+
+--- Reset the in-flight guard (tests only).
+function M._reset_submit_guard()
+	submitting = {}
+end
+
+M.SUBMIT_IN_PROGRESS_ERROR = "Review submission is still in progress"
+
 --- Submit pending review or create a new review with event and body.
 --- If a pending review exists on GitHub, submits it (with or without comments).
 --- Otherwise, creates a new review. APPROVE works without body; COMMENT and
 --- REQUEST_CHANGES require a body (GitHub API constraint).
+--- Only one submit per PR is sent at a time: while one waits for GitHub's
+--- answer, another fails with `SUBMIT_IN_PROGRESS_ERROR` without being sent.
+--- `on_send` runs right before the request goes out (not on early failures).
 --- @param event string "COMMENT", "APPROVE", or "REQUEST_CHANGES"
 --- @param body string|nil review body (optional for APPROVE, required for others)
 --- @param callback fun(err: string|nil)
-function M.submit_as_review(event, body, callback)
+--- @param on_send fun()|nil
+function M.submit_as_review(event, body, callback, on_send)
 	local state = config.state
 	if not state.active or not state.pr_number then
 		callback("Not active")
 		return
 	end
+	local key = submit_key(state)
+	if submitting[key] then
+		callback(M.SUBMIT_IN_PROGRESS_ERROR)
+		return
+	end
+
+	--- Release the guard and tell whether the session that sent the request is
+	--- still the current one. The guard is released first, on every answer, so
+	--- a failed request does not block the PR until Neovim restarts.
+	local function settle()
+		submitting[key] = nil
+		return config.state == state
+	end
 
 	-- If we have a pending review on GitHub, submit it
 	if state.pending_review_id then
+		submitting[key] = true
+		if on_send then
+			on_send()
+		end
 		gh.submit_review(state.pr_number, state.pending_review_id, event, body, function(err, _)
+			local current = settle()
 			if err then
 				callback(err)
 				return
 			end
 
-			-- Clear pending state
+			-- Clear pending state (on the sending session's table; a new
+			-- session loads its own)
 			state.pending_review_id = nil
 			state.pending_review_node_id = nil
 			state.pending_comments = {}
 
-			require("fude.ui").refresh_extmarks()
-			fetch_comments()
+			-- The outcome is reported even after a stop: the review was posted,
+			-- and a user left guessing would submit it again.
+			if current then
+				require("fude.ui").refresh_extmarks()
+				fetch_comments()
+			end
 
 			callback(nil)
 		end)
@@ -335,13 +390,20 @@ function M.submit_as_review(event, body, callback)
 		return
 	end
 
+	submitting[key] = true
+	if on_send then
+		on_send()
+	end
 	gh.create_review(state.pr_number, sha, body, event, {}, function(err, _)
+		local current = settle()
 		if err then
 			callback(err)
 			return
 		end
 
-		fetch_comments()
+		if current then
+			fetch_comments()
+		end
 
 		callback(nil)
 	end)
