@@ -92,10 +92,116 @@ function M.find_entry_open_target(entry, pr_url)
 	return first, nil, first == nil and "No comment under cursor" or nil
 end
 
---- Close the comment browser and clean up all windows.
-local function close_browser()
+--- The identity of a browser entry that survives a refresh (the list is
+--- rebuilt and re-sorted, so the row moves): `review:<thread key>` for a review
+--- thread, `issue` for the PR-level entry, `draft:<drafts.json key>` for a draft
+--- row; nil when the entry has none. Pure.
+--- @param entry table|nil browser entry
+--- @return string|nil
+function M.find_entry_key(entry)
+	if type(entry) ~= "table" then
+		return nil
+	end
+	if entry.type == "issue" then
+		return "issue"
+	end
+	if entry.type == "review" and entry.thread_key ~= nil then
+		return "review:" .. tostring(entry.thread_key)
+	end
+	if entry.type == "draft" and type(entry.draft_key) == "string" then
+		return "draft:" .. entry.draft_key
+	end
+	return nil
+end
+
+--- The position of the selected entry, for restoring it after a refresh or
+--- when the browser is opened again: its key, what identifies it when the key
+--- is gone, and the row. Nil when `idx` is not a row of `entries`. Pure.
+--- @param entries table[]|nil browser entries
+--- @param idx number|nil 1-based selected row
+--- @return table|nil { key, type, kind, path, start_line, line, index }
+function M.build_entry_position(entries, idx)
+	if type(entries) ~= "table" or type(idx) ~= "number" then
+		return nil
+	end
+	local entry = entries[idx]
+	if type(entry) ~= "table" then
+		return nil
+	end
+	return {
+		key = M.find_entry_key(entry),
+		type = entry.type,
+		kind = entry.kind,
+		path = entry.path,
+		start_line = entry.start_line,
+		line = entry.line,
+		index = idx,
+	}
+end
+
+--- The row to select for a saved position in a (rebuilt) entry list: the entry
+--- with the same key; else, for a review thread, the only review entry on the
+--- same path and line range (syncing a pending review recreates its comments
+--- with new IDs); else, for a PR-level draft row, the PR-level entry it was
+--- posted to; else the previous row clamped to the list. 1 without a position,
+--- nil for an empty list. Pure.
+--- @param entries table[] browser entries
+--- @param position table|nil from build_entry_position
+--- @return number|nil
+function M.find_position_index(entries, position)
+	if type(entries) ~= "table" or #entries == 0 then
+		return nil
+	end
+	if type(position) ~= "table" then
+		return 1
+	end
+	if position.key ~= nil then
+		for i, entry in ipairs(entries) do
+			if M.find_entry_key(entry) == position.key then
+				return i
+			end
+		end
+	end
+	if position.type == "review" and position.path ~= nil and position.line ~= nil then
+		local found
+		for i, entry in ipairs(entries) do
+			if
+				entry.type == "review"
+				and entry.path == position.path
+				and entry.line == position.line
+				and entry.start_line == position.start_line
+			then
+				if found then
+					found = nil
+					break
+				end
+				found = i
+			end
+		end
+		if found then
+			return found
+		end
+	end
+	if position.type == "draft" and position.kind == "issue" then
+		for i, entry in ipairs(entries) do
+			if entry.type == "issue" then
+				return i
+			end
+		end
+	end
+	local index = type(position.index) == "number" and position.index or 1
+	return math.max(1, math.min(index, #entries))
+end
+
+--- Close the comment browser and clean up all windows. Closes `browser` (the
+--- current session's browser when omitted). The selected entry is remembered
+--- in `state.comment_browser_position` only when the browser belongs to the
+--- current session: a browser left open across `:FudeReviewStop` must not hand
+--- its thread to the next session.
+--- @param browser table|nil comment_browser state
+local function close_browser(browser)
 	local state = config.state
-	local browser = state.comment_browser
+	browser = browser or state.comment_browser
 	if not browser or browser.closing then
 		return
 	end
@@ -109,7 +215,10 @@ local function close_browser()
 		pcall(vim.api.nvim_del_augroup_by_id, browser.augroup)
 	end
 
-	state.comment_browser = nil
+	if state.comment_browser == browser then
+		state.comment_browser_position = M.build_entry_position(browser.entries, browser.current_entry_idx)
+		state.comment_browser = nil
+	end
 end
 
 --- Close the browser from outside (no-op when it is not open). Used when the
@@ -425,15 +534,18 @@ local function create_browser(entries, issue_comments)
 		callback = function(ev)
 			local closed_win = tonumber(ev.match)
 			if closed_win == left_win or closed_win == upper_win or closed_win == lower_win then
-				close_browser()
+				close_browser(browser)
 			end
 		end,
 	})
 
-	-- Show first entry
-	if #entries > 0 then
-		browser.current_entry_idx = 1
-		update_right_panes(browser, entries[1], state.comments or {}, issue_comments)
+	-- Show the entry the browser was last closed on in this session (the same
+	-- thread even when the list was re-sorted since), else the first one
+	local start_idx = M.find_position_index(entries, state.comment_browser_position)
+	if start_idx then
+		browser.current_entry_idx = start_idx
+		pcall(vim.api.nvim_win_set_cursor, left_win, { start_idx, 0 })
+		update_right_panes(browser, entries[start_idx], state.comments or {}, issue_comments)
 	end
 
 	-- CursorMoved handler on left pane
@@ -480,6 +592,11 @@ local function create_browser(entries, issue_comments)
 	-- Refresh the browser (re-fetch and rebuild)
 	local function refresh()
 		fetch_issue_comments(function(new_issue_comments)
+			-- A response for a browser closed meanwhile must not touch the one
+			-- opened since (state.comment_browser) or the remembered position.
+			if browser.closing then
+				return
+			end
 			local diff = require("fude.diff")
 			local repo_root = diff.get_repo_root()
 			if not repo_root then
@@ -496,10 +613,15 @@ local function create_browser(entries, issue_comments)
 			)
 			new_entries = data.merge_draft_entries(new_entries, drafts.list_drafts(), repo_root, config.format_date)
 			if #new_entries == 0 then
-				close_browser()
+				close_browser(browser)
 				vim.notify("fude.nvim: No comments found", vim.log.levels.INFO)
 				return
 			end
+
+			-- The thread selected now (read here, not when the request was sent, so
+			-- a cursor move during the fetch wins), to keep it selected after the
+			-- list is rebuilt and re-sorted
+			local position = M.build_entry_position(entries, browser.current_entry_idx)
 
 			-- Rebuild left pane
 			browser.entries = new_entries
@@ -538,11 +660,8 @@ local function create_browser(entries, issue_comments)
 				})
 			end
 
-			-- Clamp cursor
-			local new_idx = math.min(browser.current_entry_idx, #new_entries)
-			if new_idx < 1 then
-				new_idx = 1
-			end
+			-- Keep the selected thread (see find_position_index for the fallbacks)
+			local new_idx = M.find_position_index(new_entries, position) or 1
 			browser.current_entry_idx = new_idx
 			if vim.api.nvim_win_is_valid(left_win) then
 				pcall(vim.api.nvim_win_set_cursor, left_win, { new_idx, 0 })
@@ -804,7 +923,9 @@ local function create_browser(entries, issue_comments)
 					get_ui().refresh_extmarks()
 				end)
 			end,
-			on_close = close_browser,
+			on_close = function()
+				close_browser(browser)
+			end,
 		})
 	end
 
@@ -830,7 +951,7 @@ local function create_browser(entries, issue_comments)
 	vim.keymap.set("n", "<CR>", function()
 		local entry = current_entry()
 		if entry and (entry.type == "review" or entry.type == "draft") and entry.filename then
-			close_browser()
+			close_browser(browser)
 			-- Focus may come back to the side panel or a chat pane.
 			if not require("fude.files").leave_panel_window() then
 				return
@@ -1100,8 +1221,14 @@ function M.open()
 		return
 	end
 
-	-- Fetch issue comments, then build entries
+	-- Fetch issue comments, then build entries. A response arriving after
+	-- :FudeReviewStop (or stop -> start) is dropped: the entries come from the
+	-- stopped session, and the browser would be registered in the new state.
+	local captured_state = state
 	fetch_issue_comments(function(issue_comments)
+		if config.state ~= captured_state then
+			return
+		end
 		local entries = data.build_comment_browser_entries(
 			state.comment_map,
 			issue_comments,
