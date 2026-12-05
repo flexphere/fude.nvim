@@ -351,6 +351,92 @@
           "mutation": "killed"
         }
       ]
+    },
+    {
+      "round": 2,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 1,
+      "should": 1,
+      "may": 2,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "findings": [
+        {
+          "id": "R2-1",
+          "severity": "MUST",
+          "text": "CLAUDE.md の comment browser の説明が修正後のコードと合わない（入力欄を無条件に空にする・印の更新が refresh の後と書いている）",
+          "response": "直した（CLAUDE.md の文を直した。D-005 によりメインが入れた）"
+        },
+        {
+          "id": "R2-2",
+          "severity": "SHOULD",
+          "text": "最後の行（PR-level の下書きだけ）を消すと refresh が browser を閉じ、打ち足した文字が確かめなしに消える",
+          "response": "直さない（2 周目からは MUST だけを直す）"
+        },
+        {
+          "id": "R2-3",
+          "severity": "MAY",
+          "text": "打ち直した PR-level の文字を残したまま、入力欄が次の行の Reply に変わる",
+          "response": "直さない"
+        },
+        {
+          "id": "R2-4",
+          "severity": "MAY",
+          "text": "doc/fude.txt:731 の行が 117 文字で長い",
+          "response": "直さない"
+        }
+      ],
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        }
+      ]
     }
   ],
   "unresolved": [
@@ -365,6 +451,24 @@
       "severity": "MAY",
       "text": "確かめの callback が、いま選ばれている行かを見ていない",
       "reason": "MAY のため見送り"
+    },
+    {
+      "id": "R2-2",
+      "severity": "SHOULD",
+      "text": "GitHub のレビューで行が PR-level の下書きだけのとき、打ち足してから消すと browser が閉じ、打った文字が確かめなしに消える（doc の text you typed there is kept と食い違う）",
+      "reason": "2 周目以降の SHOULD のため直さない"
+    },
+    {
+      "id": "R2-3",
+      "severity": "MAY",
+      "text": "打ち直した PR-level の文字を残したまま入力欄が次の行の Reply に変わり、そのまま送ると別のスレッドへの返信になりうる",
+      "reason": "2 周目以降の MAY のため直さない"
+    },
+    {
+      "id": "R2-4",
+      "severity": "MAY",
+      "text": "doc/fude.txt:731 の行が 117 文字",
+      "reason": "2 周目以降の MAY のため直さない"
     }
   ],
   "tasks": [
