@@ -1,0 +1,143 @@
+{
+  "title": ":FudeReviewSubmit の送信中に重ねて送らない",
+  "slug": "review-submit-inflight",
+  "date": "2026-12-05",
+  "branch": "fix/review-submit-inflight",
+  "base": "origin/main",
+  "status": "実装中",
+  "commits": 0,
+  "summary": "PRD の承認を待っています。承認されたら実装に入り、レビューと PR まで止まらずに進めます。（新しい /develop-v2 の試走。issue #324）",
+  "generatedBy": "/develop-v2",
+  "tests": [],
+  "attention": [],
+  "acceptance": [
+    {
+      "id": "AC1",
+      "text": "pending review が無い状態で、`submit_as_review` の応答が返る前にもう一度 `submit_as_review` を呼ぶと、2 回目の callback に `\"A review submission is already in progress\"` が渡り、`gh.create_review` は 1 回だけ呼ばれる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「refuses a second submit while creating a review is in flight」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC2",
+      "text": "pending review がある状態で、`submit_as_review` の応答が返る前にもう一度 `submit_as_review` を呼ぶと、2 回目の callback に同じエラーが渡り、`gh.submit_review` は 1 回だけ呼ばれる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「refuses a second submit while submitting the pending review is in flight」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC3",
+      "text": "送信が成功して応答が返ったあとに `submit_as_review` を呼ぶと、GitHub への送信がもう一度走る",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「accepts a new submit after the previous one finished」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC4",
+      "text": "送信が失敗して応答が返ったあとに `submit_as_review` を呼ぶと、GitHub への送信がもう一度走る",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「accepts a new submit after the previous one failed」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC5",
+      "text": "本文が必要なのに無い、または HEAD の SHA が取れずに送信の前で断ったあと、`submit_as_review` を呼ぶと、GitHub への送信が走る",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「a submit refused before sending does not block the next one」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC6",
+      "text": "送信中に `:FudeReviewSubmit` を実行すると、WARN の通知「A review submission is already in progress」が出て、種類の選択（`ui.select_review_event`）は開かない",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「refuses :FudeReviewSubmit while a submit is in flight」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC7",
+      "text": "送信中に `:FudeReviewStop` → `:FudeReviewStart` をしてから古い応答が届くと、新しいセッションの `pending_review_id`・`pending_comments`・送信中の印は変わらず、古い送信の callback は結果を受け取る",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「a response arriving after stop and restart leaves the new session untouched」",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC8",
+      "text": "既存の `submit_as_review` と `:FudeReviewSubmit` のテストがすべて通る（既存の挙動）",
+      "verify": "auto",
+      "how": "`make all` → 終了コード 0",
+      "result": "",
+      "evidence": ""
+    },
+    {
+      "id": "AC9",
+      "text": "実際の PR で、`:FudeReviewSubmit` → Approve → 本文を空のまま `q` の直後にもう一度 `:FudeReviewSubmit` を実行すると、WARN が出る。PR の Reviews に Approve は 1 件だけ増える",
+      "verify": "manual",
+      "how": "手順のとおり実行し、GitHub の PR の Conversation で増えた Approve を数える → 1 件",
+      "result": "unverified",
+      "evidence": ""
+    }
+  ],
+  "prd": {
+    "approvedAt": "2026-12-05",
+    "purpose": "issue #324「approve が二重に投稿されることがある」を直す。:FudeReviewSubmit は本文の入力を閉じてから GitHub に送るので、応答を待つあいだにもう一度実行でき、pending review が無いと Approve が 2 件できる。送信の応答が返るまで 2 回目の送信が GitHub に届かず、ユーザーには送信中だと分かる状態にする。",
+    "users": ":FudeReviewSubmit で Approve などを送ったあと、反応が遅いと感じてもう一度実行する利用者。",
+    "outOfScope": [
+      "成功した送信のあとの、正当な 2 回目の Approve",
+      "sync_pending_review と送信が重なる場合",
+      "選択を開いたあとで断られたときに、入力した本文を下書きに残すこと"
+    ],
+    "constraints": [
+      "印は config.state に置き、reset_state() で消える（モジュール変数にしない）",
+      "送信の前の検査で断るときは印を立てない",
+      "通知は英語で fude.nvim: から始める",
+      "CLAUDE.md の State Dependencies と comments/sync.lua の説明を更新する"
+    ],
+    "changes": [],
+    "verification": [
+      "固定のテスト: make all",
+      "守りを外す確認: 送信中の拒否・応答での解除・古い state への応答の 3 つ"
+    ],
+    "openQuestions": []
+  },
+  "decisions": [
+    {
+      "id": "D-001",
+      "title": "設計の検証はしない",
+      "at": "2026-12-05 17:40",
+      "phase": "PRD の承認",
+      "severity": "低",
+      "severityReason": "守りを外す確認で守りの効き目は確かめる",
+      "by": "ユーザー",
+      "background": "TLA+ の手がかり（応答のコールバック、送信中のフラグ、二重送信、stop）に当たった。",
+      "options": [
+        "TLA+",
+        "しない"
+      ],
+      "decided": "しない",
+      "reason": "既存の resolving_thread の形をなぞるだけなので、推奨どおり。",
+      "impact": "モデル役を立てない",
+      "revisit": "守りを外す確認でテストが落ちない守りが出たとき"
+    }
+  ],
+  "reviews": [],
+  "unresolved": [],
+  "tasks": [],
+  "revision": 1,
+  "revisions": [],
+  "pr": {
+    "number": null,
+    "url": null
+  },
+  "copilot": {},
+  "verification": {
+    "used": false,
+    "reason": "既存の resolving_thread と同じ守りを 1 か所なぞるだけで、守りは 3 つ。テストと守りを外す確認で足りる（ユーザーが「しない」を選んだ）"
+  }
+}

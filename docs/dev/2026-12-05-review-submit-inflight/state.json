@@ -1,0 +1,35 @@
+{
+  "slug": "review-submit-inflight",
+  "title": ":FudeReviewSubmit の送信中に重ねて送らない",
+  "branch": "fix/review-submit-inflight",
+  "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-dev-review-submit-inflight",
+  "phase": "implementing",
+  "phase_history": [
+    {
+      "phase": "hearing",
+      "at": "2026-12-05T17:35:47+09:00"
+    },
+    {
+      "phase": "prd_approval",
+      "at": "2026-12-05T17:37:15+09:00"
+    },
+    {
+      "phase": "implementing",
+      "at": "2026-12-05T17:38:21+09:00"
+    }
+  ],
+  "hearing": {
+    "questions_asked": 2,
+    "prd_drafts": 1
+  },
+  "agents": {
+    "models": []
+  },
+  "review_outcomes": [],
+  "pr": {
+    "number": null,
+    "url": null
+  },
+  "revision": 1,
+  "report_url": "https://claude.ai/artifact/LJxZZ85ejCdoPoZrmejeEz"
+}
