@@ -534,7 +534,13 @@ describe("FudeReviewSubmit while submitting", function()
 	end)
 
 	it("下書きが使えないときは断られた本文を無名レジスタに入れる", function()
-		config.opts.drafts.enabled = false
+		-- A fresh opts table: assigning into config.opts.drafts would write
+		-- through to config.defaults and disable drafts for later tests.
+		config.setup({ drafts = { enabled = false } })
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 324
+		config.state.pr_url = "https://github.com/owner/repo/pull/324"
 		vim.fn.setreg('"', "")
 		local late = open_flow("COMMENT")
 		assert.is_not_nil(late.input)
@@ -584,6 +590,35 @@ describe("FudeReviewSubmit while submitting", function()
 		assert.are.equal(1, #sends)
 		run_submit()
 		assert.are.equal(2, #selects, "postcondition: the record works once a submit is in flight")
+	end)
+
+	it("a refused body does not overwrite the draft of the submit in flight", function()
+		local key = drafts.current_key("review")
+		drafts.set(key, "draft D")
+		vim.fn.setreg('"', "")
+		local late = open_flow("COMMENT")
+		local sending = open_flow("COMMENT")
+		sending.input.cb("edited D", "submit")
+		assert.are.equal(1, #sends)
+		late.input.cb("late body", "submit")
+		assert.are.equal(1, #sends, "the refused flow must not send")
+		assert.are.equal("draft D", drafts.get(key), "the existing draft is left alone")
+		assert.are.equal("late body", vim.fn.getreg('"'))
+		assert.are.equal(1, count_notified(vim.log.levels.INFO, "register"))
+		sends[1].cb("network error", nil)
+		assert.are.equal("draft D", drafts.get(key), "a failed submit still finds its draft")
+	end)
+
+	it("a refused copy of the draft does not keep the draft after the submit succeeds", function()
+		local key = drafts.current_key("review")
+		drafts.set(key, "draft D")
+		local late = open_flow("COMMENT")
+		local sending = open_flow("COMMENT")
+		sending.input.cb("draft D", "submit")
+		late.input.cb("draft D", "submit")
+		assert.are.equal(1, #sends)
+		sends[1].cb(nil, { id = 1 })
+		assert.is_nil(drafts.get(key), "the submitted body must not come back as a draft")
 	end)
 end)
 

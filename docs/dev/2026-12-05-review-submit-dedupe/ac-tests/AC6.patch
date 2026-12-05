@@ -1,6 +1,6 @@
 --- a/lua/fude/commands.lua
 +++ b/lua/fude/commands.lua
-@@ -229,7 +229,6 @@
+@@ -231,7 +231,6 @@
  							drafts.set(draft_key, body)
  							kept = " (body saved as a draft)"
  						else

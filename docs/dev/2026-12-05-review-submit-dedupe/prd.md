@@ -10,7 +10,7 @@ Issue #324: `:FudeReviewSubmit` で approve すると、同じ approve のレビ
 
 うまくいったと言える状態:
 - 同じ PR について、GitHub への送信（`create_review` / `submit_review`）が同時に 2 つ走ることが無い。
-- 送信中にもう一度送ろうとした人は、本文を書く前に「送信中」と知らされる。入口をすり抜けて送信の直前で断られた場合も、書いた本文は失われない。
+- 送信中にもう一度送ろうとした人は、本文を書く前に、送信中であることを（`sync.ERR_SUBMITTING` の通知で）知らされる。入口をすり抜けて送信の直前で断られた場合も、書いた本文は失われない。
 - 送信が終われば（成功でも失敗でも）、次の送信は今どおりできる。送信が済んだ後の 2 件目のレビューは正当なものとして送る。
 
 ## 利用者
@@ -24,7 +24,7 @@ GitHub の PR をレビューしていて、`:FudeReviewSubmit` で Approve / Co
 | AC2 | AC1 のとき、送信中であることを示す文言（`sync.ERR_SUBMITTING`）を含む INFO の通知が 1 回出る | 自動 | `tests/fude/commands_spec.lua`「送信中に実行すると送信中と INFO で知らせる」 | | |
 | AC3 | 保留中のレビューが無い状態で送信が終わる前に `submit_as_review` をもう一度呼ぶと、2 回目は `gh.create_review` を呼ばずに `sync.ERR_SUBMITTING` を返す | 自動 | `tests/fude/sync_integration_spec.lua`「送信中の 2 回目は create_review を呼ばずに ERR_SUBMITTING を返す」 | | |
 | AC4 | 保留中のレビューがある状態で送信が終わる前に `submit_as_review` をもう一度呼ぶと、2 回目は `gh.submit_review` も `gh.create_review` も呼ばずに `sync.ERR_SUBMITTING` を返す | 自動 | `tests/fude/sync_integration_spec.lua`「保留中のレビューの送信中の 2 回目は gh を呼ばずに ERR_SUBMITTING を返す」 | | |
-| AC5 | 下書きが使えるとき、本文の入力の後に送信の直前で送信中と分かって断られると、入力した本文が下書き（kind `review`）に保存される | 自動 | `tests/fude/commands_spec.lua`「送信の直前で断られたら本文を下書きに残す」 | | |
+| AC5 | 下書きが使えて、レビューの下書きがまだ無いとき、本文の入力の後に送信の直前で送信中と分かって断られると、入力した本文が下書き（kind `review`）に保存される | 自動 | `tests/fude/commands_spec.lua`「送信の直前で断られたら本文を下書きに残す」 | | |
 | AC6 | 下書きが使えないとき（`drafts.enabled()` が false）、本文の入力の後に送信の直前で断られると、入力した本文が無名レジスタ（`"`）に入る | 自動 | `tests/fude/commands_spec.lua`「下書きが使えないときは断られた本文を無名レジスタに入れる」 | | |
 | AC7 | 送信の直前で断られたときの通知は、ERROR ではなく、送信中であることを示す文言（`sync.ERR_SUBMITTING`）を含む INFO になる | 自動 | `tests/fude/commands_spec.lua`「送信の直前で断られたら INFO で知らせる」 | | |
 | AC8 | 送信中に 2 回目の `submit_as_review` が断られた後も、1 回目の送信が返るまでは、3 回目の `submit_as_review` が gh を呼ばずに `sync.ERR_SUBMITTING` を返す | 自動 | `tests/fude/sync_integration_spec.lua`「断られた呼び出しは送信中の記録を消さない」 | | |
@@ -39,6 +39,7 @@ GitHub の PR をレビューしていて、`:FudeReviewSubmit` で Approve / Co
 | AC17 | 送信が成功を返した後に `:FudeReviewSubmit` を実行すると、種別の選択が開く | 自動 | `tests/fude/commands_spec.lua`「送信が成功した後は種別の選択を開く」 | | |
 | AC18 | 送信が失敗を返した後に `:FudeReviewSubmit` を実行すると、種別の選択が開く | 自動 | `tests/fude/commands_spec.lua`「送信が失敗した後は種別の選択を開く」 | | |
 | AC19 | HEAD の SHA が取れずに送らずに終わった後に `:FudeReviewSubmit` を実行すると、種別の選択が開く | 自動 | `tests/fude/commands_spec.lua`「SHA が取れずに終わった後は種別の選択を開く」 | | |
+| AC20 | すでにレビューの下書きがあるとき、本文の入力の後に送信の直前で断られると、既存の下書きの本文は変わらず、入力した本文が無名レジスタに入る | 自動 | `tests/fude/commands_spec.lua`「a refused body does not overwrite the draft of the submit in flight」 | | |
 
 ## 設計の検証
 仕様と出力は `docs/dev/2026-12-05-review-submit-dedupe/tla/`（`ReviewSubmit.tla`、定数 `Flows={1,2,3}`・`PRs={p1,p2}`・`MaxSends=3`・`MaxSessions=3`）と `docs/dev/2026-12-05-review-submit-dedupe/alloy/`（`SubmitKey.als`、`for 4`）にある。モデルは、`:FudeReviewSubmit` の流れ（入口の判定 → 種別の選択 → 本文入力 → `submit_as_review` の中の判定 → gh の要求 → コールバック）を最大 3 つ同時に開き、レビューの停止・始め直し（`reset_state`）と gh の成功・失敗・送らずに終わる道を混ぜた全部の順番を検査した。
@@ -53,7 +54,7 @@ GitHub の PR をレビューしていて、`:FudeReviewSubmit` で Approve / Co
 | `RecordEventuallyClears` | TLA+ | 送信中の記録はいずれ消える | 成り立つ | 破れる（`ReviewSubmit_failureleak_live.cfg`、12 手） | AC10 |
 | `EntryRefusesWhileSending` | TLA+ | 送信中は入口で種別の選択を開かない | 成り立つ | 破れる（`ReviewSubmit_noentry.cfg`、6 手） | AC1 |
 | `BodyKept` | TLA+ | 送信の直前で断られた本文は失われない | 破れた（設計を変更） | 破れる（`ReviewSubmit_nodraft.cfg` 8 手、`_nodraft_disabled.cfg` 8 手） | AC5, AC6 |
-| `KeptInRightPlace` | TLA+ | 断られた本文は、下書きが使えれば下書きに、使えなければ無名レジスタに残る | 成り立つ | 守りを外した版なし（外すと `BodyKept` の違反になる） | AC5, AC6 |
+| `KeptInRightPlace` | TLA+ | 断られた本文は、下書きが使えれば下書きに、使えなければ無名レジスタに残る（承認後の D-013 で、すでに下書きがあるときも無名レジスタにした。モデルは検査し直していない） | 成り立つ | 守りを外した版なし（外すと `BodyKept` の違反になる） | AC5, AC6 |
 | `SamePRSameKey` | Alloy | 同じ PR を見るセッションは、止めて始め直した後でも同じキーになる | 成り立つ | 反例が出る（`SamePRSameKey_unguarded`、`for 4`） | AC15 |
 | `AtMostOnePerPR` | Alloy | キーごとに 1 つしか入らない記録なら、同じ PR を指す送信中の要求は高々 1 つ | 成り立つ | 反例が出る（`AtMostOnePerPR_unguarded`、`for 4`） | AC12 |
 | `DistinctPRsDistinctKeys` | Alloy | slug が取れる別の PR は、リポジトリが違えば番号が同じでも別のキーになり、互いを止めない | 成り立つ | 反例が出る（`DistinctPRsDistinctKeys_unguarded`、`for 4`） | AC13, AC15 |
@@ -105,6 +106,7 @@ GitHub の PR をレビューしていて、`:FudeReviewSubmit` で Approve / Co
 - gh が失敗を返したのに GitHub ではレビューができていた場合（ネットワークが切れたなど）の再送による二重投稿。
 - 送信が済んだ後の 2 件目のレビュー（正当なものとして今どおり送る。止めない）。
 - 別の Neovim のプロセスからの同時送信。
+- gh の送信が返らないときは、Neovim を再起動するまで同じ PR の送信が断られる（記録を時間で消したり手で消したりすると、まだ走っている要求と二重に投稿する道が戻るため。gh の要求に時間の上限が無いのは今と同じ）。
 - 送信中に開いた `:FudeReviewSubmit` から下書きだけを保存する使い方（今は送信中も入口が開いたが、送信中は入口で断る。送信が終わればまた開ける）。
 
 ## 制約
@@ -113,8 +115,8 @@ GitHub の PR をレビューしていて、`:FudeReviewSubmit` で Approve / Co
 - 送信中の判定は 2 か所に置く: `:FudeReviewSubmit` の入口（種別の選択を開く前）と、`submit_as_review` の中（gh を呼ぶ直前）。入口の判定を外から問える関数を `comments` の公開の面に出す。
 - `submit_as_review` のコールバックの形（`fun(err)`）は変えない。送信中で断ったことは、呼び出し側が区別できるエラーの値（モジュールの定数）で返す。
 - 送信が成功した後の今の処理（保留中の状態を消す、`refresh_extmarks`、`fetch_comments`、下書きの `remove_if_unchanged`）は変えない。
-- 送信の直前で断られた本文は、下書きが使えるとき（`drafts.current_key("review")` が nil でなく、`drafts.enabled()`）は下書きに、使えないときは無名レジスタ（`"`）に残し、通知でどこに残したかを伝える。
-- キーは `comments/sync.lua` の純粋な関数 `build_submit_key(pr_url, pr_number)` で作る（`pr_url` が nil か slug が取れないときは番号だけのキー）。番号だけのキーに落ちた PR どうしは、別のリポジトリでも同じ番号なら互いを止める。GitHub のレビュー中は `pr_url` が必ずあるので起きないとして、これを許容する（設計の検証 `DistinctPRsDistinctKeys_noSlugFallback`）。
+- 送信の直前で断られた本文は、下書きが使えて（`drafts.current_key("review")` が nil でなく、`drafts.enabled()`）、まだレビューの下書きが無いときは下書きに残す。それ以外（下書きが使えない、すでにレビューの下書きがある）は無名レジスタ（`"`）に残す。既存の下書きは走っている送信の本文かもしれないので、本文が同じでも上書きしない。どこに残したかを通知で伝える。
+- キーは `comments/sync.lua` の純粋な関数 `build_submit_key(pr_url, pr_number)` で作る（`pr_url` が nil か slug が取れないときは番号だけのキー）。番号だけのキーに落ちた PR どうしは、別のリポジトリでも同じ番号なら互いを止める。`drafts.repo_slug` は `github.com` の URL にしか合わないので、GitHub Enterprise の PR は `pr_url` があっても常に番号だけのキーになり、同じホストの別リポジトリの同じ番号の PR と互いを止めうる。これを許容する（設計の検証 `DistinctPRsDistinctKeys_noSlugFallback`）。
 - CLAUDE.md の規則: テスト、`make all`、README.md / doc/fude.txt / CLAUDE.md の Architecture と State Dependencies の更新。`commands.lua` の説明にある「送信中に開き直して下書きを保存できる」の記述は新しい挙動に合わせて直す。
 
 ## 確認方法
@@ -129,3 +131,7 @@ GitHub の PR をレビューしていて、`:FudeReviewSubmit` で Approve / Co
 | 日付 | 変更 | 理由 |
 |---|---|---|
 | 2026-12-05 | AC2・AC7・AC16 の「送信中」を、通知の文言の定数 `sync.ERR_SUBMITTING`（英語の通知）に置き換えた | D-008 |
+| 2026-12-05 | 「目的」の「『送信中』と知らされる」を `sync.ERR_SUBMITTING` の通知に揃えた | D-010 |
+| 2026-12-05 | gh の送信が返らないときの扱いをスコープ外に書いた | D-011 |
+| 2026-12-05 | 番号だけのキーになる場面に GitHub Enterprise を書き足した（記録の訂正） | D-012 |
+| 2026-12-05 | 既存のレビューの下書きがあるときは上書きせず無名レジスタに残すようにした。制約と AC5 を直し、AC20 を足した（設計の検証のモデルは検査し直していない） | D-013 |

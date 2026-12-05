@@ -221,11 +221,13 @@ local function submit_review()
 			comments.submit_as_review(event, body, function(err)
 				if err == comments.ERR_SUBMITTING then
 					-- Another submit of this PR started after this flow opened.
-					-- Keep the body: in the draft when possible, else in the
-					-- unnamed register.
+					-- Keep the body: in the draft when there is none yet, else in
+					-- the unnamed register. An existing draft is never touched: it
+					-- may be the body of the submit in flight, which keeps it if
+					-- that submit fails and removes it (by revision) if it succeeds.
 					local kept = ""
 					if body and body ~= "" then
-						if draft_key and drafts.enabled() then
+						if draft_key and drafts.enabled() and not drafts.get(draft_key) then
 							drafts.set(draft_key, body)
 							kept = " (body saved as a draft)"
 						else

@@ -11,8 +11,28 @@
   "tests": [],
   "attention": [
     {
+      "text": "承認後に PRD を変えた点: 送信の直前で断られた本文は、レビューの下書きがまだ無いときだけ下書きに保存し、すでに下書きがあるときは上書きせず無名レジスタに入れるようにしました（D-013、重要度 高）。既存の下書きは走っている送信の本文かもしれず、上書きすると二重投稿や本文の消失につながるためです。戻すには、制約と AC5 を元の文に戻し、AC20 とそのテストを消し、commands.lua の分岐を「下書きが使えれば常に drafts.set」に戻します。",
+      "ref": "D-013 · 重要度 高",
+      "kind": "PRD 変更"
+    },
+    {
       "text": "承認後に PRD を変えた点: AC2・AC7・AC16 の「『送信中』を含む通知」を「送信中であることを示す文言（sync.ERR_SUBMITTING、英語）を含む通知」に変えました。リポジトリの通知がすべて英語のためです。日本語にしたいときは ERR_SUBMITTING の値を変え、PRD の文を戻します（テストは定数で照らすので直さなくてよい）。",
       "ref": "D-008",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "承認後に PRD を変えた点: スコープ外に「gh の送信が返らないときは、Neovim を再起動するまで同じ PR の送信が断られる」を足しました（D-011）。変更の前は送り直せたので、この場面だけは退行です。戻すには、この行を消し、gh の送信に時間の上限を付ける開発を別に起こします。",
+      "ref": "D-011 · 重要度 中",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "承認後に PRD を変えた点: 制約に「GitHub Enterprise の PR は常に番号だけのキーになり、同じホストの別リポジトリの同じ番号の PR と互いを止めうる」を書き足しました（D-012、記録の訂正）。戻すには、ホストに依らない slug を取る修正をします。",
+      "ref": "D-012",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "承認後に PRD を変えた点: 「目的」の「『送信中』と知らされる」を「送信中であることを（sync.ERR_SUBMITTING の通知で）知らされる」に揃えました（D-010）。",
+      "ref": "D-010",
       "kind": "PRD 変更"
     }
   ],
@@ -204,6 +224,14 @@
       "evidence": "",
       "red": "fail",
       "mutation": "killed"
+    },
+    {
+      "id": "AC20",
+      "text": "すでにレビューの下書きがあるとき、本文の入力の後に送信の直前で断られると、既存の下書きの本文は変わらず、入力した本文が無名レジスタに入る",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「a refused body does not overwrite the draft of the submit in flight」",
+      "result": "",
+      "evidence": ""
     }
   ],
   "verification": {
@@ -1041,7 +1069,8 @@
       "gh が失敗を返したのに GitHub ではレビューができていた場合の再送による二重投稿",
       "送信が済んだ後の 2 件目のレビュー（今どおり送る）",
       "別の Neovim のプロセスからの同時送信",
-      "送信中に開いた :FudeReviewSubmit から下書きだけを保存する使い方（送信中は入口で断る）"
+      "送信中に開いた :FudeReviewSubmit から下書きだけを保存する使い方（送信中は入口で断る）",
+      "gh の送信が返らないときは、Neovim を再起動するまで同じ PR の送信が断られる"
     ],
     "constraints": [
       "送信中の記録は config.state ではなく comments/sync.lua のモジュールの表に、PR ごと（リポジトリ + 番号のキー、build_submit_key）に持ち、reset_state で消さない",
@@ -1057,6 +1086,30 @@
         "change": "AC2・AC7・AC16 の「送信中」を、通知の文言の定数 sync.ERR_SUBMITTING（英語の通知）に置き換えた",
         "reason": "D-008",
         "field": "AC2"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "目的の「送信中」を ERR_SUBMITTING の通知に揃えた",
+        "reason": "D-010",
+        "field": "目的"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "gh が返らないときの扱いをスコープ外に書いた",
+        "reason": "D-011",
+        "field": "スコープ外"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "GitHub Enterprise で番号だけのキーになることを制約に書き足した",
+        "reason": "D-012",
+        "field": "制約"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "既存のレビューの下書きがあるときは上書きせず無名レジスタに残す。制約と AC5 を直し AC20 を足した",
+        "reason": "D-013",
+        "field": "AC20"
       }
     ],
     "verification": [
@@ -1238,10 +1291,258 @@
       "impact": "CLAUDE.md の commands.lua・comments.lua・comments/sync.lua の説明",
       "revisit": "",
       "refs": "T2"
+    },
+    {
+      "id": "D-010",
+      "title": "M1（通知の文言）は PRD ですでに直っているとし、「目的」の文だけ揃える",
+      "at": "2026-12-05 11:20",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "PRD の文面だけ",
+      "by": "判断役",
+      "background": "レビュー 1 周目の MUST: AC2・AC7・AC16 の「送信中」と英語の通知が食い違う。AC の文は D-008 で直してあり、「目的」の欄だけ「『送信中』と知らされる」が残っていた。",
+      "options": [
+        "目的の文だけ揃え、コードは変えない",
+        "AC に英語の文言そのものを書く",
+        "通知を日本語にする"
+      ],
+      "decided": "目的の文だけ揃え、コードは変えない",
+      "reason": "D-008 と同じ方向。文言を AC に書くと覆しにくい。",
+      "impact": "PRD の目的の欄",
+      "revisit": "通知を日本語にする方針が出たとき",
+      "refs": "R1-M1, AC2, AC7, AC16",
+      "prdChange": true
+    },
+    {
+      "id": "D-011",
+      "title": "gh が返らないときに送信が断られ続ける件（S1）は直さず、スコープ外に書く",
+      "at": "2026-12-05 11:20",
+      "phase": "レビュー",
+      "severity": "中",
+      "severityReason": "まれだが、起きると Neovim を再起動するまでその PR のレビューを送れない（変更の前は送り直せた）",
+      "by": "判断役",
+      "background": "レビュー 1 周目の SHOULD: 記録は gh のコールバックでしか消えず、gh が返らないとずっと断られる。gh.run に timeout は無い。",
+      "options": [
+        "直さずスコープ外に書く",
+        "gh の送信に上限を付けてプロセスを止めてから消す",
+        "記録を消すコマンドを足す"
+      ],
+      "decided": "直さずスコープ外に書く",
+      "reason": "記録を時間や手で消すと、走っている要求との二重投稿が戻り、目的の中心が弱まる。範囲も広げない。",
+      "impact": "PRD のスコープ外、CLAUDE.md",
+      "revisit": "送信が断られ続けたという報告が出たとき、gh に timeout の仕組みが入ったとき",
+      "refs": "R1-S1",
+      "prdChange": true
+    },
+    {
+      "id": "D-012",
+      "title": "番号だけのキーになる場面に GitHub Enterprise を書き足す（S4）",
+      "at": "2026-12-05 11:20",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "記録の正確さだけ。挙動は D-006 で許容済み",
+      "by": "作業する側",
+      "background": "レビュー 1 周目の SHOULD: drafts.repo_slug は github.com にしか合わず、GHE では pr_url があっても番号だけのキーになる。PRD の「起きない」の理由が正しくない。",
+      "options": [
+        "PRD と CLAUDE.md の理由を直す",
+        "ホストに依らない slug を取る"
+      ],
+      "decided": "PRD と CLAUDE.md の理由を直す",
+      "reason": "挙動は誤って止める側で安全。範囲を広げない。",
+      "impact": "PRD の制約、CLAUDE.md",
+      "revisit": "GHE の利用者から送信が止まると報告が出たとき",
+      "refs": "R1-S4, D-006",
+      "prdChange": true
+    },
+    {
+      "id": "D-013",
+      "title": "断られた本文は、レビューの下書きがまだ無いときだけ下書きに保存し、それ以外は無名レジスタに入れる",
+      "at": "2026-12-05 11:35",
+      "phase": "レビュー",
+      "severity": "高",
+      "severityReason": "S3 は、この開発が防ごうとしている二重投稿そのものの道になる",
+      "by": "判断役",
+      "background": "レビュー 1 周目の SHOULD S2（断られた本文が走っている送信のもとの下書きを上書きし、送信が失敗すると元の下書きが失われる）と S3（同じ本文を保存し直すと送信の成功の後も下書きが残り、次の送信で同じ本文のレビューがもう 1 件投稿されうる）。",
+      "options": [
+        "まだ下書きが無いときだけ下書きに保存し、それ以外は無名レジスタ",
+        "元の制約どおり常に下書きに保存する"
+      ],
+      "decided": "まだ下書きが無いときだけ下書きに保存し、それ以外は無名レジスタ",
+      "reason": "二重投稿の防止と本文を失わないことの両方に合う。PRD の変更は制約の 1 文と AC5 の条件、AC20 の追加だけ。",
+      "impact": "commands.lua の ERR_SUBMITTING の分岐、PRD の制約・AC5・AC20、doc/fude.txt、CLAUDE.md",
+      "revisit": "無名レジスタが上書きされて本文が失われたという報告が出たとき",
+      "refs": "R1-S2, R1-S3, AC5, AC20",
+      "prdChange": true
     }
   ],
-  "reviews": [],
-  "unresolved": [],
+  "reviews": [
+    {
+      "round": 1,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 1,
+      "should": 5,
+      "may": 3,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC13",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC14",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC15",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC17",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC18",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC19",
+          "mutation": "killed"
+        }
+      ],
+      "findings": [
+        {
+          "id": "R1-M1",
+          "severity": "MUST",
+          "text": "AC2・AC7・AC16 の「送信中」と英語の通知の文言が合わない",
+          "response": "PRD の AC は D-008 で直してあり、目的の文も揃えた（D-010）。コードは変えない"
+        },
+        {
+          "id": "R1-S1",
+          "severity": "SHOULD",
+          "text": "gh が返らないと、その PR はずっと送れなくなる",
+          "response": "直さない。スコープ外に書いた（D-011）"
+        },
+        {
+          "id": "R1-S2",
+          "severity": "SHOULD",
+          "text": "断られた本文が、送信中の流れのもとの下書きを上書きする",
+          "response": "直した。下書きがまだ無いときだけ下書きに保存し、それ以外は無名レジスタ（D-013、AC20）"
+        },
+        {
+          "id": "R1-S3",
+          "severity": "SHOULD",
+          "text": "同じ本文を保存し直すと、送信済みの本文が下書きとして残る",
+          "response": "直した（S2 と同じ修正）。テストを足した"
+        },
+        {
+          "id": "R1-S4",
+          "severity": "SHOULD",
+          "text": "GHE では pr_url があっても番号だけのキーになり、PRD の理由が正しくない",
+          "response": "PRD の制約と CLAUDE.md の理由を直した（D-012）"
+        },
+        {
+          "id": "R1-S5",
+          "severity": "SHOULD",
+          "text": "保留中のレビューの道で記録を消す処理がテストされていない",
+          "response": "成功・失敗の後に次が送れるテストを足した"
+        },
+        {
+          "id": "R1-Ma",
+          "severity": "MAY",
+          "text": "送信中に止めて始め直すと新しいセッションに古い pending_review_id が残る（変更の前から）",
+          "response": "見送り（変更の前からある問題）"
+        },
+        {
+          "id": "R1-Mb",
+          "severity": "MAY",
+          "text": "送信中のコメント作成（sync_pending_review）は止めていない（変更の前から）",
+          "response": "見送り（変更の前からある問題）"
+        },
+        {
+          "id": "R1-Mc",
+          "severity": "MAY",
+          "text": "入力を開いたまま別の PR に切り替えると今の PR に送られる（変更の前から）",
+          "response": "見送り（変更の前からある問題）"
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "R1-Ma",
+      "severity": "MAY",
+      "text": "保留中のレビューがある状態で送信中に止めて始め直すと、新しいセッションに古い pending_review_id が残り、次の送信が 422 になる",
+      "reason": "変更の前からある問題。見送り"
+    },
+    {
+      "id": "R1-Mb",
+      "severity": "MAY",
+      "text": "送信中のコメント作成（sync_pending_review）は止めていない",
+      "reason": "変更の前からある問題。見送り"
+    },
+    {
+      "id": "R1-Mc",
+      "severity": "MAY",
+      "text": "入力を開いたまま別の PR のレビューに切り替えると、今の PR に送られる",
+      "reason": "変更の前からある問題。見送り"
+    },
+    {
+      "id": "R1-S1",
+      "severity": "SHOULD",
+      "text": "gh が返らないと、Neovim を再起動するまでその PR の送信が断られる",
+      "reason": "D-011。スコープ外に書いた"
+    }
+  ],
   "tasks": [
     {
       "id": "T1",
