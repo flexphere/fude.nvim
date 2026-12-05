@@ -2195,7 +2195,12 @@ there, or focuses the input pane (PR-level drafts). `d` on a draft row (list or
 thread pane) asks "Delete this draft?" and, on Yes, removes the stored draft
 without sending anything to GitHub: the row disappears at once, the
 ` Threads (<n>) ` count and the `draft` indicator in the diff follow, and a
-restored copy of it still unedited in the input pane is cleared. `d` deletes
+restored copy of it still unedited in the input pane is cleared. The diff
+indicator is updated even if the browser was closed while the question was
+open. If the draft could not be removed, an error is shown and the list is left
+as it was. When the input pane holds that same draft with unsent changes, `d`
+refuses with a warning and deletes nothing; submit or close the input first.
+`d` deletes
 only the draft of a `[draft]` row; a `✎draft` marker on an existing thread is
 not removed this way.
 Line/suggestion drafts match the full range, not just its ending line. If

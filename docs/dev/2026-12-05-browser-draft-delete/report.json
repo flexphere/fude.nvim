@@ -176,7 +176,8 @@
       "id": "AC19",
       "text": "下の入力欄に issue の下書きが復元され、その本文を書き換えた状態でその下書きの行で d を押したとき、vim.ui.select が呼ばれず、drafts.get で下書きが元の本文のまま残り、入力欄の本文も書き換えたまま残る",
       "verify": "auto",
-      "how": "tests/fude/comment_browser_spec.lua comment browser d on a draft row「refuses to delete a draft whose restored text was edited in the input pane」"
+      "how": "tests/fude/comment_browser_spec.lua comment browser d on a draft row「refuses to delete a draft whose restored text was edited in the input pane」",
+      "red": "fail"
     }
   ],
   "prd": {
@@ -520,19 +521,22 @@
           "id": "R1-1",
           "severity": "MUST",
           "text": "手を加えた PR コメントの下書きを d で消すと、0 件で閉じて本文が失われるか、別スレッドの返信として投稿されうる（comment_browser.lua delete_draft / rebuild）",
-          "response": "（対応中）"
+          "response": "直した（D-010。書き換え中の下書きの d を WARN で拒む。AC19 を追加）",
+          "commit": "639d6e8"
         },
         {
           "id": "R1-2",
           "severity": "SHOULD",
           "text": "確認のあいだに browser が閉じると diff の draft の印が残る",
-          "response": "（対応中）"
+          "response": "直した（印の再描画を closing の判定より前へ。テスト追加）",
+          "commit": "639d6e8"
         },
         {
           "id": "R1-3",
           "severity": "SHOULD",
           "text": "drafts.json の書き込みに失敗しても Draft deleted と出る",
-          "response": "（対応中）"
+          "response": "直した（remove のあと残っていれば ERROR。テスト追加）",
+          "commit": "639d6e8"
         },
         {
           "id": "R1-4",
