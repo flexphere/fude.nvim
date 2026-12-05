@@ -143,7 +143,7 @@ Not sure which command you need? `:FudeCommandPalette` opens a command palette l
 | `:FudeReviewScopePrev` | Move to previous review scope and open its first file (local mode: the same order in reverse, wraps around) |
 | `:FudeReviewStackSwitch` | Switch the review to another open PR of the current PR's GitHub stack (checks out the branch here, or `:cd`s to the worktree that already has it) |
 | `:FudeReviewOverview` | Show PR overview and PR-level comments (issue comments plus submitted review bodies such as Approve / Request changes summaries) |
-| `:FudeReviewListComments` | Browse all review and PR-level comments (including submitted review bodies) in 3-pane floating window; each review thread starts with the file path and line range (`lua/foo.lua:L10-L12`) and the code it comments on (outdated threads too), with line numbers, diff colours and syntax highlighting |
+| `:FudeReviewListComments` | Browse all review and PR-level comments (including submitted review bodies) in 3-pane floating window; each review thread starts with the file path and line range (`lua/foo.lua:L10-L12`) and the code it comments on (outdated threads too), with line numbers, diff colours and syntax highlighting; the selected thread stays selected after a refresh, reply, edit or delete, and the browser reopens on the thread it was last closed on (until `:FudeReviewStop`) |
 | `:FudeReviewSubmit` | Submit pending comments as a review (Comment/Approve/Request Changes) |
 | `:FudeReviewViewed` | Mark current file as viewed (synced to GitHub in PR review mode; an open side panel updates immediately) |
 | `:FudeReviewUnviewed` | Unmark current file as viewed (synced to GitHub in PR review mode; an open side panel updates immediately) |

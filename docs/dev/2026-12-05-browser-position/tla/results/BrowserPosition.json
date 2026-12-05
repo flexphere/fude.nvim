@@ -1,0 +1,20 @@
+{
+  "module": "BrowserPosition",
+  "config": "BrowserPosition.cfg",
+  "at": "2026-12-05T00:02:19+00:00",
+  "result": "violation",
+  "violation": {
+    "kind": "invariant",
+    "name": "NoStaleSaved",
+    "steps": 6,
+    "trace": "State 1: <Initial predicate>\n/\\ active = FALSE\n/\\ cur = 1\n/\\ br = << [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"],\n   [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"],\n   [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"] >>\n/\\ nchg = 0\n/\\ data = <<<<>>, <<>>>>\n/\\ ev = [kind |-> \"init\"]\n/\\ inflight = {}\n/\\ nreq = 0\n/\\ nextGen = 1\n/\\ stBr = <<0, 0>>\n/\\ started = {}\n/\\ saved = <<None, None>>\n\nState 2: <Start line 100, col 5 to line 105, col 72 of module BrowserPosition>\n/\\ active = TRUE\n/\\ cur = 1\n/\\ br = << [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"],\n   [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"],\n   [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"] >>\n/\\ nchg = 0\n/\\ data = <<<<<<1, 1>>, <<1, 2>>>>, <<>>>>\n/\\ ev = [kind |-> \"start\"]\n/\\ inflight = {}\n/\\ nreq = 0\n/\\ nextGen = 1\n/\\ stBr = <<0, 0>>\n/\\ started = {1}\n/\\ saved = <<None, None>>\n\nState 3: <OpenReq line 118, col 5 to line 123, col 79 of module BrowserPosition>\n/\\ active = TRUE\n/\\ cur = 1\n/\\ br = << [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"],\n   [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"],\n   [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"] >>\n/\\ nchg = 0\n/\\ data = <<<<<<1, 1>>, <<1, 2>>>>, <<>>>>\n/\\ ev = [kind |-> \"openreq\"]\n/\\ inflight = {[data |-> <<<<1, 1>>, <<1, 2>>>>, n |-> 0, sess |-> 1, kind |-> \"open\"]}\n/\\ nreq = 1\n/\\ nextGen = 1\n/\\ stBr = <<0, 0>>\n/\\ started = {1}\n/\\ saved = <<None, None>>\n\nState 4: <Stop line 110, col 5 to line 114, col 82 of module BrowserPosition>\n/\\ active = FALSE\n/\\ cur = 2\n/\\ br = << [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"],\n   [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"],\n   [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"] >>\n/\\ nchg = 0\n/\\ data = <<<<<<1, 1>>, <<1, 2>>>>, <<>>>>\n/\\ ev = [kind |-> \"stop\"]\n/\\ inflight = {[data |-> <<<<1, 1>>, <<1, 2>>>>, n |-> 0, sess |-> 1, kind |-> \"open\"]}\n/\\ nreq = 1\n/\\ nextGen = 1\n/\\ stBr = <<0, 0>>\n/\\ started = {1}\n/\\ saved = <<None, None>>\n\nState 5: <Next line 229, col 8 to line 229, col 56 of module BrowserPosition>\n/\\ active = FALSE\n/\\ cur = 2\n/\\ br = << [ entries |-> <<<<1, 1>>, <<1, 2>>>>,\n     idx |-> 1,\n     sess |-> 2,\n     status |-> \"open\" ],\n   [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"],\n   [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"] >>\n/\\ nchg = 0\n/\\ data = <<<<<<1, 1>>, <<1, 2>>>>, <<>>>>\n/\\ ev = [g |-> 1, kind |-> \"open\", savedPos |-> None]\n/\\ inflight = {}\n/\\ nreq = 1\n/\\ nextGen = 2\n/\\ stBr = <<0, 1>>\n/\\ started = {1}\n/\\ saved = <<None, None>>\n\nState 6: <Close line 91, col 5 to line 96, col 78 of module BrowserPosition>\n/\\ active = FALSE\n/\\ cur = 2\n/\\ br = << [ entries |-> <<<<1, 1>>, <<1, 2>>>>,\n     idx |-> 1,\n     sess |-> 2,\n     status |-> \"closed\" ],\n   [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"],\n   [entries |-> <<>>, idx |-> 1, sess |-> 0, status |-> \"none\"] >>\n/\\ nchg = 0\n/\\ data = <<<<<<1, 1>>, <<1, 2>>>>, <<>>>>\n/\\ ev = [ g |-> 1,\n  pos |-> [idx |-> 1, key |-> <<1, 1>>],\n  kind |-> \"close\",\n  wrote |-> TRUE ]\n/\\ inflight = {}\n/\\ nreq = 1\n/\\ nextGen = 2\n/\\ stBr = <<0, 0>>\n/\\ started = {1}\n/\\ saved = <<None, [idx |-> 1, key |-> <<1, 1>>]>>"
+  },
+  "states": {
+    "generated": 210,
+    "distinct": 184
+  },
+  "depth": 8,
+  "seconds": 1.1,
+  "detail": null,
+  "error": null
+}

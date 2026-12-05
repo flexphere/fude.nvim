@@ -528,3 +528,242 @@ describe("comment browser open helpers", function()
 		assert.are.same({}, browser_mod.find_thread_comments(nil, issues))
 	end)
 end)
+
+describe("comment browser position helpers", function()
+	it("find_entry_key identifies review threads, the PR-level entry and draft rows", function()
+		assert.are.equal("review:1", browser_mod.find_entry_key({ type = "review", thread_key = 1 }))
+		assert.are.equal("review:u-1", browser_mod.find_entry_key({ type = "review", thread_key = "u-1" }))
+		assert.are.equal("issue", browser_mod.find_entry_key({ type = "issue" }))
+		assert.are.equal("draft:k", browser_mod.find_entry_key({ type = "draft", draft_key = "k" }))
+		assert.is_nil(browser_mod.find_entry_key({ type = "review" }))
+		assert.is_nil(browser_mod.find_entry_key({ type = "draft" }))
+		assert.is_nil(browser_mod.find_entry_key(nil))
+	end)
+
+	it("build_entry_position records the key, location and row of the selected entry", function()
+		local entries = {
+			{ type = "issue" },
+			{ type = "review", thread_key = 7, path = "a.lua", start_line = 2, line = 4 },
+		}
+		assert.are.same({
+			key = "review:7",
+			type = "review",
+			path = "a.lua",
+			start_line = 2,
+			line = 4,
+			index = 2,
+		}, browser_mod.build_entry_position(entries, 2))
+		assert.is_nil(browser_mod.build_entry_position(entries, 3))
+		assert.is_nil(browser_mod.build_entry_position(entries, nil))
+		assert.is_nil(browser_mod.build_entry_position(nil, 1))
+	end)
+
+	describe("find_position_index", function()
+		local entries = {
+			{ type = "review", thread_key = 3, path = "b.lua", line = 9 },
+			{ type = "issue" },
+			{ type = "review", thread_key = 1, path = "a.lua", start_line = 2, line = 4 },
+			{ type = "review", thread_key = 5, path = "c.lua", line = 1 },
+			{ type = "review", thread_key = 6, path = "c.lua", line = 1 },
+		}
+
+		it("finds the entry with the same key wherever it moved", function()
+			assert.are.equal(3, browser_mod.find_position_index(entries, { key = "review:1", index = 1 }))
+			assert.are.equal(2, browser_mod.find_position_index(entries, { key = "issue", index = 5 }))
+		end)
+
+		it("falls back to the only review entry on the same path and line range", function()
+			local position = { key = "review:99", type = "review", path = "a.lua", start_line = 2, line = 4, index = 1 }
+			assert.are.equal(3, browser_mod.find_position_index(entries, position))
+			-- Same path and last line, different range: not the same thread
+			position.start_line = nil
+			assert.are.equal(1, browser_mod.find_position_index(entries, position))
+		end)
+
+		it("does not guess between several review entries on the same location", function()
+			local position = { key = "review:99", type = "review", path = "c.lua", line = 1, index = 2 }
+			assert.are.equal(2, browser_mod.find_position_index(entries, position))
+		end)
+
+		it("selects the PR-level entry for a PR-level draft row that was posted", function()
+			local position = { key = "draft:k", type = "draft", kind = "issue", index = 5 }
+			assert.are.equal(2, browser_mod.find_position_index(entries, position))
+		end)
+
+		it("clamps the previous row when nothing identifies the entry", function()
+			assert.are.equal(5, browser_mod.find_position_index(entries, { key = "review:99", index = 8 }))
+			assert.are.equal(1, browser_mod.find_position_index(entries, { index = 0 }))
+			assert.are.equal(4, browser_mod.find_position_index(entries, { key = "draft:x", type = "draft", index = 4 }))
+		end)
+
+		it("selects the first row without a position and nothing in an empty list", function()
+			assert.are.equal(1, browser_mod.find_position_index(entries, nil))
+			assert.is_nil(browser_mod.find_position_index({}, { key = "issue", index = 1 }))
+		end)
+	end)
+end)
+
+describe("comment browser keeps the selected thread", function()
+	local notified, pending
+
+	-- A (id 1, older) and B (id 2, newer): the list shows B, then A
+	local function set_comments(list)
+		config.state.comments = list
+		config.state.comment_map = data.build_comment_map(list)
+	end
+	local A = { id = 1, path = "a.lua", line = 3, body = "A", user = { login = "me" }, created_at = "2026-01-01" }
+	local B = { id = 2, path = "b.lua", line = 5, body = "B", user = { login = "me" }, created_at = "2026-01-02" }
+	local A_REPLY = {
+		id = 3,
+		path = "a.lua",
+		line = 3,
+		in_reply_to_id = 1,
+		body = "A reply",
+		user = { login = "me" },
+		created_at = "2026-01-03",
+	}
+
+	local function start_session()
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 42
+		config.state.github_user = "me"
+		set_comments({ A, B })
+	end
+
+	before_each(function()
+		config.setup({ drafts = { enabled = false } })
+		start_session()
+		notified = {}
+		pending = nil
+		helpers.mock(require("fude.diff"), "get_repo_root", function()
+			return "/repo"
+		end)
+		-- pending == nil: answer at once; a table: queue the callback
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			if pending then
+				table.insert(pending, cb)
+			else
+				cb({})
+			end
+		end)
+		helpers.mock(vim, "notify", function(msg)
+			table.insert(notified, msg)
+		end)
+	end)
+
+	after_each(function()
+		browser_mod.close()
+		helpers.cleanup()
+	end)
+
+	local function select_row(browser, idx)
+		vim.api.nvim_set_current_win(browser.left_win)
+		vim.api.nvim_win_set_cursor(browser.left_win, { idx, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = browser.left_buf })
+	end
+
+	local function selected(browser)
+		local entry = browser.entries[browser.current_entry_idx]
+		return entry and entry.thread_key, vim.api.nvim_win_get_cursor(browser.left_win)[1]
+	end
+
+	it("keeps the thread selected when a reply moves it to the top on refresh", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, 2)
+		assert.are.equal(1, (selected(browser)))
+		set_comments({ A, B, A_REPLY })
+		press(browser.left_buf, "R")
+		local key, row = selected(browser)
+		assert.are.equal(1, key)
+		assert.are.equal(1, row)
+		local body = table.concat(vim.api.nvim_buf_get_lines(browser.upper_buf, 0, -1, false), "\n")
+		assert.is_truthy(body:find("A reply", 1, true))
+	end)
+
+	it("keeps the row the cursor moved to while the refresh was in flight", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		assert.are.equal(2, (selected(browser)))
+		pending = {}
+		press(browser.left_buf, "R")
+		select_row(browser, 2)
+		pending[1]({})
+		assert.are.equal(1, (selected(browser)))
+	end)
+
+	it("reopens on the thread it was closed on, even after the list was re-sorted", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, 2)
+		press(browser.left_buf, "q")
+		assert.is_nil(config.state.comment_browser)
+		assert.are.equal("review:1", config.state.comment_browser_position.key)
+		-- Same list: the same row, not the first one
+		browser_mod.open()
+		local reopened = config.state.comment_browser
+		local key, row = selected(reopened)
+		assert.are.equal(1, key)
+		assert.are.equal(2, row)
+		local body = table.concat(vim.api.nvim_buf_get_lines(reopened.upper_buf, 0, -1, false), "\n")
+		assert.is_truthy(body:find("A", 1, true))
+		press(reopened.left_buf, "q")
+		-- A reply moved A to the top: still A, not the row it was on
+		set_comments({ A, B, A_REPLY })
+		browser_mod.open()
+		key, row = selected(config.state.comment_browser)
+		assert.are.equal(1, key)
+		assert.are.equal(1, row)
+	end)
+
+	it("a refresh answered after the browser closed leaves the reopened browser and position alone", function()
+		browser_mod.open()
+		local first = config.state.comment_browser
+		select_row(first, 2)
+		pending = {}
+		press(first.left_buf, "R")
+		browser_mod.close()
+		local saved = config.state.comment_browser_position
+		browser_mod.open()
+		pending[2]({})
+		local second = config.state.comment_browser
+		assert.are_not.equal(first, second)
+		-- The old response sees no comments at all
+		set_comments({})
+		pending[1]({})
+		assert.are.equal(second, config.state.comment_browser)
+		assert.is_true(vim.api.nvim_win_is_valid(second.left_win))
+		assert.are.equal(saved, config.state.comment_browser_position)
+		assert.are.same({}, notified)
+	end)
+
+	it("a browser left open across :FudeReviewStop does not hand its thread to the next session", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, 2)
+		config.reset_state()
+		vim.api.nvim_win_close(browser.left_win, true)
+		assert.is_false(vim.api.nvim_win_is_valid(browser.upper_win))
+		assert.is_nil(config.state.comment_browser_position)
+	end)
+
+	it("drops an open response that arrives after stop -> start", function()
+		pending = {}
+		browser_mod.open()
+		config.reset_state()
+		start_session()
+		pending[1]({})
+		assert.is_nil(config.state.comment_browser)
+		assert.is_nil(config.state.comment_browser_position)
+	end)
+
+	it("forgets the position on :FudeReviewStop", function()
+		browser_mod.open()
+		select_row(config.state.comment_browser, 2)
+		browser_mod.close()
+		assert.is_not_nil(config.state.comment_browser_position)
+		config.reset_state()
+		assert.is_nil(config.state.comment_browser_position)
+	end)
+end)

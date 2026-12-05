@@ -1037,6 +1037,25 @@ describe("build_comment_browser_entries", function()
 		assert.are.equal(20, entries[1].lnum)
 	end)
 
+	it("gives each review thread its root's ID as a thread_key that survives the root's deletion", function()
+		local input = {
+			{ id = 1, path = "a.lua", line = 5, body = "root", created_at = "2026-01-01" },
+			{ id = 2, path = "a.lua", line = 5, in_reply_to_id = 1, body = "reply", created_at = "2026-01-02" },
+			{ id = "u-1", path = "b.lua", line = 3, body = "local", created_at = "2026-01-03" },
+		}
+		local entries =
+			data.build_comment_browser_entries(data.build_comment_map(input), {}, "/repo", id_fn, nil, nil, input)
+		local keys = {}
+		for _, e in ipairs(entries) do
+			keys[e.path] = e.thread_key
+		end
+		assert.are.same({ ["a.lua"] = 1, ["b.lua"] = "u-1" }, keys)
+		-- The root is deleted: the surviving reply keeps the thread's key
+		local after = { input[2] }
+		local again = data.build_comment_browser_entries(data.build_comment_map(after), {}, "/repo", id_fn, nil, nil, after)
+		assert.are.equal(1, again[1].thread_key)
+	end)
+
 	it("returns empty for no comments and no issue comments", function()
 		local entries = data.build_comment_browser_entries({}, {}, "/repo", id_fn, nil, nil)
 		assert.are.equal(0, #entries)
@@ -1834,6 +1853,13 @@ describe("merge_draft_entries", function()
 				assert.are.equal(e.comments[1].id == 2, e.has_draft == true)
 			end
 		end
+	end)
+
+	it("carries the drafts.json key on a synthesized draft row", function()
+		local entries = data.merge_draft_entries({}, {
+			{ key = "o/r#1:line:a.lua:3:3", kind = "line", path = "a.lua", start_line = 3, saved_at = "2099-01-01" },
+		}, "/repo", fmt)
+		assert.are.equal("o/r#1:line:a.lua:3:3", entries[1].draft_key)
 	end)
 
 	it("marks an existing thread entry that has a reply draft (no new row)", function()

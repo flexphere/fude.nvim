@@ -260,6 +260,7 @@ M.state = {
 	reply_window = nil,
 	github_user = nil, -- Authenticated GitHub username (for ownership check)
 	comment_browser = nil, -- 3-pane comment browser window state
+	comment_browser_position = nil, -- Entry the comment browser was last closed on (comment_browser.build_entry_position)
 	current_comment_style = nil, -- Runtime override for comment_style (nil = use opts.comment_style)
 	show_resolved = nil, -- Runtime override for resolved comment visibility in the editor (nil = visible)
 	reload_timer = nil, -- vim.uv.new_timer() handle for auto-reload
@@ -327,6 +328,7 @@ function M.reset_state()
 		reply_window = nil,
 		github_user = nil,
 		comment_browser = nil,
+		comment_browser_position = nil,
 		current_comment_style = nil,
 		show_resolved = nil,
 		reload_timer = nil,

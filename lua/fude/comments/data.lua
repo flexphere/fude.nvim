@@ -681,6 +681,9 @@ function M.build_comment_browser_entries(
 		local author = type(first.user) == "table" and first.user.login or "unknown"
 		table.insert(entries, {
 			type = "review",
+			-- Stable across refreshes (the root's ID, or a deleted root's ID), so the
+			-- browser can keep the selected thread; nil for a comment without an ID.
+			thread_key = (type(key) == "number" or type(key) == "string") and key or nil,
 			path = path,
 			line = line,
 			start_line = start_line,
@@ -914,6 +917,8 @@ function M.merge_draft_entries(entries, drafts_list, repo_root, format_date_fn)
 				last_date = format_date_fn(d.saved_at or ""),
 				body = d.body,
 				has_draft = true,
+				-- drafts.json key, so the browser can keep a selected draft row
+				draft_key = d.key,
 			}
 			if d.kind == "line" or d.kind == "suggest" then
 				entry.path = d.path
