@@ -231,7 +231,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「a refused body does not overwrite the draft of the submit in flight」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "mutation": "killed"
     }
   ],
   "verification": {

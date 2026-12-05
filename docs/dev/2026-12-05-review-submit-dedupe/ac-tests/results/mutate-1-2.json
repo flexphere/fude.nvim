@@ -1,0 +1,101 @@
+{
+  "mode": "mutate",
+  "at": "2026-12-05T10:52:21+09:00",
+  "results": [
+    {
+      "ac": "AC1",
+      "mutation": "killed",
+      "detail": "exit 1: tself\t\n\u001b[32mSuccess\u001b[0m\t||\t:FudeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t31\t\n\u001b[31mFailed : \u001b[0m\t5\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nStarting..."
+    },
+    {
+      "ac": "AC2",
+      "mutation": "killed",
+      "detail": "exit 1: udeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC3",
+      "mutation": "killed",
+      "detail": "exit 1: vim-exp2-324-c/tests/fude/sync_integration_spec.lua:1881>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t66\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC4",
+      "mutation": "killed",
+      "detail": "exit 1: ー\t\n\u001b[32mSuccess\u001b[0m\t||\treview submit dedupe state machine 状態機械: 4 つの違反の手順のどの手の後も、同じ PR の送信は同時に 1 つ以下\t\n\t\n\u001b[32mSuccess: \u001b[0m\t73\t\n\u001b[31mFailed : \u001b[0m\t3\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nStarting..."
+    },
+    {
+      "ac": "AC5",
+      "mutation": "killed",
+      "detail": "exit 1: udeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC6",
+      "mutation": "killed",
+      "detail": "exit 1: udeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t34\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC7",
+      "mutation": "killed",
+      "detail": "exit 1: udeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t32\t\n\u001b[31mFailed : \u001b[0m\t4\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC8",
+      "mutation": "killed",
+      "detail": "exit 1: nvim-exp2-324-c/tests/fude/sync_integration_spec.lua:1881>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t74\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC9",
+      "mutation": "killed",
+      "detail": "exit 1:  submit dedupe state machine 状態機械: 4 つの違反の手順のどの手の後も、同じ PR の送信は同時に 1 つ以下\t\n\t\n\u001b[32mSuccess: \u001b[0m\t75\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC10",
+      "mutation": "killed",
+      "detail": "exit 1:  submit dedupe state machine 状態機械: 4 つの違反の手順のどの手の後も、同じ PR の送信は同時に 1 つ以下\t\n\t\n\u001b[32mSuccess: \u001b[0m\t75\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC11",
+      "mutation": "killed",
+      "detail": "exit 1:  submit dedupe state machine 状態機械: 4 つの違反の手順のどの手の後も、同じ PR の送信は同時に 1 つ以下\t\n\t\n\u001b[32mSuccess: \u001b[0m\t75\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC12",
+      "mutation": "killed",
+      "detail": "exit 1: nvim-exp2-324-c/tests/fude/sync_integration_spec.lua:1881>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t74\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC13",
+      "mutation": "killed",
+      "detail": "exit 1:  submit dedupe state machine 状態機械: 4 つの違反の手順のどの手の後も、同じ PR の送信は同時に 1 つ以下\t\n\t\n\u001b[32mSuccess: \u001b[0m\t74\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC14",
+      "mutation": "killed",
+      "detail": "exit 1: vim-exp2-324-c/tests/fude/sync_integration_spec.lua:1881>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t66\t\n\u001b[31mFailed : \u001b[0m\t10\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC15",
+      "mutation": "killed",
+      "detail": "exit 1:  submit dedupe state machine 状態機械: 4 つの違反の手順のどの手の後も、同じ PR の送信は同時に 1 つ以下\t\n\t\n\u001b[32mSuccess: \u001b[0m\t74\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC17",
+      "mutation": "killed",
+      "detail": "exit 1: udeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC18",
+      "mutation": "killed",
+      "detail": "exit 1: udeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC19",
+      "mutation": "killed",
+      "detail": "exit 1: udeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t35\t\n\u001b[31mFailed : \u001b[0m\t1\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC20",
+      "mutation": "killed",
+      "detail": "exit 1: udeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t34\t\n\u001b[31mFailed : \u001b[0m\t2\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Review submitted\nfude.nvim: Loaded 0 comments\nStarting..."
+    }
+  ]
+}
