@@ -1,0 +1,35 @@
+{
+  "slug": "browser-draft-delete",
+  "title": "comment browser から下書きを削除する",
+  "branch": "exp2/251-c",
+  "worktree": "/Users/ankh/ghq/github.com/flexphere/fude.nvim-exp2-251-c",
+  "phase": "prd_approval",
+  "phase_history": [
+    {
+      "phase": "hearing",
+      "at": "2026-12-05T10:02:02+09:00"
+    },
+    {
+      "phase": "prd_approval",
+      "at": "2026-12-05T10:34:08+09:00"
+    }
+  ],
+  "hearing": {
+    "questions_asked": 4,
+    "prd_drafts": 1,
+    "ac_checks": 2,
+    "ac_check_findings": 5
+  },
+  "agents": {
+    "reviewer": "a5d954c78aeee109a",
+    "judge": null,
+    "model": "a23a7ceab7e37f1a9"
+  },
+  "review_outcomes": [],
+  "pr": {
+    "number": null,
+    "url": null
+  },
+  "revision": 1,
+  "report_url": null
+}

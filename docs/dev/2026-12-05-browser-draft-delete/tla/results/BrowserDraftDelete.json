@@ -1,0 +1,15 @@
+{
+  "module": "BrowserDraftDelete",
+  "config": "docs/dev/2026-12-05-browser-draft-delete/tla/BrowserDraftDelete.cfg",
+  "at": "2026-12-05T01:19:52+00:00",
+  "result": "ok",
+  "violation": null,
+  "states": {
+    "generated": 2717134,
+    "distinct": 876744
+  },
+  "depth": 31,
+  "seconds": 521.7,
+  "detail": null,
+  "error": null
+}

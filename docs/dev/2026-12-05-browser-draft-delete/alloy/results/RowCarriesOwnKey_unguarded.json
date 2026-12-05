@@ -1,0 +1,59 @@
+{
+  "module": "DraftRowKey",
+  "at": "2026-12-05T01:15:09+00:00",
+  "result": "violation",
+  "commands": [
+    {
+      "name": "RowCarriesOwnKey_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4"
+    }
+  ],
+  "violation": {
+    "kind": "counterexample",
+    "command": "RowCarriesOwnKey_unguarded",
+    "instance": {
+      "skolems": {
+        "$RowCarriesOwnKey_unguarded_r": {
+          "arity": 1,
+          "data": [
+            [
+              "DraftRow$0"
+            ]
+          ]
+        }
+      },
+      "values": {
+        "0": {},
+        "1": {},
+        "2": {},
+        "3": {},
+        "CommentId$3": {},
+        "Draft$3": {
+          "key": []
+        },
+        "DraftRow$3": {
+          "src": []
+        },
+        "EditK$0": {},
+        "IssueK$0": {},
+        "Key$3": {
+          "path": [],
+          "kind": [],
+          "el": [],
+          "sl": [],
+          "cid": []
+        },
+        "LineK$0": {},
+        "Path$3": {},
+        "ReplyK$0": {},
+        "SuggestK$0": {}
+      }
+    },
+    "text": "---Trace---\n------State 0 (loop)-------\nuniv={LineK$0, SuggestK$0, IssueK$0, ReplyK$0, EditK$0, Path$0, CommentId$0, Key$0, Draft$0, DraftRow$0, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nInt={-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nseq/Int={0, 1, 2, 3}\nString={}\nnone={}\nthis/LineK={LineK$0}\nthis/SuggestK={SuggestK$0}\nthis/IssueK={IssueK$0}\nthis/ReplyK={ReplyK$0}\nthis/EditK={EditK$0}\nthis/Kind={LineK$0, SuggestK$0, IssueK$0, ReplyK$0, EditK$0}\nthis/Path={Path$0}\nthis/CommentId={CommentId$0}\nthis/Key={Key$0}\nthis/Key<:kind={Key$0->LineK$0}\nthis/Key<:path={Key$0->Path$0}\nthis/Key<:sl={Key$0->6}\nthis/Key<:el={Key$0->7}\nthis/Key<:cid={}\nthis/Draft={Draft$0}\nthis/Draft<:key={Draft$0->Key$0}\nthis/ReviewEntry={}\nthis/ReviewEntry<:epath={}\nthis/ReviewEntry<:eline={}\nthis/ReviewEntry<:estart={}\nthis/IssueEntry={}\nthis/Entry={}\nthis/Entry<:comments={}\nthis/DraftRow={DraftRow$0}\nthis/DraftRow<:src={DraftRow$0->Draft$0}\nskolem $RowCarriesOwnKey_unguarded_r={DraftRow$0}\n\n"
+  },
+  "seconds": 9.8,
+  "detail": null,
+  "error": null
+}

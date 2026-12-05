@@ -1,0 +1,56 @@
+{
+  "module": "DraftRowKey",
+  "at": "2026-12-05T01:14:57+00:00",
+  "result": "ok",
+  "commands": [
+    {
+      "name": "RowCarriesOwnKey",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4"
+    },
+    {
+      "name": "RowCarriesOwnKey_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4",
+      "expected": true
+    },
+    {
+      "name": "RowKeysDistinct",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4"
+    },
+    {
+      "name": "RowKeysDistinct_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4",
+      "expected": true
+    },
+    {
+      "name": "MatchedKeyNotOnRow",
+      "type": "check",
+      "result": "holds",
+      "scope": "for 4"
+    },
+    {
+      "name": "MatchedKeyNotOnRow_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4",
+      "expected": true
+    },
+    {
+      "name": "RangedRowAndMatchedDraft",
+      "type": "run",
+      "result": "instance",
+      "scope": "for 4"
+    }
+  ],
+  "violation": null,
+  "seconds": 11.0,
+  "detail": null,
+  "error": null
+}

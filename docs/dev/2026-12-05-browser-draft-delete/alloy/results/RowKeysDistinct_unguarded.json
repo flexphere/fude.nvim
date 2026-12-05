@@ -1,0 +1,80 @@
+{
+  "module": "DraftRowKey",
+  "at": "2026-12-05T01:15:18+00:00",
+  "result": "violation",
+  "commands": [
+    {
+      "name": "RowKeysDistinct_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4"
+    }
+  ],
+  "violation": {
+    "kind": "counterexample",
+    "command": "RowKeysDistinct_unguarded",
+    "instance": {
+      "skolems": {
+        "$RowKeysDistinct_unguarded_r1": {
+          "arity": 1,
+          "data": [
+            [
+              "DraftRow$1"
+            ]
+          ]
+        },
+        "$RowKeysDistinct_unguarded_r2": {
+          "arity": 1,
+          "data": [
+            [
+              "DraftRow$0"
+            ]
+          ]
+        }
+      },
+      "values": {
+        "0": {},
+        "1": {},
+        "2": {},
+        "3": {},
+        "CommentId$3": {},
+        "Draft$2": {
+          "key": []
+        },
+        "Draft$3": {
+          "key": []
+        },
+        "DraftRow$2": {
+          "src": []
+        },
+        "DraftRow$3": {
+          "src": []
+        },
+        "EditK$0": {},
+        "IssueK$0": {},
+        "Key$2": {
+          "path": [],
+          "kind": [],
+          "el": [],
+          "sl": [],
+          "cid": []
+        },
+        "Key$3": {
+          "path": [],
+          "kind": [],
+          "el": [],
+          "sl": [],
+          "cid": []
+        },
+        "LineK$0": {},
+        "Path$3": {},
+        "ReplyK$0": {},
+        "SuggestK$0": {}
+      }
+    },
+    "text": "---Trace---\n------State 0 (loop)-------\nuniv={LineK$0, SuggestK$0, IssueK$0, ReplyK$0, EditK$0, Path$0, CommentId$0, Key$0, Key$1, Draft$0, Draft$1, DraftRow$0, DraftRow$1, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nInt={-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nseq/Int={0, 1, 2, 3}\nString={}\nnone={}\nthis/LineK={LineK$0}\nthis/SuggestK={SuggestK$0}\nthis/IssueK={IssueK$0}\nthis/ReplyK={ReplyK$0}\nthis/EditK={EditK$0}\nthis/Kind={LineK$0, SuggestK$0, IssueK$0, ReplyK$0, EditK$0}\nthis/Path={Path$0}\nthis/CommentId={CommentId$0}\nthis/Key={Key$0, Key$1}\nthis/Key<:kind={Key$0->LineK$0, Key$1->LineK$0}\nthis/Key<:path={Key$0->Path$0, Key$1->Path$0}\nthis/Key<:sl={Key$0->1, Key$1->1}\nthis/Key<:el={Key$0->1, Key$1->7}\nthis/Key<:cid={}\nthis/Draft={Draft$0, Draft$1}\nthis/Draft<:key={Draft$0->Key$1, Draft$1->Key$0}\nthis/ReviewEntry={}\nthis/ReviewEntry<:epath={}\nthis/ReviewEntry<:eline={}\nthis/ReviewEntry<:estart={}\nthis/IssueEntry={}\nthis/Entry={}\nthis/Entry<:comments={}\nthis/DraftRow={DraftRow$0, DraftRow$1}\nthis/DraftRow<:src={DraftRow$0->Draft$1, DraftRow$1->Draft$0}\nskolem $RowKeysDistinct_unguarded_r1={DraftRow$1}\nskolem $RowKeysDistinct_unguarded_r2={DraftRow$0}\n\n"
+  },
+  "seconds": 4.0,
+  "detail": null,
+  "error": null
+}
