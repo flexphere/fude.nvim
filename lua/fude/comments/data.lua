@@ -910,6 +910,7 @@ function M.merge_draft_entries(entries, drafts_list, repo_root, format_date_fn)
 			local entry = {
 				type = "draft",
 				kind = d.kind,
+				draft_key = d.key,
 				last_ts = d.saved_at or "",
 				last_date = format_date_fn(d.saved_at or ""),
 				body = d.body,
