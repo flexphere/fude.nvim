@@ -737,6 +737,100 @@ describe("sync integration", function()
 			assert.is_nil(config.state.pending_review_id)
 			assert.are.same({}, config.state.pending_comments)
 		end)
+
+		describe("while a submission is in flight", function()
+			local IN_FLIGHT = "A review submission is already in progress"
+			local posts
+
+			before_each(function()
+				posts = {}
+				local gh = require("fude.gh")
+				helpers.mock(gh, "create_review", function(_, _, _, _, _, callback)
+					table.insert(posts, callback)
+				end)
+				helpers.mock(gh, "submit_review", function(_, _, _, _, callback)
+					table.insert(posts, callback)
+				end)
+				helpers.mock_gh({
+					["api:repos/{owner}/{repo}/pulls/42/comments"] = {},
+				})
+				config.state.active = true
+				config.state.pr_number = 42
+			end)
+
+			local function submit()
+				local result = { called = false }
+				sync.submit_as_review("APPROVE", nil, function(err)
+					result.called = true
+					result.err = err
+				end)
+				return result
+			end
+
+			it("sends one POST for a new review and refuses the second submit", function()
+				local first = submit()
+				local second = submit()
+				assert.are.equal(1, #posts)
+				assert.is_true(second.called)
+				assert.are.equal(IN_FLIGHT, second.err)
+				assert.is_false(first.called)
+			end)
+
+			it("sends one POST for a pending review and refuses the second submit", function()
+				config.state.pending_review_id = 100
+				submit()
+				local second = submit()
+				assert.are.equal(1, #posts)
+				assert.are.equal(IN_FLIGHT, second.err)
+			end)
+
+			it("accepts a new submit after the first one succeeded", function()
+				local first = submit()
+				posts[1](nil, { id = 1 })
+				assert.is_true(first.called)
+				assert.is_nil(first.err)
+				local again = submit()
+				assert.are.equal(2, #posts)
+				assert.is_false(again.called)
+			end)
+
+			it("accepts a new submit after a pending review submission failed", function()
+				config.state.pending_review_id = 100
+				local first = submit()
+				posts[1]("HTTP 422", nil)
+				assert.are.equal("HTTP 422", first.err)
+				submit()
+				assert.are.equal(2, #posts)
+			end)
+
+			it("accepts a new submit after the first one failed", function()
+				local first = submit()
+				posts[1]("HTTP 502", nil)
+				assert.are.equal("HTTP 502", first.err)
+				submit()
+				assert.are.equal(2, #posts)
+			end)
+
+			it("does not block a new session when the state is reset during the request", function()
+				submit()
+				config.reset_state()
+				config.state.active = true
+				config.state.pr_number = 42
+				local again = submit()
+				assert.are.equal(2, #posts)
+				assert.is_false(again.called)
+			end)
+
+			it("does not take the guard when validation fails", function()
+				local refused = { called = false }
+				sync.submit_as_review("COMMENT", nil, function(err)
+					refused.err = err
+				end)
+				assert.are.equal("Review body is required for COMMENT", refused.err)
+				submit()
+				assert.are.equal(1, #posts)
+			end)
+		end)
 	end)
 
 	describe("sync_pending_review", function()

@@ -176,6 +176,10 @@ local function submit_review()
 		vim.notify("fude.nvim: Local review has no submit step (comments are saved immediately)", vim.log.levels.WARN)
 		return
 	end
+	if config.state.submitting_review then
+		vim.notify("fude.nvim: " .. require("fude.comments.sync").SUBMIT_IN_FLIGHT_ERROR, vim.log.levels.WARN)
+		return
+	end
 
 	local ui = require("fude.ui")
 	local comments = require("fude.comments")
@@ -207,8 +211,6 @@ local function submit_review()
 				return
 			end
 			-- Step 3: Submit review. "cancel"/"discard" skip the body as before.
-			-- The input is already closed, so :FudeReviewSubmit can be reopened
-			-- and a new draft saved while the request is in flight; keep that one.
 			local draft_snapshot = drafts.revision(draft_key)
 			comments.submit_as_review(event, body, function(err)
 				if err then

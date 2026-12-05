@@ -4,6 +4,8 @@ local gh = require("fude.gh")
 local data = require("fude.comments.data")
 local is_null = require("fude.util").is_null
 
+M.SUBMIT_IN_FLIGHT_ERROR = "A review submission is already in progress"
+
 --- Apply per-thread info (outdated/resolved) from thread_info_map to comments.
 --- Note: We intentionally do NOT set original_line here to prevent outdated comments
 --- from appearing in comment_map (and thus being displayed at wrong positions in the editor).
@@ -299,10 +301,16 @@ function M.submit_as_review(event, body, callback)
 		callback("Not active")
 		return
 	end
+	if state.submitting_review then
+		callback(M.SUBMIT_IN_FLIGHT_ERROR)
+		return
+	end
 
 	-- If we have a pending review on GitHub, submit it
 	if state.pending_review_id then
+		state.submitting_review = true
 		gh.submit_review(state.pr_number, state.pending_review_id, event, body, function(err, _)
+			state.submitting_review = false
 			if err then
 				callback(err)
 				return
@@ -335,7 +343,9 @@ function M.submit_as_review(event, body, callback)
 		return
 	end
 
+	state.submitting_review = true
 	gh.create_review(state.pr_number, sha, body, event, {}, function(err, _)
+		state.submitting_review = false
 		if err then
 			callback(err)
 			return

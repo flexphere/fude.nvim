@@ -384,6 +384,23 @@ describe("FudeReviewSubmit review body drafts", function()
 		assert.equals("newer", drafts.get(key))
 	end)
 
+	it("refuses with a WARN while a submission is in flight", function()
+		config.state.submitting_review = true
+		local picker_opened = false
+		local notes = {}
+		helpers.mock(ui, "select_review_event", function()
+			picker_opened = true
+		end)
+		helpers.mock(vim, "notify", function(msg, level)
+			table.insert(notes, { msg = msg, level = level })
+		end)
+		run_submit()
+		assert.is_false(picker_opened)
+		assert.same({
+			{ msg = "fude.nvim: A review submission is already in progress", level = vim.log.levels.WARN },
+		}, notes)
+	end)
+
 	it("discard drops the draft and submits without a body", function()
 		drafts.set(drafts.current_key("review"), "saved body")
 		submit_with(nil, "discard")
