@@ -181,6 +181,14 @@ local function submit_review()
 	local comments = require("fude.comments")
 	local drafts = require("fude.drafts")
 
+	-- Refused here too so the user does not fill in a body that
+	-- submit_as_review would then refuse (it is the check that counts: a body
+	-- input opened before the first submit can still reach it).
+	if comments.is_submitting() then
+		vim.notify("fude.nvim: " .. comments.SUBMIT_IN_PROGRESS_ERROR, vim.log.levels.WARN)
+		return
+	end
+
 	-- Step 1: Select review event type
 	ui.select_review_event(function(event)
 		if not event then
@@ -211,12 +219,24 @@ local function submit_review()
 			-- and a new draft saved while the request is in flight; keep that one.
 			local draft_snapshot = drafts.revision(draft_key)
 			comments.submit_as_review(event, body, function(err)
-				if err then
+				if err == comments.SUBMIT_IN_PROGRESS_ERROR then
+					-- Nothing was sent; keep the typed body so it is not lost.
+					if body and draft_key and drafts.enabled() then
+						drafts.set(draft_key, body)
+						err = err .. " (body saved as a draft)"
+					end
+					vim.notify("fude.nvim: " .. err, vim.log.levels.WARN)
+					return
+				elseif err then
 					vim.notify("fude.nvim: " .. err, vim.log.levels.ERROR)
 					return
 				end
 				drafts.remove_if_unchanged(draft_key, draft_snapshot)
 				vim.notify("fude.nvim: Review submitted", vim.log.levels.INFO)
+			end, function()
+				-- Shown while GitHub answers, so the wait does not look like
+				-- nothing happened (and invite a second submit).
+				vim.notify("fude.nvim: Submitting review...", vim.log.levels.INFO)
 			end)
 		end, {
 			title = " Review Body (optional) ",
