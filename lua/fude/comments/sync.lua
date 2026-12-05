@@ -286,6 +286,27 @@ function M.fetch_pr_level_comments(pr_number, callback)
 	end
 end
 
+--- Error reported to a submit_as_review call refused while another
+--- submission is in flight.
+M.SUBMIT_IN_PROGRESS_ERROR = "Review submission already in progress"
+
+--- Whether a review submission (create_review / submit_review) has been
+--- sent and its gh answer has not arrived yet. Module-local rather than in
+--- `config.state`, so `reset_state()` (a review stop / start while the
+--- request is in flight) cannot drop the guard and let a second review out.
+local submitting = false
+
+--- Whether a review submission is in flight (sent, no gh answer yet).
+--- @return boolean
+function M.is_submitting()
+	return submitting
+end
+
+--- Forget an in-flight submission (tests only).
+function M._reset_submitting()
+	submitting = false
+end
+
 --- Submit pending review or create a new review with event and body.
 --- If a pending review exists on GitHub, submits it (with or without comments).
 --- Otherwise, creates a new review. APPROVE works without body; COMMENT and
@@ -299,10 +320,16 @@ function M.submit_as_review(event, body, callback)
 		callback("Not active")
 		return
 	end
+	if submitting then
+		callback(M.SUBMIT_IN_PROGRESS_ERROR)
+		return
+	end
 
 	-- If we have a pending review on GitHub, submit it
 	if state.pending_review_id then
+		submitting = true
 		gh.submit_review(state.pr_number, state.pending_review_id, event, body, function(err, _)
+			submitting = false
 			if err then
 				callback(err)
 				return
@@ -335,7 +362,9 @@ function M.submit_as_review(event, body, callback)
 		return
 	end
 
+	submitting = true
 	gh.create_review(state.pr_number, sha, body, event, {}, function(err, _)
+		submitting = false
 		if err then
 			callback(err)
 			return

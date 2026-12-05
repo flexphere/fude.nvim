@@ -1,0 +1,81 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T10:11:41+09:00",
+  "results": [
+    {
+      "ac": "AC1",
+      "red": "fail",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t67\t\n\u001b[31mFailed : \u001b[0m\t6\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC2",
+      "red": "fail",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t67\t\n\u001b[31mFailed : \u001b[0m\t6\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC3",
+      "red": "fail",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t67\t\n\u001b[31mFailed : \u001b[0m\t6\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC4",
+      "red": "fail",
+      "detail": "exit 1: ude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC5",
+      "red": "fail",
+      "detail": "exit 1: ude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC6",
+      "red": "fail",
+      "detail": "exit 1: ude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC7",
+      "red": "fail",
+      "detail": "exit 1: ude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC8",
+      "red": "skipped",
+      "detail": "existing: true（走らせていない）"
+    },
+    {
+      "ac": "AC9",
+      "red": "skipped",
+      "detail": "existing: true（走らせていない）"
+    },
+    {
+      "ac": "AC10",
+      "red": "skipped",
+      "detail": "existing: true（走らせていない）"
+    },
+    {
+      "ac": "AC11",
+      "red": "fail",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t67\t\n\u001b[31mFailed : \u001b[0m\t6\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC12",
+      "red": "fail",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t67\t\n\u001b[31mFailed : \u001b[0m\t6\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC13",
+      "red": "fail",
+      "detail": "exit 1: ings before calling back once\t\n\u001b[32mSuccess\u001b[0m\t||\tsync integration fetch_pr_level_comments yields an empty list without calling gh when pr_number is nil\t\n\t\n\u001b[32mSuccess: \u001b[0m\t67\t\n\u001b[31mFailed : \u001b[0m\t6\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC14",
+      "red": "skipped",
+      "detail": "existing: true（走らせていない）"
+    },
+    {
+      "ac": "AC17",
+      "red": "skipped",
+      "detail": "existing: true（走らせていない）"
+    }
+  ]
+}

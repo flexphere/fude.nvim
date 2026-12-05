@@ -181,6 +181,20 @@ local function submit_review()
 	local comments = require("fude.comments")
 	local drafts = require("fude.drafts")
 
+	-- A review sent earlier has no gh answer yet: a second one would post the
+	-- same review twice. Checked here and again right before sending, since
+	-- another submit can start while the select / input is open.
+	local function refuse_while_submitting()
+		if comments.is_submitting() then
+			vim.notify("fude.nvim: Review submission already in progress", vim.log.levels.WARN)
+			return true
+		end
+		return false
+	end
+	if refuse_while_submitting() then
+		return
+	end
+
 	-- Step 1: Select review event type
 	ui.select_review_event(function(event)
 		if not event then
@@ -197,14 +211,19 @@ local function submit_review()
 				drafts.set(draft_key, body)
 				vim.notify("fude.nvim: Draft saved (review not submitted)", vim.log.levels.INFO)
 				return
-			elseif action == "discard" then
-				drafts.remove(draft_key)
 			elseif action == "cancel" and draft_body then
 				-- Closing an unedited restored draft is not dirty, so no prompt was
 				-- shown; submitting here would send the review without the saved
 				-- body and then delete it. Keep the draft and stop instead.
 				vim.notify("fude.nvim: Review not submitted (draft kept)", vim.log.levels.INFO)
 				return
+			end
+			-- Checked before "discard" removes the draft, so a refused send keeps it.
+			if refuse_while_submitting() then
+				return
+			end
+			if action == "discard" then
+				drafts.remove(draft_key)
 			end
 			-- Step 3: Submit review. "cancel"/"discard" skip the body as before.
 			-- The input is already closed, so :FudeReviewSubmit can be reopened

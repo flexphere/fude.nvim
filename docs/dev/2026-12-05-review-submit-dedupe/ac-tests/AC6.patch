@@ -1,0 +1,11 @@
+--- a/lua/fude/commands.lua
++++ b/lua/fude/commands.lua
+@@ -219,7 +219,7 @@
+ 				return
+ 			end
+ 			-- Checked before "discard" removes the draft, so a refused send keeps it.
+-			if refuse_while_submitting() then
++			if comments.is_submitting() then
+ 				return
+ 			end
+ 			if action == "discard" then

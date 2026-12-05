@@ -167,6 +167,10 @@ function M.cleanup()
 	-- Restore mocks
 	M.restore_all()
 
+	-- Forget a review submission a test left in flight (module-local guard
+	-- that reset_state() deliberately does not clear).
+	require("fude.comments.sync")._reset_submitting()
+
 	-- Reset config state
 	local config = require("fude.config")
 	config.reset_state()

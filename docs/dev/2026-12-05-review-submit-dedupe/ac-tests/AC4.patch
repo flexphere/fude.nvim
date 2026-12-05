@@ -1,0 +1,11 @@
+--- a/lua/fude/commands.lua
++++ b/lua/fude/commands.lua
+@@ -191,7 +191,7 @@
+ 		end
+ 		return false
+ 	end
+-	if refuse_while_submitting() then
++	if comments.is_submitting() then
+ 		return
+ 	end
+ 

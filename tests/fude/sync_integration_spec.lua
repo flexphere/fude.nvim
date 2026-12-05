@@ -737,6 +737,203 @@ describe("sync integration", function()
 			assert.is_nil(config.state.pending_review_id)
 			assert.are.same({}, config.state.pending_comments)
 		end)
+
+		-- Submissions in flight: the POST (create_review) or the pending review's
+		-- events call (submit_review) is held until the test answers it.
+		local IN_PROGRESS = "Review submission already in progress"
+		local creates, held_creates, submits, held_submits
+
+		local function hold_creates()
+			creates = 0
+			held_creates = {}
+			helpers.mock_gh({
+				["api:repos/{owner}/{repo}/pulls/42/reviews"] = function(args, callback)
+					if vim.tbl_contains(args, "POST") then
+						creates = creates + 1
+						table.insert(held_creates, callback)
+						return
+					end
+					vim.schedule(function()
+						callback(nil, {})
+					end)
+				end,
+				["api:repos/{owner}/{repo}/pulls/42/comments"] = {},
+			})
+		end
+
+		local function hold_submits()
+			submits = 0
+			held_submits = {}
+			helpers.mock(require("fude.gh"), "submit_review", function(_, _, _, _, callback)
+				submits = submits + 1
+				table.insert(held_submits, callback)
+			end)
+			helpers.mock_gh({
+				["api:repos/{owner}/{repo}/pulls/42/comments"] = {},
+			})
+		end
+
+		--- Answer every held request with `err` (nil = success).
+		local function release(list, err)
+			local pending = list or {}
+			while #pending > 0 do
+				local callback = table.remove(pending, 1)
+				if err then
+					callback(err, nil)
+				else
+					callback(nil, { id = 900 })
+				end
+			end
+		end
+
+		--- Call submit_as_review and return a table filled by its callback.
+		local function submit(event, body)
+			local result = { called = false }
+			sync.submit_as_review(event, body, function(err)
+				result.called = true
+				result.err = err
+			end)
+			return result
+		end
+
+		after_each(function()
+			release(held_creates)
+			release(held_submits)
+			held_creates, held_submits = nil, nil
+		end)
+
+		it("submit_as_review refuses a second create while the first is in flight", function()
+			hold_creates()
+			config.state.active = true
+			config.state.pr_number = 42
+
+			submit("APPROVE", nil)
+			submit("APPROVE", nil)
+			vim.wait(50)
+
+			assert.are.equal(1, creates)
+		end)
+
+		it("submit_as_review reports in-progress to the refused second call", function()
+			hold_creates()
+			config.state.active = true
+			config.state.pr_number = 42
+
+			local first = submit("APPROVE", nil)
+			local second = submit("APPROVE", nil)
+			assert.is_true(helpers.wait_for(function()
+				return second.called
+			end, 500))
+
+			assert.are.equal(IN_PROGRESS, second.err)
+			assert.is_false(first.called)
+		end)
+
+		it("submit_as_review refuses a second pending review submit while the first is in flight", function()
+			hold_submits()
+			config.state.active = true
+			config.state.pr_number = 42
+			config.state.pending_review_id = 100
+
+			submit("APPROVE", nil)
+			submit("APPROVE", nil)
+			vim.wait(50)
+
+			assert.are.equal(1, submits)
+		end)
+
+		it("submit_as_review sends again after the first submit succeeded", function()
+			hold_creates()
+			config.state.active = true
+			config.state.pr_number = 42
+
+			local first = submit("APPROVE", nil)
+			release(held_creates)
+			assert.is_true(first.called)
+			assert.is_nil(first.err)
+
+			submit("APPROVE", nil)
+			vim.wait(50)
+
+			assert.are.equal(2, creates)
+		end)
+
+		it("submit_as_review sends again after the first submit failed", function()
+			hold_creates()
+			config.state.active = true
+			config.state.pr_number = 42
+
+			local first = submit("APPROVE", nil)
+			release(held_creates, "network error")
+			assert.is_true(first.called)
+			assert.are.equal("network error", first.err)
+
+			submit("APPROVE", nil)
+			vim.wait(50)
+
+			assert.are.equal(2, creates)
+		end)
+
+		it("submit_as_review sends after an early validation error", function()
+			hold_creates()
+			config.state.active = true
+			config.state.pr_number = 42
+
+			local first = submit("COMMENT", nil)
+			assert.are.equal("Review body is required for COMMENT", first.err)
+
+			submit("APPROVE", nil)
+			vim.wait(50)
+
+			assert.are.equal(1, creates)
+		end)
+
+		--- Start an Approve, stop the review while it is in flight, start again.
+		local function stop_and_restart_in_flight()
+			hold_creates()
+			helpers.mock(vim, "notify", function() end)
+			config.state.active = true
+			config.state.pr_number = 42
+
+			local first = submit("APPROVE", nil)
+			require("fude.init").stop()
+			assert.is_false(config.state.active, "stop() should end the session")
+			config.state.active = true
+			config.state.pr_number = 42
+			return first
+		end
+
+		it("submit_as_review does not send across a review stop and start while in flight", function()
+			stop_and_restart_in_flight()
+
+			submit("APPROVE", nil)
+			vim.wait(50)
+
+			assert.are.equal(1, creates)
+		end)
+
+		it("submit_as_review reports in-progress across a review stop and start", function()
+			stop_and_restart_in_flight()
+
+			local second = submit("APPROVE", nil)
+			assert.is_true(helpers.wait_for(function()
+				return second.called
+			end, 500))
+
+			assert.are.equal(IN_PROGRESS, second.err)
+		end)
+
+		it("submit_as_review sends again once the old request answers after a stop and start", function()
+			local first = stop_and_restart_in_flight()
+			submit("APPROVE", nil) -- refused while the old request is in flight
+			release(held_creates)
+			assert.is_true(first.called)
+
+			submit("APPROVE", nil)
+			vim.wait(50)
+
+			assert.are.equal(2, creates)
+		end)
 	end)
 
 	describe("sync_pending_review", function()

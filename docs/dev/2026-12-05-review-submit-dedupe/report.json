@@ -17,7 +17,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review refuses a second create while the first is in flight」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC2",
@@ -25,7 +26,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review reports in-progress to the refused second call」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC3",
@@ -33,7 +35,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review refuses a second pending review submit while the first is in flight」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC4",
@@ -41,7 +44,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit warns at start while a submit is in flight」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC5",
@@ -49,7 +53,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit does not open the event select while a submit is in flight」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC6",
@@ -57,7 +62,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit warns at send time when another submit started meanwhile」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC7",
@@ -65,7 +71,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit does not send when another submit started meanwhile」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC8",
@@ -73,7 +80,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again after the first submit succeeded」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "skipped"
     },
     {
       "id": "AC9",
@@ -81,7 +89,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again after the first submit failed」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "skipped"
     },
     {
       "id": "AC10",
@@ -89,7 +98,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends after an early validation error」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "skipped"
     },
     {
       "id": "AC11",
@@ -97,7 +107,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review does not send across a review stop and start while in flight」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC12",
@@ -105,7 +116,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review reports in-progress across a review stop and start」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC13",
@@ -113,7 +125,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again once the old request answers after a stop and start」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC14",
@@ -121,7 +134,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit opens the event select again after the submit finished」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "skipped"
     },
     {
       "id": "AC15",
@@ -129,7 +143,8 @@
       "verify": "auto",
       "how": "`tests/fude/ui_spec.lua`「open_comment_input calls the callback once when the discard choice is delivered twice」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC16",
@@ -145,7 +160,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit opens the event select again after the submit failed」",
       "result": "unverified",
-      "evidence": ""
+      "evidence": "",
+      "red": "skipped"
     }
   ],
   "verification": {
@@ -268,6 +284,25 @@
       "impact": "実装に入る",
       "revisit": "",
       "refs": ""
+    },
+    {
+      "id": "D-006",
+      "title": "confirm_close_with_draft の「1 度だけ」の守りは足さない",
+      "at": "2026-12-05 10:20",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "送信を伴わない閉じる処理だけで、PRD の範囲の外",
+      "by": "作業する側",
+      "background": "T2 の実装役が、返信・編集の窓の cancel で使う ui.confirm_close_with_draft にも 1 度だけの守りが無いと報告した。選択のコールバックが 2 回届くと下書きの保存・閉じる処理が 2 回走るが、GitHub への送信は走らない。",
+      "options": [
+        "今回は直さない",
+        "今回直す"
+      ],
+      "decided": "今回は直さない",
+      "reason": "PRD のスコープ外（:FudeReviewSubmit 以外の投稿・二重投稿でない処理）。承認された範囲を広げない。",
+      "impact": "なし",
+      "revisit": "返信・編集の窓を閉じるときにエラーが報告されたとき",
+      "refs": "T2"
     }
   ],
   "reviews": [],

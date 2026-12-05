@@ -1,0 +1,14 @@
+--- a/lua/fude/commands.lua
++++ b/lua/fude/commands.lua
+@@ -190,11 +190,7 @@
+ 			return true
+ 		end
+ 		return false
+-	end
+-	if refuse_while_submitting() then
+-		return
+ 	end
+-
+ 	-- Step 1: Select review event type
+ 	ui.select_review_event(function(event)
+ 		if not event then
