@@ -728,6 +728,62 @@ describe("comment browser draft delete", function()
 		assert.are.same({}, draft_marks())
 	end)
 
+	it("keeps unsent text in the input pane when deleting a PR-level draft", function()
+		local key = drafts.current_key("issue")
+		drafts.set(key, "pr level draft")
+		local browser = open_and_select(function(e)
+			return e.type == "review"
+		end)
+		vim.api.nvim_buf_set_lines(browser.lower_buf, 0, -1, false, { "unsent reply" })
+		for i, e in ipairs(browser.entries) do
+			if e.type == "draft" and e.kind == "issue" then
+				select_row(browser, i)
+			end
+		end
+		local function input_text()
+			return table.concat(vim.api.nvim_buf_get_lines(browser.lower_buf, 0, -1, false), "\n")
+		end
+		-- moving to the draft row keeps what the user typed
+		assert.are.equal("unsent reply", input_text())
+		press(browser.left_buf, "d")
+		assert.is_nil(drafts.get(key))
+		assert.are.equal("unsent reply", input_text())
+	end)
+
+	it("updates the draft indicator when the browser is closed before Yes is chosen", function()
+		local buf = helpers.create_buf({ "l1", "l2", "l3", "l4", "l5" }, "/repo/a.lua")
+		vim.bo[buf].buftype = ""
+		vim.api.nvim_win_set_buf(0, buf)
+		helpers.mock_diff({ ["/repo/a.lua"] = "a.lua" })
+		local key = drafts.current_key("line", "a.lua", 3, 3)
+		drafts.set(key, "line draft body")
+		require("fude.ui").refresh_extmarks()
+		local function draft_mark_count()
+			local n = 0
+			for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, config.state.ns_id, 0, -1, { details = true })) do
+				for _, chunk in ipairs(m[4].virt_text or {}) do
+					if chunk[1]:find(config.opts.signs.draft, 1, true) then
+						n = n + 1
+					end
+				end
+			end
+			return n
+		end
+		assert.are.equal(1, draft_mark_count())
+		-- an asynchronous picker: the answer comes after the browser closed
+		local answer
+		helpers.mock(vim.ui, "select", function(_, _, cb)
+			answer = cb
+		end)
+		local browser = open_and_select(is_draft_row)
+		press(browser.left_buf, "d")
+		browser_mod.close()
+		assert.is_nil(config.state.comment_browser)
+		answer("Yes")
+		assert.is_nil(drafts.get(key))
+		assert.are.equal(0, draft_mark_count())
+	end)
+
 	it("d in the list pane deletes own comment on a review thread", function()
 		local deleted
 		helpers.mock(require("fude.comments.sync"), "delete_comment", function(id)

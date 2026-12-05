@@ -1,6 +1,6 @@
 --- a/lua/fude/ui/comment_browser.lua
 +++ b/lua/fude/ui/comment_browser.lua
-@@ -1004,6 +1004,9 @@
+@@ -1011,6 +1011,9 @@
  			delete_draft(entry)
  			return
  		end

@@ -5,6 +5,6 @@
  			end
  			drafts.remove(key)
 -			vim.notify("fude.nvim: Draft deleted", vim.log.levels.INFO)
- 			if browser.closing then
- 				return
- 			end
+ 			-- The `draft` indicator in every visible diff window, also when the
+ 			-- browser was closed while an asynchronous picker was open
+ 			get_ui().refresh_visible_extmarks()

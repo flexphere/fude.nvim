@@ -9,4 +9,4 @@
 -			end
  			drafts.remove(key)
  			vim.notify("fude.nvim: Draft deleted", vim.log.levels.INFO)
- 			if browser.closing then
+ 			-- The `draft` indicator in every visible diff window, also when the

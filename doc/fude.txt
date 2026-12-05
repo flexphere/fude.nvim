@@ -727,8 +727,8 @@ File opening position                                 *fude-file-position*
     deletes your most recent comment (with confirmation), on a
     `[draft]` row it asks "Delete this draft?" and, on Yes, removes
     the local draft, refreshes the list and clears the `draft`
-    indicator in the diff (a PR-level draft is also cleared from the
-    input pane). A `✎draft` marker on a thread is not a row of its
+    indicator in the diff (a PR-level draft still unedited in the
+    input pane is cleared from it; text you typed there is kept). A `✎draft` marker on a thread is not a row of its
     own, so `d` there still deletes the comment.
     `o` opens on GitHub the thread's first comment (the PR on the
     PR-level row) from the left pane, and the comment under the cursor

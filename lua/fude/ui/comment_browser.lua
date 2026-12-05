@@ -979,20 +979,27 @@ local function create_browser(entries, issue_comments)
 			end
 			drafts.remove(key)
 			vim.notify("fude.nvim: Draft deleted", vim.log.levels.INFO)
+			-- The `draft` indicator in every visible diff window, also when the
+			-- browser was closed while an asynchronous picker was open
+			get_ui().refresh_visible_extmarks()
 			if browser.closing then
 				return
 			end
 			if entry.kind == "issue" then
-				-- The input pane holds the PR-level draft (restored or edited);
-				-- drop both so refresh does not keep it as user-typed text.
-				if vim.api.nvim_buf_is_valid(lower_buf) then
+				-- Clear the input pane only while it still holds the restored draft
+				-- unedited; text the user typed (e.g. a reply kept when moving to
+				-- this row) stays. Either way the restore record goes, so refresh
+				-- does not swap the remaining text for another entry's draft.
+				if
+					browser.restored_draft ~= nil
+					and vim.api.nvim_buf_is_valid(lower_buf)
+					and get_lower_text(lower_buf) == vim.trim(browser.restored_draft)
+				then
 					vim.api.nvim_buf_set_lines(lower_buf, 0, -1, false, { "" })
 				end
 				browser.restored_draft = nil
 			end
 			refresh()
-			-- The `draft` indicator in every visible diff window
-			get_ui().refresh_visible_extmarks()
 		end)
 	end
 
