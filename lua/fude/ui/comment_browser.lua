@@ -965,8 +965,20 @@ local function create_browser(entries, issue_comments)
 		end
 	end, { buffer = upper_buf, desc = "Edit comment" })
 
-	vim.keymap.set("n", "d", function()
+	local function delete_entry()
 		local entry = current_entry()
+		if entry and entry.type == "draft" then
+			vim.ui.select({ "Yes", "No" }, { prompt = "Delete this draft?" }, function(choice)
+				if choice ~= "Yes" then
+					return
+				end
+				drafts.remove(entry.draft_key)
+				vim.notify("fude.nvim: Draft deleted", vim.log.levels.INFO)
+				refresh()
+				get_ui().refresh_visible_extmarks()
+			end)
+			return
+		end
 		if not entry or not entry.comments then
 			return
 		end
@@ -1034,7 +1046,9 @@ local function create_browser(entries, issue_comments)
 				end
 			end
 		end)
-	end, { buffer = upper_buf, desc = "Delete comment" })
+	end
+	vim.keymap.set("n", "d", delete_entry, { buffer = left_buf, desc = "Delete comment / draft" })
+	vim.keymap.set("n", "d", delete_entry, { buffer = upper_buf, desc = "Delete comment / draft" })
 
 	-- === LOWER PANE KEYMAPS ===
 

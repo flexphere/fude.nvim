@@ -502,6 +502,122 @@ describe("comment browser r key", function()
 	end)
 end)
 
+describe("comment browser d key", function()
+	local drafts = require("fude.drafts")
+	local tmp, answer, line_key, issue_key, deleted
+
+	before_each(function()
+		config.setup({})
+		tmp = vim.fn.tempname()
+		vim.fn.mkdir(tmp, "p")
+		drafts._dir = tmp
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = 42
+		config.state.github_user = "me"
+		config.state.comments = {
+			{ id = 1, path = "a.lua", line = 3, body = "root", created_at = "2026-01-01", user = { login = "me" } },
+		}
+		config.state.comment_map = data.build_comment_map(config.state.comments)
+		line_key = drafts.current_key("line", "b.lua", 1, 1)
+		issue_key = drafts.current_key("issue")
+		drafts.set(line_key, "line draft")
+		drafts.set(issue_key, "issue draft")
+		answer = "Yes"
+		deleted = nil
+		helpers.mock(require("fude.diff"), "get_repo_root", function()
+			return "/repo"
+		end)
+		helpers.mock(require("fude.comments.sync"), "fetch_pr_level_comments", function(_, cb)
+			cb({})
+		end)
+		helpers.mock(require("fude.comments.sync"), "delete_comment", function(id, cb)
+			deleted = id
+			cb(nil)
+		end)
+		helpers.mock(vim.ui, "select", function(_, _, cb)
+			cb(answer)
+		end)
+		helpers.mock(vim, "notify", function() end)
+	end)
+
+	after_each(function()
+		browser_mod.close()
+		drafts._dir = nil
+		vim.fn.delete(tmp, "rf")
+		helpers.cleanup()
+	end)
+
+	local function find_row(browser, pred)
+		for i, e in ipairs(browser.entries) do
+			if pred(e) then
+				return i
+			end
+		end
+	end
+
+	local function select_row(browser, idx)
+		vim.api.nvim_set_current_win(browser.left_win)
+		vim.api.nvim_win_set_cursor(browser.left_win, { idx, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = browser.left_buf })
+	end
+
+	local function draft_row(kind)
+		return function(e)
+			return e.type == "draft" and e.kind == kind
+		end
+	end
+
+	it("deletes a line draft from the list pane", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, find_row(browser, draft_row("line")))
+		press(browser.left_buf, "d")
+		assert.is_true(helpers.wait_for(function()
+			return find_row(config.state.comment_browser, draft_row("line")) == nil
+		end, 1000))
+		assert.is_nil(drafts.get(line_key))
+		assert.are.equal("issue draft", drafts.get(issue_key))
+	end)
+
+	it("deletes an issue draft from the thread pane", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, find_row(browser, draft_row("issue")))
+		vim.api.nvim_set_current_win(browser.upper_win)
+		press(browser.upper_buf, "d")
+		assert.is_true(helpers.wait_for(function()
+			return find_row(config.state.comment_browser, draft_row("issue")) == nil
+		end, 1000))
+		assert.is_nil(drafts.get(issue_key))
+		assert.are.equal("line draft", drafts.get(line_key))
+	end)
+
+	it("keeps the draft when the deletion is declined", function()
+		answer = "No"
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(browser, find_row(browser, draft_row("line")))
+		press(browser.left_buf, "d")
+		vim.wait(50)
+		assert.are.equal("line draft", drafts.get(line_key))
+		assert.is_not_nil(find_row(config.state.comment_browser, draft_row("line")))
+	end)
+
+	it("still deletes a review comment from the list pane", function()
+		browser_mod.open()
+		local browser = config.state.comment_browser
+		select_row(
+			browser,
+			find_row(browser, function(e)
+				return e.type == "review"
+			end)
+		)
+		press(browser.left_buf, "d")
+		assert.are.equal(1, deleted)
+	end)
+end)
+
 describe("comment browser open helpers", function()
 	it("find_entry_open_target picks the thread root, the PR, or explains a draft", function()
 		local root = { id = 1 }
