@@ -349,7 +349,7 @@ local function create_browser(entries, issue_comments)
 		border = border,
 		title = string.format(" Threads (%d) ", #entries),
 		title_pos = "center",
-		footer = " <CR> jump | r reply | o open | R refresh | <Tab> switch | q close ",
+		footer = " <CR> jump | r reply | d delete draft | o open | R refresh | <Tab> switch | q close ",
 		footer_pos = "center",
 	})
 	vim.wo[left_win].cursorline = true
@@ -612,6 +612,29 @@ local function create_browser(entries, issue_comments)
 		vim.notify("fude.nvim: Press <CR> to edit this draft in the file", vim.log.levels.INFO)
 	end
 
+	-- Delete the local draft of a `[draft]` row (`d` in the list and thread
+	-- panes) after a Yes/No confirmation, like deleting a comment. The key was
+	-- taken from drafts.json when the row was built, so a review stop/start
+	-- while the browser is open cannot retarget it. The refresh drops the row
+	-- and, via update_right_panes, an unedited restored draft in the input
+	-- pane; the diff loses its draft indicator.
+	local function delete_draft(entry)
+		if not entry.draft_key then
+			return
+		end
+		vim.ui.select({ "Yes", "No" }, { prompt = "Delete this draft?" }, function(choice)
+			if choice ~= "Yes" then
+				return
+			end
+			drafts.remove(entry.draft_key)
+			vim.notify("fude.nvim: Draft deleted", vim.log.levels.INFO)
+			if not browser.closing then
+				refresh()
+			end
+			get_ui().refresh_visible_extmarks()
+		end)
+	end
+
 	-- Submit handler for lower pane
 	local function submit()
 		local body = get_lower_text(lower_buf)
@@ -857,6 +880,16 @@ local function create_browser(entries, issue_comments)
 		refresh()
 	end, { buffer = left_buf, desc = "Refresh" })
 
+	-- Only `[draft]` rows: the list pane deletes no comments
+	vim.keymap.set("n", "d", function()
+		local entry = current_entry()
+		if not entry or entry.type ~= "draft" then
+			vim.notify("fude.nvim: Only draft rows can be deleted from the list", vim.log.levels.INFO)
+			return
+		end
+		delete_draft(entry)
+	end, { buffer = left_buf, desc = "Delete draft" })
+
 	vim.keymap.set("n", "o", function()
 		local comment, url, reason = M.find_entry_open_target(current_entry(), browser.open_ctx.pr_url)
 		if comment then
@@ -967,6 +1000,10 @@ local function create_browser(entries, issue_comments)
 
 	vim.keymap.set("n", "d", function()
 		local entry = current_entry()
+		if entry and entry.type == "draft" then
+			delete_draft(entry)
+			return
+		end
 		if not entry or not entry.comments then
 			return
 		end
