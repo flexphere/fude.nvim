@@ -1,0 +1,15 @@
+{
+  "module": "BrowserDraftDelete",
+  "config": "BrowserDraftDelete_oneopen.cfg",
+  "at": "2026-12-05T01:07:32+00:00",
+  "result": "ok",
+  "violation": null,
+  "states": {
+    "generated": 99587,
+    "distinct": 16055
+  },
+  "depth": 14,
+  "seconds": 1.6,
+  "detail": null,
+  "error": null
+}

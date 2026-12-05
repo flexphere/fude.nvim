@@ -1,0 +1,20 @@
+{
+  "module": "BrowserDraftDelete",
+  "config": "BrowserDraftDelete_nokey_missed.cfg",
+  "at": "2026-12-05T01:07:40+00:00",
+  "result": "violation",
+  "violation": {
+    "kind": "invariant",
+    "name": "NoMissedDelete",
+    "steps": 5,
+    "trace": "State 1: <Initial predicate>\n/\\ nextRev = 3\n/\\ pending = {}\n/\\ rCount = 0\n/\\ inflight = (0 :> 0 @@ 1 :> 0 @@ 2 :> 0)\n/\\ gen = 0\n/\\ rows = {}\n/\\ missedDelete = FALSE\n/\\ sel = 0\n/\\ open = FALSE\n/\\ rev = <<1, 2>>\n/\\ presses = 0\n/\\ fetchClosed = FALSE\n/\\ goneByYes = {}\n/\\ lostSave = FALSE\n/\\ wrongKey = FALSE\n\nState 2: <OpenBrowser line 54, col 5 to line 58, col 66 of module BrowserDraftDelete>\n/\\ nextRev = 3\n/\\ pending = {}\n/\\ rCount = 0\n/\\ inflight = (0 :> 0 @@ 1 :> 0 @@ 2 :> 0)\n/\\ gen = 1\n/\\ rows = {1, 2}\n/\\ missedDelete = FALSE\n/\\ sel = 1\n/\\ open = TRUE\n/\\ rev = <<1, 2>>\n/\\ presses = 0\n/\\ fetchClosed = FALSE\n/\\ goneByYes = {}\n/\\ lostSave = FALSE\n/\\ wrongKey = FALSE\n\nState 3: <PressD line 75, col 5 to line 80, col 66 of module BrowserDraftDelete>\n/\\ nextRev = 3\n/\\ pending = {[gen |-> 1, id |-> 1, key |-> 1, snap |-> 1]}\n/\\ rCount = 0\n/\\ inflight = (0 :> 0 @@ 1 :> 0 @@ 2 :> 0)\n/\\ gen = 1\n/\\ rows = {1, 2}\n/\\ missedDelete = FALSE\n/\\ sel = 1\n/\\ open = TRUE\n/\\ rev = <<1, 2>>\n/\\ presses = 1\n/\\ fetchClosed = FALSE\n/\\ goneByYes = {}\n/\\ lostSave = FALSE\n/\\ wrongKey = FALSE\n\nState 4: <CloseBrowser line 62, col 5 to line 65, col 66 of module BrowserDraftDelete>\n/\\ nextRev = 3\n/\\ pending = {[gen |-> 1, id |-> 1, key |-> 1, snap |-> 1]}\n/\\ rCount = 0\n/\\ inflight = (0 :> 0 @@ 1 :> 0 @@ 2 :> 0)\n/\\ gen = 1\n/\\ rows = {}\n/\\ missedDelete = FALSE\n/\\ sel = 0\n/\\ open = FALSE\n/\\ rev = <<1, 2>>\n/\\ presses = 1\n/\\ fetchClosed = FALSE\n/\\ goneByYes = {}\n/\\ lostSave = FALSE\n/\\ wrongKey = FALSE\n\nState 5: <Next line 154, col 8 to line 154, col 41 of module BrowserDraftDelete>\n/\\ nextRev = 3\n/\\ pending = {}\n/\\ rCount = 0\n/\\ inflight = (0 :> 0 @@ 1 :> 0 @@ 2 :> 0)\n/\\ gen = 1\n/\\ rows = {}\n/\\ missedDelete = TRUE\n/\\ sel = 0\n/\\ open = FALSE\n/\\ rev = <<1, 2>>\n/\\ presses = 1\n/\\ fetchClosed = FALSE\n/\\ goneByYes = {}\n/\\ lostSave = FALSE\n/\\ wrongKey = FALSE"
+  },
+  "states": {
+    "generated": 359,
+    "distinct": 234
+  },
+  "depth": 7,
+  "seconds": 1.0,
+  "detail": null,
+  "error": null
+}

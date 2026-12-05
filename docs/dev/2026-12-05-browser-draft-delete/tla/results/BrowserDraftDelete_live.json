@@ -1,0 +1,15 @@
+{
+  "module": "BrowserDraftDelete",
+  "config": "BrowserDraftDelete_live.cfg",
+  "at": "2026-12-05T01:07:26+00:00",
+  "result": "ok",
+  "violation": null,
+  "states": {
+    "generated": 449336,
+    "distinct": 69036
+  },
+  "depth": 16,
+  "seconds": 3.6,
+  "detail": null,
+  "error": null
+}
