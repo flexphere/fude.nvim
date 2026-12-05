@@ -23,7 +23,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「送信中は種別の選択を開かない」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC2",
@@ -31,7 +32,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「送信中に実行すると送信中と INFO で知らせる」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC3",
@@ -39,7 +41,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「送信中の 2 回目は create_review を呼ばずに ERR_SUBMITTING を返す」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC4",
@@ -47,7 +50,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「保留中のレビューの送信中の 2 回目は gh を呼ばずに ERR_SUBMITTING を返す」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC5",
@@ -55,7 +59,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「送信の直前で断られたら本文を下書きに残す」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC6",
@@ -63,7 +68,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「下書きが使えないときは断られた本文を無名レジスタに入れる」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC7",
@@ -71,7 +77,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「送信の直前で断られたら INFO で知らせる」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC8",
@@ -79,7 +86,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「断られた呼び出しは送信中の記録を消さない」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC9",
@@ -87,7 +95,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「送信が成功した後は次の送信ができる」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "skipped"
     },
     {
       "id": "AC10",
@@ -95,7 +104,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「送信が失敗した後は次の送信ができる」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC11",
@@ -103,7 +113,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「SHA が取れずに終わった後は次の送信ができる」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC12",
@@ -111,7 +122,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「止めて始め直しても送信中の扱いが続く」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC13",
@@ -119,7 +131,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「別リポジトリの同じ番号の PR の送信中でも送信できる」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC14",
@@ -127,7 +140,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「状態機械: 4 つの違反の手順のどの手の後も、同じ PR の送信は同時に 1 つ以下」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC15",
@@ -135,7 +149,8 @@
       "verify": "auto",
       "how": "`tests/fude/sync_integration_spec.lua`「build_submit_key: 同じ PR は同じキー、別リポジトリの同じ番号は違うキー」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC16",
@@ -151,7 +166,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「送信が成功した後は種別の選択を開く」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC18",
@@ -159,7 +175,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「送信が失敗した後は種別の選択を開く」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     },
     {
       "id": "AC19",
@@ -167,7 +184,8 @@
       "verify": "auto",
       "how": "`tests/fude/commands_spec.lua`「SHA が取れずに終わった後は種別の選択を開く」",
       "result": "",
-      "evidence": ""
+      "evidence": "",
+      "red": "fail"
     }
   ],
   "verification": {
@@ -1183,6 +1201,25 @@
       "revisit": "通知を日本語にする方針になったとき",
       "refs": "AC2, AC7, AC16",
       "prdChange": true
+    },
+    {
+      "id": "D-009",
+      "title": "CLAUDE.md の更新はメインが行う",
+      "at": "2026-12-05 11:00",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "ドキュメントの文面だけ",
+      "by": "作業する側",
+      "background": "実装役が、エージェントからの依頼で CLAUDE.md を編集することは自分の規則で禁じられていると返し、入れる文の案だけを置いた。ユーザーは PRD の承認のときに CLAUDE.md を含むドキュメントの更新を承認している。",
+      "options": [
+        "メインが案の文を入れる",
+        "CLAUDE.md を直さない"
+      ],
+      "decided": "メインが案の文を入れる",
+      "reason": "CLAUDE.md の Quality Rules がドキュメントの更新を求め、ユーザーも承認している。メインはコードを書かない決まりだが、文面は実装役の案のまま入れた。",
+      "impact": "CLAUDE.md の commands.lua・comments.lua・comments/sync.lua の説明",
+      "revisit": "",
+      "refs": "T2"
     }
   ],
   "reviews": [],
@@ -1191,13 +1228,13 @@
     {
       "id": "T1",
       "title": "送信中の記録と判定（comments/sync.lua・commands.lua）とテスト",
-      "status": "未着手",
+      "status": "完了",
       "owner": "impl-1"
     },
     {
       "id": "T2",
       "title": "ドキュメント（README.md・doc/fude.txt・CLAUDE.md）",
-      "status": "未着手",
+      "status": "完了",
       "owner": "impl-1"
     }
   ],
