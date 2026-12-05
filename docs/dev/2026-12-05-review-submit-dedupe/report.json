@@ -1,0 +1,301 @@
+{
+  "title": ":FudeReviewSubmit の二重投稿を防ぐ",
+  "slug": "review-submit-dedupe",
+  "date": "2026-12-05",
+  "branch": "exp2/324-b",
+  "base": "origin/exp/verification-comparison",
+  "status": "実装中",
+  "commits": 0,
+  "summary": "PRD が承認され、実装中です。",
+  "generatedBy": "/develop-v2",
+  "tests": [],
+  "attention": [],
+  "acceptance": [
+    {
+      "id": "AC1",
+      "text": "pending review が無い状態で Approve を送信中（gh の返事が届く前）に `comments/sync.submit_as_review` をもう一度呼んだとき、`POST repos/{owner}/{repo}/pulls/<n>/reviews` の gh 呼び出しは 1 回だけになる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review refuses a second create while the first is in flight」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC2",
+      "text": "AC1 の 2 回目の呼び出しは、コールバックにエラー `Review submission already in progress` を受け取る",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review reports in-progress to the refused second call」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC3",
+      "text": "pending review がある状態で送信中に `submit_as_review` をもう一度呼んだとき、`gh.submit_review`（`.../reviews/<id>/events`）の呼び出しは 1 回だけになる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review refuses a second pending review submit while the first is in flight」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC4",
+      "text": "`submit_as_review` の送信中（gh の返事が届く前）に `:FudeReviewSubmit` を実行したとき、WARN レベルの通知 `fude.nvim: Review submission already in progress` が出る",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit warns at start while a submit is in flight」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC5",
+      "text": "AC4 の場面で、レビューの種類の選択（`ui.select_review_event`）は呼ばれない",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit does not open the event select while a submit is in flight」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC6",
+      "text": "`:FudeReviewSubmit` の種類の選択と本文の入力のあいだに別の `submit_as_review` の送信が始まり、その返事がまだ届いていないまま本文の入力を `<CR>` で閉じたとき、WARN レベルの通知 `fude.nvim: Review submission already in progress` が出る",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit warns at send time when another submit started meanwhile」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC7",
+      "text": "AC6 の場面で、`:FudeReviewSubmit` の側からの `comments.submit_as_review` の呼び出しは起きない",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit does not send when another submit started meanwhile」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC8",
+      "text": "pending review が無い状態で、1 回目の Approve の `submit_as_review` が gh の成功で終わった後にもう一度 Approve の `submit_as_review` を呼んだとき、`POST .../pulls/<n>/reviews` の gh 呼び出しは合わせて 2 回になる（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again after the first submit succeeded」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC9",
+      "text": "pending review が無い状態で、1 回目の Approve の `submit_as_review` が gh のエラーで終わった後にもう一度 Approve の `submit_as_review` を呼んだとき、`POST .../pulls/<n>/reviews` の gh 呼び出しは合わせて 2 回になる（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again after the first submit failed」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC10",
+      "text": "pending review が無い状態で、本文なしの COMMENT の `submit_as_review` が gh を呼ぶ前にエラー（`Review body is required for COMMENT`）で終わった後に Approve の `submit_as_review` を呼んだとき、`POST .../pulls/<n>/reviews` の gh 呼び出しは 1 回になる（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends after an early validation error」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC11",
+      "text": "pending review が無い状態で Approve を送信中に `require(\"fude.init\").stop()` を走らせ（中で `config.reset_state()` が呼ばれる）、`config.state` の `active`・`pr_number` を設定し直して `submit_as_review` を呼んだとき、`POST .../pulls/<n>/reviews` の gh 呼び出しは 1 回のままになる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review does not send across a review stop and start while in flight」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC12",
+      "text": "AC11 の場面で、2 回目の呼び出しはコールバックにエラー `Review submission already in progress` を受け取る",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review reports in-progress across a review stop and start」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC13",
+      "text": "AC11 の後で古い送信の gh の返事（成功）が届いてから `submit_as_review` を呼んだとき、`POST .../pulls/<n>/reviews` の gh 呼び出しは合わせて 2 回になる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「submit_as_review sends again once the old request answers after a stop and start」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC14",
+      "text": "`:FudeReviewSubmit` からの送信が gh の成功で終わった後にもう一度 `:FudeReviewSubmit` を実行したとき、レビューの種類の選択（`ui.select_review_event`）が呼ばれる（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit opens the event select again after the submit finished」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC15",
+      "text": "本文の入力フロート（`ui.open_comment_input`、`allow_draft = true`、本文を編集済み）で `q` を押し、閉じる確認の `vim.ui.select` のコールバックが「Discard & close」の選択で 2 回届いたとき、`open_comment_input` の callback は 1 回だけ呼ばれる",
+      "verify": "auto",
+      "how": "`tests/fude/ui_spec.lua`「open_comment_input calls the callback once when the discard choice is delivered twice」",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC16",
+      "text": "実際の PR で Approve を送信し、その返事が届く前にもう一度 `:FudeReviewSubmit` を実行したとき、この手順で PR に増える自分の Approve は 1 件になる",
+      "verify": "manual",
+      "how": "自分のレビューがまだ無い、approve できる PR でレビューを start → `:nmap <F5> <CR>:FudeReviewSubmit<CR>` を定義 → `:FudeReviewSubmit` → Approve → 本文を空のまま normal モードで `<F5>`（送信と 2 回目の実行が続けて走る）→ 出た種類の選択があれば Approve を選び本文を空で `<CR>` → 1 分待って PR の Conversation を開く → 自分の Approve が 1 件だけ表示される",
+      "result": "unverified",
+      "evidence": ""
+    },
+    {
+      "id": "AC17",
+      "text": "`:FudeReviewSubmit` からの送信が gh のエラーで終わった後にもう一度 `:FudeReviewSubmit` を実行したとき、レビューの種類の選択（`ui.select_review_event`）が呼ばれる（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「FudeReviewSubmit opens the event select again after the submit failed」",
+      "result": "unverified",
+      "evidence": ""
+    }
+  ],
+  "verification": {
+    "used": false,
+    "reason": "ユーザーが検証しないと決めた（ヒアリングの問い 1）"
+  },
+  "prd": {
+    "approvedAt": "2026-12-05",
+    "purpose": "Issue #324。:FudeReviewSubmit の送信が終わる（gh の返事が届く）までは、どの経路でも 2 回目の送信が GitHub に送られず、利用者には WARN で伝わる。送信が終わった後は今までどおり送信できる。",
+    "users": "GitHub の PR をレビューする fude.nvim の利用者。:FudeReviewSubmit で Comment / Approve / Request Changes を投稿する場面。",
+    "outOfScope": [
+      "1 回目の送信が終わった後の再送信を止めること・確認すること",
+      "gh がエラーを返したのに投稿できていた場合の再送信の重複の判定",
+      ":FudeReviewSubmit 以外の投稿の二重送信"
+    ],
+    "constraints": [
+      "送信中の印は config.state に置かない（stop → start で守りが外れないように）",
+      "下書きの既存の流れを変えない",
+      "送信が終わった後の再送信は今までどおり送る",
+      "open_comment_input の既存の action を変えない"
+    ],
+    "changes": [],
+    "verification": [
+      "固定のテスト: make all"
+    ],
+    "openQuestions": []
+  },
+  "decisions": [
+    {
+      "id": "D-001",
+      "title": "設計の検証（TLA+）はしない",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "検証の有無は成果物の挙動を変えない",
+      "by": "ユーザー",
+      "background": "非同期のコールバック・送信中のフラグ・二重送信で TLA+ の手がかりに当たった。",
+      "options": [
+        "TLA+ で検証する",
+        "検証しない"
+      ],
+      "decided": "検証しない",
+      "reason": "ユーザーの回答。",
+      "impact": "設計の検証の欄なし",
+      "revisit": "送信の状態が増えて組み合わせが複雑になったとき",
+      "refs": ""
+    },
+    {
+      "id": "D-002",
+      "title": "送信中の 2 回目は入り口と送る直前の両方で WARN で断る",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "中",
+      "severityReason": "送信中の :FudeReviewSubmit の挙動が変わる",
+      "by": "ユーザー",
+      "background": "送信中の再実行をどこで止めるか。",
+      "options": [
+        "入り口と送る直前の両方",
+        "送る直前だけ"
+      ],
+      "decided": "入り口と送る直前の両方",
+      "reason": "ユーザーの回答（推奨どおり）。",
+      "impact": "commands.lua の submit_review",
+      "revisit": "送信中に下書きを書き始めたいという要望が出たとき",
+      "refs": "AC4, AC5, AC6"
+    },
+    {
+      "id": "D-003",
+      "title": "送信が終わった後の再送信は普通に投稿する",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "既存の挙動のまま",
+      "by": "ユーザー",
+      "background": "1 回目が終わった後の Approve を止めるか。",
+      "options": [
+        "普通に投稿する",
+        "同じコミットに自分の Approve があれば確認する"
+      ],
+      "decided": "普通に投稿する",
+      "reason": "ユーザーの回答（推奨どおり）。確認の問い合わせは足さない。",
+      "impact": "なし",
+      "revisit": "送信後の重複が報告されたとき",
+      "refs": "AC7, AC8"
+    },
+    {
+      "id": "D-004",
+      "title": "エラー後に実は投稿できていた場合の判定はスコープ外",
+      "at": "2026-12-05 10:10",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "既存の挙動のまま",
+      "by": "ユーザー",
+      "background": "タイムアウトなどで gh がエラーを返しても GitHub 側では投稿できている場合がありうる。",
+      "options": [
+        "スコープ外",
+        "再送信の前にレビューの一覧を確かめる"
+      ],
+      "decided": "スコープ外",
+      "reason": "ユーザーの回答（推奨どおり）。",
+      "impact": "なし",
+      "revisit": "エラー後の再送信で重複が報告されたとき",
+      "refs": ""
+    },
+    {
+      "id": "D-005",
+      "title": "PRD を承認（ドキュメントの更新を含む）",
+      "at": "2026-12-05 10:15",
+      "phase": "PRD の承認",
+      "severity": "低",
+      "severityReason": "承認",
+      "by": "ユーザー",
+      "background": "PRD の承認依頼。",
+      "options": [
+        "承認",
+        "修正"
+      ],
+      "decided": "承認",
+      "reason": "ユーザーの回答。CLAUDE.md を含むドキュメントの更新も承認。",
+      "impact": "実装に入る",
+      "revisit": "",
+      "refs": ""
+    }
+  ],
+  "reviews": [],
+  "unresolved": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "送信中の印（comments/sync.lua）と :FudeReviewSubmit の入り口・送る直前の断り（commands.lua）",
+      "status": "着手",
+      "owner": "impl-1"
+    },
+    {
+      "id": "T2",
+      "title": "open_comment_input の callback を 1 回に限る（ui.lua）",
+      "status": "着手",
+      "owner": "impl-2"
+    },
+    {
+      "id": "T3",
+      "title": "ドキュメント（README.md・doc/fude.txt・CLAUDE.md）",
+      "status": "未着手",
+      "owner": "impl-3"
+    }
+  ],
+  "revisions": [],
+  "copilot": {
+    "status": "skipped",
+    "reason": "比較実験のため",
+    "comments": []
+  }
+}
