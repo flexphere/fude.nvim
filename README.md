@@ -144,7 +144,7 @@ Not sure which command you need? `:FudeCommandPalette` opens a command palette l
 | `:FudeReviewStackSwitch` | Switch the review to another open PR of the current PR's GitHub stack (checks out the branch here, or `:cd`s to the worktree that already has it) |
 | `:FudeReviewOverview` | Show PR overview and PR-level comments (issue comments plus submitted review bodies such as Approve / Request changes summaries) |
 | `:FudeReviewListComments` | Browse all review and PR-level comments (including submitted review bodies) in 3-pane floating window; each review thread starts with the file path and line range (`lua/foo.lua:L10-L12`) and the code it comments on (outdated threads too), with line numbers, diff colours and syntax highlighting |
-| `:FudeReviewSubmit` | Submit pending comments as a review (Comment/Approve/Request Changes) |
+| `:FudeReviewSubmit` | Submit pending comments as a review (Comment/Approve/Request Changes); refused while a submit of the same PR is still in flight |
 | `:FudeReviewViewed` | Mark current file as viewed (synced to GitHub in PR review mode; an open side panel updates immediately) |
 | `:FudeReviewUnviewed` | Unmark current file as viewed (synced to GitHub in PR review mode; an open side panel updates immediately) |
 | `:FudeOpenPRURL` | Open PR in browser |

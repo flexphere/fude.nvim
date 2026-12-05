@@ -1,0 +1,10 @@
+--- a/lua/fude/commands.lua
++++ b/lua/fude/commands.lua
+@@ -231,7 +231,6 @@
+ 							drafts.set(draft_key, body)
+ 							kept = " (body saved as a draft)"
+ 						else
+-							vim.fn.setreg('"', body)
+ 							kept = ' (body copied to the unnamed register ")'
+ 						end
+ 					end

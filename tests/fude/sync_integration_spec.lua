@@ -19,6 +19,7 @@ describe("sync integration", function()
 
 	after_each(function()
 		helpers.cleanup()
+		sync._reset_submitting()
 	end)
 
 	describe("load_comments", function()
@@ -1571,5 +1572,542 @@ describe("sync integration", function()
 			assert.are.same({}, got)
 			assert.is_false(called)
 		end)
+	end)
+end)
+
+describe("review submit dedupe", function()
+	local gh = require("fude.gh")
+	local drafts = require("fude.drafts")
+	local commands = require("fude.commands")
+	local ui = require("fude.ui")
+	local sends -- gh create_review / submit_review calls { kind, pr_number, pr_url, cb, done }
+	local tmp
+
+	local PR_A7 = { url = "https://github.com/a/x/pull/7", number = 7 }
+	local PR_B7 = { url = "https://github.com/b/y/pull/7", number = 7 }
+	local P1 = { url = "https://github.com/a/x/pull/1", number = 1 }
+	local P2 = { url = "https://github.com/a/x/pull/2", number = 2 }
+
+	local function reset_submitting()
+		sync._reset_submitting()
+	end
+
+	--- Start a GitHub review of `pr` on the current config.state.
+	local function start(pr, pending_review_id)
+		config.state.active = true
+		config.state.review_mode = "github"
+		config.state.pr_number = pr.number
+		config.state.pr_url = pr.url
+		config.state.pending_review_id = pending_review_id
+	end
+
+	--- Stop the review (what init.stop() does to the state).
+	local function stop()
+		config.reset_state()
+	end
+
+	local function count(kind)
+		local n = 0
+		for _, s in ipairs(sends) do
+			if not kind or s.kind == kind then
+				n = n + 1
+			end
+		end
+		return n
+	end
+
+	--- Call submit_as_review; returns a result table { called, err }.
+	local function submit(event, body)
+		local result = { called = false }
+		sync.submit_as_review(event or "APPROVE", body, function(err)
+			result.called = true
+			result.err = err
+		end)
+		return result
+	end
+
+	local function answer(i, err)
+		sends[i].done = true
+		if err then
+			sends[i].cb(err, nil)
+		else
+			sends[i].cb(nil, { id = 1000 + i })
+		end
+	end
+
+	before_each(function()
+		config.setup({})
+		reset_submitting()
+		sends = {}
+		tmp = vim.fn.tempname()
+		vim.fn.mkdir(tmp, "p")
+		drafts._dir = tmp
+		helpers.mock_head_sha("abc123def456")
+		helpers.mock_diff({})
+		helpers.mock_gh({})
+		helpers.mock(gh, "get_review_threads", function(_, callback)
+			vim.schedule(function()
+				callback(nil, {}, {})
+			end)
+		end)
+		helpers.mock(gh, "create_review", function(pr_number, _, _, _, _, cb)
+			table.insert(
+				sends,
+				{ kind = "create", pr_number = pr_number, pr_url = config.state.pr_url, cb = cb, done = false }
+			)
+		end)
+		helpers.mock(gh, "submit_review", function(pr_number, _, _, _, cb)
+			table.insert(
+				sends,
+				{ kind = "submit", pr_number = pr_number, pr_url = config.state.pr_url, cb = cb, done = false }
+			)
+		end)
+	end)
+
+	after_each(function()
+		drafts._dir = nil
+		vim.fn.delete(tmp, "rf")
+		helpers.cleanup()
+		config.reset_state()
+		reset_submitting()
+	end)
+
+	it("送信中の 2 回目は create_review を呼ばずに ERR_SUBMITTING を返す", function()
+		start(P1)
+		submit("APPROVE")
+		assert.are.equal(1, count("create"))
+		local second = submit("APPROVE")
+		assert.are.equal(1, count("create"), "the second call must not create another review")
+		assert.is_not_nil(sync.ERR_SUBMITTING)
+		assert.is_true(helpers.wait_for(function()
+			return second.called
+		end))
+		assert.are.equal(sync.ERR_SUBMITTING, second.err)
+	end)
+
+	it("保留中のレビューの送信中の 2 回目は gh を呼ばずに ERR_SUBMITTING を返す", function()
+		start(P1, 100)
+		submit("APPROVE")
+		assert.are.equal(1, count("submit"))
+		local second = submit("APPROVE")
+		assert.are.equal(1, count("submit"), "the second call must not submit again")
+		assert.are.equal(0, count("create"), "the second call must not create a review")
+		assert.is_not_nil(sync.ERR_SUBMITTING)
+		assert.is_true(helpers.wait_for(function()
+			return second.called
+		end))
+		assert.are.equal(sync.ERR_SUBMITTING, second.err)
+	end)
+
+	it("断られた呼び出しは送信中の記録を消さない", function()
+		start(P1)
+		submit("APPROVE")
+		local second = submit("APPROVE")
+		local third = submit("APPROVE")
+		assert.are.equal(1, count(), "only the first call may reach gh")
+		assert.is_not_nil(sync.ERR_SUBMITTING)
+		assert.is_true(helpers.wait_for(function()
+			return second.called and third.called
+		end))
+		assert.are.equal(sync.ERR_SUBMITTING, second.err)
+		assert.are.equal(sync.ERR_SUBMITTING, third.err)
+	end)
+
+	it("送信が成功した後は次の送信ができる", function()
+		start(P1)
+		submit("APPROVE")
+		assert.are.equal(1, count())
+		answer(1)
+		submit("APPROVE")
+		assert.are.equal(2, count())
+	end)
+
+	it("送信が失敗した後は次の送信ができる", function()
+		start(P1)
+		submit("APPROVE")
+		submit("APPROVE")
+		assert.are.equal(1, count(), "precondition: refused while the submit is in flight")
+		answer(1, "network error")
+		submit("APPROVE")
+		assert.are.equal(2, count())
+	end)
+
+	it("submitting the pending review clears the record on success", function()
+		start(P1, 100)
+		submit("APPROVE")
+		submit("APPROVE")
+		assert.are.equal(1, count("submit"), "precondition: refused while the submit is in flight")
+		answer(1)
+		-- The pending review is gone after a success, so the next send creates one.
+		local next_call = submit("APPROVE")
+		assert.are.equal(1, count("create"))
+		assert.is_false(next_call.called)
+	end)
+
+	it("submitting the pending review clears the record on failure", function()
+		start(P1, 100)
+		submit("APPROVE")
+		submit("APPROVE")
+		assert.are.equal(1, count("submit"), "precondition: refused while the submit is in flight")
+		answer(1, "network error")
+		submit("APPROVE")
+		assert.are.equal(2, count("submit"))
+	end)
+
+	it("SHA が取れずに終わった後は次の送信ができる", function()
+		start(P1)
+		helpers.mock_head_sha(nil, "no HEAD")
+		local first = submit("APPROVE")
+		assert.is_true(first.called)
+		assert.are.equal("no HEAD", first.err)
+		assert.are.equal(0, count())
+		helpers.mock_head_sha("abc123def456")
+		submit("APPROVE")
+		assert.are.equal(1, count("create"))
+		submit("APPROVE")
+		assert.are.equal(1, count("create"), "postcondition: the record works once a submit is in flight")
+	end)
+
+	it("止めて始め直しても送信中の扱いが続く", function()
+		start(P2)
+		submit("APPROVE")
+		assert.are.equal(1, count())
+		stop()
+		start(P2)
+		local again = submit("APPROVE")
+		assert.are.equal(1, count(), "a restarted session must not send while the first is in flight")
+		assert.is_not_nil(sync.ERR_SUBMITTING)
+		assert.is_true(helpers.wait_for(function()
+			return again.called
+		end))
+		assert.are.equal(sync.ERR_SUBMITTING, again.err)
+	end)
+
+	it("別リポジトリの同じ番号の PR の送信中でも送信できる", function()
+		start(PR_A7)
+		submit("APPROVE")
+		submit("APPROVE")
+		assert.are.equal(1, count(), "precondition: refused on the same PR while in flight")
+		stop()
+		start(PR_B7)
+		submit("APPROVE")
+		assert.are.equal(2, count())
+		assert.are.equal(PR_B7.url, sends[2].pr_url)
+	end)
+
+	it("build_submit_key: 同じ PR は同じキー、別リポジトリの同じ番号は違うキー", function()
+		-- SamePRSameKey: two sessions (before / after a stop) on the same PR.
+		start(PR_A7)
+		local before_stop = sync.build_submit_key(config.state.pr_url, config.state.pr_number)
+		stop()
+		start(PR_A7)
+		local after_restart = sync.build_submit_key(config.state.pr_url, config.state.pr_number)
+		assert.is_not_nil(before_stop)
+		assert.are.equal(before_stop, after_restart)
+		-- DistinctPRsDistinctKeys: same number, different repositories.
+		assert.are_not.equal(sync.build_submit_key(PR_A7.url, PR_A7.number), sync.build_submit_key(PR_B7.url, PR_B7.number))
+	end)
+
+	describe("state machine", function()
+		local selects, inputs
+
+		--- Count unanswered gh sends per PR (by repo URL) and assert at most one.
+		local function check_no_concurrent_send(trace, step)
+			local in_flight = {}
+			for _, s in ipairs(sends) do
+				if not s.done then
+					local key = tostring(s.pr_url) .. "#" .. tostring(s.pr_number)
+					in_flight[key] = (in_flight[key] or 0) + 1
+					assert.is_true(
+						in_flight[key] <= 1,
+						("NoConcurrentSend violated: %s step %d (%s)"):format(trace, step.n, step.desc)
+					)
+				end
+			end
+		end
+
+		--- Flow handles. Each step is { desc, fn }.
+		local function new_flow()
+			return {}
+		end
+
+		local function run_submit(flow)
+			local before = #selects
+			commands.find("FudeReviewSubmit").run({})
+			if #selects > before then
+				flow.select = selects[#selects]
+			end
+		end
+
+		local function pick_event(flow)
+			if not flow.select then
+				return -- the entry refused this flow
+			end
+			local before = #inputs
+			flow.select("APPROVE")
+			if #inputs > before then
+				flow.input = inputs[#inputs]
+			end
+		end
+
+		local function press_cr(flow)
+			if not flow.input then
+				return
+			end
+			flow.input.cb("LGTM", "submit")
+		end
+
+		local function run_trace(trace, steps)
+			for i, step in ipairs(steps) do
+				step.n = i
+				step.fn()
+				check_no_concurrent_send(trace, step)
+			end
+		end
+
+		before_each(function()
+			selects, inputs = {}, {}
+			helpers.mock(ui, "select_review_event", function(cb)
+				table.insert(selects, cb)
+			end)
+			helpers.mock(ui, "open_comment_input", function(cb, opts)
+				table.insert(inputs, { cb = cb, opts = opts })
+			end)
+			helpers.mock(vim, "notify", function() end)
+		end)
+
+		it(
+			"状態機械: 4 つの違反の手順のどの手の後も、同じ PR の送信は同時に 1 つ以下",
+			function()
+				local f1, f2
+
+				-- ReviewSubmit_noguards.cfg (both guards removed)
+				f1, f2 = new_flow(), new_flow()
+				run_trace("noguards", {
+					{
+						desc = "start p2",
+						fn = function()
+							start(P2)
+						end,
+					},
+					{
+						desc = "flow 2 :FudeReviewSubmit",
+						fn = function()
+							run_submit(f2)
+						end,
+					},
+					{
+						desc = "flow 1 :FudeReviewSubmit",
+						fn = function()
+							run_submit(f1)
+						end,
+					},
+					{
+						desc = "flow 1 picks the event",
+						fn = function()
+							pick_event(f1)
+						end,
+					},
+					{
+						desc = "flow 1 <CR> (create_review)",
+						fn = function()
+							press_cr(f1)
+						end,
+					},
+					{
+						desc = "flow 2 picks the event",
+						fn = function()
+							pick_event(f2)
+						end,
+					},
+					{
+						desc = "flow 2 <CR>",
+						fn = function()
+							press_cr(f2)
+						end,
+					},
+				})
+				assert.are.equal(1, count(), "noguards: exactly one send reached gh")
+				stop()
+				reset_submitting()
+				sends = {}
+
+				-- ReviewSubmit_entryonly.cfg (only the entry guard kept)
+				f1, f2 = new_flow(), new_flow()
+				run_trace("entryonly", {
+					{
+						desc = "start p1",
+						fn = function()
+							start(P1)
+						end,
+					},
+					{
+						desc = "flow 1 :FudeReviewSubmit",
+						fn = function()
+							run_submit(f1)
+						end,
+					},
+					{
+						desc = "flow 2 :FudeReviewSubmit",
+						fn = function()
+							run_submit(f2)
+						end,
+					},
+					{
+						desc = "flow 1 picks the event",
+						fn = function()
+							pick_event(f1)
+						end,
+					},
+					{
+						desc = "flow 1 <CR> (create_review)",
+						fn = function()
+							press_cr(f1)
+						end,
+					},
+					{
+						desc = "flow 2 picks the event",
+						fn = function()
+							pick_event(f2)
+						end,
+					},
+					{
+						desc = "flow 2 <CR>",
+						fn = function()
+							press_cr(f2)
+						end,
+					},
+				})
+				assert.are.equal(1, count(), "entryonly: exactly one send reached gh")
+				stop()
+				reset_submitting()
+				sends = {}
+
+				-- ReviewSubmit_staterecord_nc.cfg (record kept in config.state)
+				f1, f2 = new_flow(), new_flow()
+				run_trace("staterecord_nc", {
+					{
+						desc = "start p1",
+						fn = function()
+							start(P1)
+						end,
+					},
+					{
+						desc = "flow 1 :FudeReviewSubmit",
+						fn = function()
+							run_submit(f1)
+						end,
+					},
+					{
+						desc = "flow 2 :FudeReviewSubmit",
+						fn = function()
+							run_submit(f2)
+						end,
+					},
+					{
+						desc = "flow 1 picks the event",
+						fn = function()
+							pick_event(f1)
+						end,
+					},
+					{
+						desc = "flow 1 <CR> (create_review)",
+						fn = function()
+							press_cr(f1)
+						end,
+					},
+					{
+						desc = "flow 2 picks the event",
+						fn = function()
+							pick_event(f2)
+						end,
+					},
+					{ desc = "stop (reset_state)", fn = stop },
+					{
+						desc = "start p1 again",
+						fn = function()
+							start(P1)
+						end,
+					},
+					{
+						desc = "flow 2 <CR>",
+						fn = function()
+							press_cr(f2)
+						end,
+					},
+				})
+				assert.are.equal(1, count(), "staterecord_nc: exactly one send reached gh")
+				stop()
+				reset_submitting()
+				sends = {}
+
+				-- ReviewSubmit_refusedclears.cfg (a refused call clears the record)
+				local f1b
+				f1, f2, f1b = new_flow(), new_flow(), new_flow()
+				run_trace("refusedclears", {
+					{
+						desc = "start p1",
+						fn = function()
+							start(P1)
+						end,
+					},
+					{
+						desc = "flow 1 :FudeReviewSubmit",
+						fn = function()
+							run_submit(f1)
+						end,
+					},
+					{
+						desc = "flow 2 :FudeReviewSubmit",
+						fn = function()
+							run_submit(f2)
+						end,
+					},
+					{
+						desc = "flow 1 picks the event",
+						fn = function()
+							pick_event(f1)
+						end,
+					},
+					{
+						desc = "flow 2 picks the event",
+						fn = function()
+							pick_event(f2)
+						end,
+					},
+					{
+						desc = "flow 1 <CR> (create_review)",
+						fn = function()
+							press_cr(f1)
+						end,
+					},
+					{
+						desc = "flow 2 <CR> (refused just before gh)",
+						fn = function()
+							press_cr(f2)
+						end,
+					},
+					{
+						desc = "flow 1 :FudeReviewSubmit again",
+						fn = function()
+							run_submit(f1b)
+						end,
+					},
+					{
+						desc = "flow 1 picks the event",
+						fn = function()
+							pick_event(f1b)
+						end,
+					},
+					{
+						desc = "flow 1 <CR>",
+						fn = function()
+							press_cr(f1b)
+						end,
+					},
+				})
+				assert.are.equal(1, count(), "refusedclears: exactly one send reached gh")
+			end
+		)
 	end)
 end)

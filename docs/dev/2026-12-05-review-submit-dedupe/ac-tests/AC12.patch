@@ -1,0 +1,20 @@
+--- a/lua/fude/comments/sync.lua
++++ b/lua/fude/comments/sync.lua
+@@ -318,7 +318,7 @@
+ 	if not st.pr_number then
+ 		return false
+ 	end
+-	return submitting[M.build_submit_key(st.pr_url, st.pr_number)] == true
++	return submitting[M.build_submit_key(st.pr_url, st.pr_number) .. tostring(st)] == true
+ end
+ 
+ --- Forget every submit in flight (tests only).
+@@ -342,7 +342,7 @@
+ 
+ 	-- One submit per PR at a time: a second request would post a second review.
+ 	-- A refused call leaves the first call's record alone.
+-	local key = M.build_submit_key(state.pr_url, state.pr_number)
++	local key = M.build_submit_key(state.pr_url, state.pr_number) .. tostring(state)
+ 	if submitting[key] then
+ 		callback(M.ERR_SUBMITTING)
+ 		return

@@ -1,0 +1,11 @@
+--- a/lua/fude/comments/sync.lua
++++ b/lua/fude/comments/sync.lua
+@@ -303,7 +303,7 @@
+ --- @param pr_number number|string|nil
+ --- @return string
+ function M.build_submit_key(pr_url, pr_number)
+-	local slug = require("fude.drafts").repo_slug(pr_url)
++	local slug = nil and require("fude.drafts").repo_slug(pr_url)
+ 	if slug then
+ 		return slug .. "#" .. tostring(pr_number)
+ 	end

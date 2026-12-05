@@ -1,0 +1,89 @@
+{
+  "module": "SubmitKey",
+  "at": "2026-12-05T01:12:20+00:00",
+  "result": "violation",
+  "commands": [
+    {
+      "name": "DistinctPRsDistinctKeys_noSlugFallback",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4"
+    }
+  ],
+  "violation": {
+    "kind": "counterexample",
+    "command": "DistinctPRsDistinctKeys_noSlugFallback",
+    "instance": {
+      "skolems": {
+        "$DistinctPRsDistinctKeys_noSlugFallback_p1": {
+          "arity": 1,
+          "data": [
+            [
+              "PR$3"
+            ]
+          ]
+        },
+        "$DistinctPRsDistinctKeys_noSlugFallback_p2": {
+          "arity": 1,
+          "data": [
+            [
+              "PR$2"
+            ]
+          ]
+        }
+      },
+      "values": {
+        "0": {},
+        "1": {},
+        "2": {},
+        "3": {},
+        "NoRepo$0": {},
+        "Num$1": {},
+        "Num$2": {},
+        "Num$3": {},
+        "PR$0": {
+          "repo": [
+            [
+              "Repo$2"
+            ]
+          ],
+          "num": [
+            [
+              "Num$2"
+            ]
+          ]
+        },
+        "PR$1": {
+          "repo": [
+            [
+              "Repo$1"
+            ]
+          ],
+          "num": [
+            [
+              "Num$1"
+            ]
+          ]
+        },
+        "PR$2": {},
+        "PR$3": {},
+        "Request$2": {
+          "session": []
+        },
+        "Request$3": {
+          "session": []
+        },
+        "Session$2": {
+          "pr": []
+        },
+        "Session$3": {
+          "pr": []
+        }
+      }
+    },
+    "text": "---Trace---\n------State 0 (loop)-------\nuniv={NoRepo$0, Repo$0, Repo$1, Repo$2, Num$0, Num$1, Num$2, PR$0, PR$1, PR$2, PR$3, Session$0, Session$1, Request$0, Request$1, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nInt={-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nseq/Int={0, 1, 2, 3}\nString={}\nnone={}\nthis/NoRepo={NoRepo$0}\nthis/Repo={NoRepo$0, Repo$0, Repo$1, Repo$2}\nthis/Num={Num$0, Num$1, Num$2}\nthis/PR={PR$0, PR$1, PR$2, PR$3}\nthis/PR<:repo={PR$0->Repo$2, PR$1->Repo$1, PR$2->Repo$0, PR$3->Repo$1}\nthis/PR<:num={PR$0->Num$2, PR$1->Num$1, PR$2->Num$0, PR$3->Num$0}\nthis/Session={Session$0, Session$1}\nthis/Session<:pr={Session$0->PR$1, Session$1->PR$0}\nthis/Request={Request$0, Request$1}\nthis/Request<:session={Request$0->Session$1, Request$1->Session$0}\nthis/NoSlug={PR$2, PR$3}\nskolem $DistinctPRsDistinctKeys_noSlugFallback_p1={PR$3}\nskolem $DistinctPRsDistinctKeys_noSlugFallback_p2={PR$2}\n\n"
+  },
+  "seconds": 7.6,
+  "detail": null,
+  "error": null
+}

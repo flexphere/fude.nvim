@@ -1,0 +1,1757 @@
+{
+  "title": ":FudeReviewSubmit の二重投稿を防ぐ",
+  "slug": "review-submit-dedupe",
+  "date": "2026-12-05",
+  "branch": "exp2/324-c",
+  "base": "origin/exp/verification-comparison",
+  "status": "完了",
+  "commits": 8,
+  "summary": "実装とレビュー（2 周、最後の周で MUST 0 件）を終えました。自動の受け入れ基準 19 件はテストと mutate の killed で満たしています。手動の AC16 はユーザーの動作確認を待っています。",
+  "generatedBy": "/develop-v2",
+  "tests": [
+    {
+      "command": "make all",
+      "result": "pass",
+      "detail": "lint・format-check・全テスト（43 ファイル、失敗 0）・check-state-deps・check-purity・check-docs・check-doc-lang すべて通過"
+    },
+    {
+      "command": "check-ac-tests.py mutate（mutate-1-2.json）",
+      "result": "pass",
+      "detail": "19 項目すべて killed"
+    },
+    {
+      "command": "CI（gh pr checks）",
+      "result": "skipped",
+      "detail": "CI のワークフローは main 向けの PR でしか走らず、base が exp/verification-comparison のこの PR ではチェックが報告されない"
+    }
+  ],
+  "attention": [
+    {
+      "text": "AC16（手動）: 1. 中身が `#!/bin/sh` / `case \"$*\" in *\"/reviews\"*\"POST\"*) sleep 10;; esac` / `exec <本物の gh の絶対パス> \"$@\"` の実行できるファイル `gh` を置いたディレクトリを PATH の先頭にして Neovim を開く（レビューの POST だけが 10 秒遅れる）。2. 自分が approve できる PR のブランチで :FudeReviewStart → :FudeReviewSubmit → Approve → 本文は空で <CR>。3. 10 秒以内に :FudeReviewSubmit をもう一度実行する → 種別の選択が開かず、送信中であることを示す通知（\"A review of this PR is still being submitted; wait for it to finish\"）が出る。4. 「Review submitted」が出た後に PR のページを開き直すと、自分の approve がこの手順の前より 1 件だけ増えている。",
+      "ref": "AC16",
+      "kind": "動作確認"
+    },
+    {
+      "text": "承認後に PRD を変えた点: 送信の直前で断られた本文は、レビューの下書きがまだ無いときだけ下書きに保存し、すでに下書きがあるときは上書きせず無名レジスタに入れるようにしました（D-013、重要度 高）。既存の下書きは走っている送信の本文かもしれず、上書きすると二重投稿や本文の消失につながるためです。戻すには、制約と AC5 を元の文に戻し、AC20 とそのテストを消し、commands.lua の分岐を「下書きが使えれば常に drafts.set」に戻します。",
+      "ref": "D-013 · 重要度 高",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "承認後に PRD を変えた点: AC2・AC7・AC16 の「『送信中』を含む通知」を「送信中であることを示す文言（sync.ERR_SUBMITTING、英語）を含む通知」に変えました。リポジトリの通知がすべて英語のためです。日本語にしたいときは ERR_SUBMITTING の値を変え、PRD の文を戻します（テストは定数で照らすので直さなくてよい）。",
+      "ref": "D-008",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "承認後に PRD を変えた点: スコープ外に「gh の送信が返らないときは、Neovim を再起動するまで同じ PR の送信が断られる」を足しました（D-011）。変更の前は送り直せたので、この場面だけは退行です。戻すには、この行を消し、gh の送信に時間の上限を付ける開発を別に起こします。",
+      "ref": "D-011 · 重要度 中",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "承認後に PRD を変えた点: 制約に「GitHub Enterprise の PR は常に番号だけのキーになり、同じホストの別リポジトリの同じ番号の PR と互いを止めうる」を書き足しました（D-012、記録の訂正）。戻すには、ホストに依らない slug を取る修正をします。",
+      "ref": "D-012",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "承認後に PRD を変えた点: 「目的」の「『送信中』と知らされる」を「送信中であることを（sync.ERR_SUBMITTING の通知で）知らされる」に揃えました（D-010）。",
+      "ref": "D-010",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "CI はこの PR では走っていません（ワークフローが main 向けの PR だけを対象にしているため）。手元の make all とレビュー役の make all は通っています。",
+      "ref": "CI",
+      "kind": "その他"
+    },
+    {
+      "text": "送信中は :FudeReviewSubmit を入口で断るので、送信中に開いて下書きだけ保存する今までの使い方はできなくなりました（PRD のスコープ外、承認済み）。",
+      "ref": "D-001",
+      "kind": "動作確認"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC1",
+      "text": "同じ PR の送信が終わっていないときに `:FudeReviewSubmit` を実行すると、種別の選択（`ui.select_review_event`）が開かない",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「送信中は種別の選択を開かない」",
+      "result": "met",
+      "evidence": "`送信中は種別の選択を開かない`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC1.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC2",
+      "text": "AC1 のとき、「送信中」を含む INFO の通知が 1 回出る",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「送信中に実行すると送信中と INFO で知らせる」",
+      "result": "met",
+      "evidence": "`送信中に実行すると送信中と INFO で知らせる`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC2.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC3",
+      "text": "保留中のレビューが無い状態で送信が終わる前に `submit_as_review` をもう一度呼ぶと、2 回目は `gh.create_review` を呼ばずに `sync.ERR_SUBMITTING` を返す",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「送信中の 2 回目は create_review を呼ばずに ERR_SUBMITTING を返す」",
+      "result": "met",
+      "evidence": "`送信中の 2 回目は create_review を呼ばずに ERR_SUBMITTING を返す`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC3.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC4",
+      "text": "保留中のレビューがある状態で送信が終わる前に `submit_as_review` をもう一度呼ぶと、2 回目は `gh.submit_review` も `gh.create_review` も呼ばずに `sync.ERR_SUBMITTING` を返す",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「保留中のレビューの送信中の 2 回目は gh を呼ばずに ERR_SUBMITTING を返す」",
+      "result": "met",
+      "evidence": "`保留中のレビューの送信中の 2 回目は gh を呼ばずに ERR_SUBMITTING を返す`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC4.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC5",
+      "text": "下書きが使えるとき、本文の入力の後に送信の直前で送信中と分かって断られると、入力した本文が下書き（kind `review`）に保存される",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「送信の直前で断られたら本文を下書きに残す」",
+      "result": "met",
+      "evidence": "`送信の直前で断られたら本文を下書きに残す`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC5.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC6",
+      "text": "下書きが使えないとき（`drafts.enabled()` が false）、本文の入力の後に送信の直前で断られると、入力した本文が無名レジスタ（`\"`）に入る",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「下書きが使えないときは断られた本文を無名レジスタに入れる」",
+      "result": "met",
+      "evidence": "`下書きが使えないときは断られた本文を無名レジスタに入れる`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC6.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC7",
+      "text": "送信の直前で断られたときの通知は、ERROR ではなく「送信中」を含む INFO になる",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「送信の直前で断られたら INFO で知らせる」",
+      "result": "met",
+      "evidence": "`送信の直前で断られたら INFO で知らせる`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC7.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC8",
+      "text": "送信中に 2 回目の `submit_as_review` が断られた後も、1 回目の送信が返るまでは、3 回目の `submit_as_review` が gh を呼ばずに `sync.ERR_SUBMITTING` を返す",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「断られた呼び出しは送信中の記録を消さない」",
+      "result": "met",
+      "evidence": "`断られた呼び出しは送信中の記録を消さない`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC8.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC9",
+      "text": "送信が成功を返した後に同じ PR でもう一度 `submit_as_review` を呼ぶと、`gh` の送信が呼ばれる（済んだ後の 2 件目は送る）（既存の挙動）",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「送信が成功した後は次の送信ができる」",
+      "result": "met",
+      "evidence": "`送信が成功した後は次の送信ができる`（通過。red: 既存の挙動のため走らせていない（existing）。mutate: AC9.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "skipped",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC10",
+      "text": "送信が失敗を返した後に同じ PR でもう一度 `submit_as_review` を呼ぶと、`gh` の送信が呼ばれる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「送信が失敗した後は次の送信ができる」",
+      "result": "met",
+      "evidence": "`送信が失敗した後は次の送信ができる`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC10.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC11",
+      "text": "HEAD の SHA が取れずに送らずに終わった後に、もう一度 `submit_as_review` を呼ぶと、`gh.create_review` が呼ばれる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「SHA が取れずに終わった後は次の送信ができる」",
+      "result": "met",
+      "evidence": "`SHA が取れずに終わった後は次の送信ができる`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC11.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC12",
+      "text": "送信中にレビューを止めて（`config.reset_state()`）同じ PR で始め直しても、送信が返るまでは `submit_as_review` が gh を呼ばずに `sync.ERR_SUBMITTING` を返す",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「止めて始め直しても送信中の扱いが続く」",
+      "result": "met",
+      "evidence": "`止めて始め直しても送信中の扱いが続く`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC12.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC13",
+      "text": "`github.com/a/x/pull/7` の送信中に、`github.com/b/y/pull/7`（別リポジトリの同じ番号）で `submit_as_review` を呼ぶと、`gh` の送信が呼ばれる",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「別リポジトリの同じ番号の PR の送信中でも送信できる」",
+      "result": "met",
+      "evidence": "`別リポジトリの同じ番号の PR の送信中でも送信できる`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC13.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC14",
+      "text": "設計の検証の違反の手順（`noguards`・`entryonly`・`staterecord_nc`・`refusedclears`）を実際のコード（`commands` の `FudeReviewSubmit` と `sync.submit_as_review`、gh はモックで返事を遅らせる）に流すと、どの手の後も、同じ PR で返事待ちの gh の送信は 1 つ以下になる（性質 `NoConcurrentSend`）",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「状態機械: 4 つの違反の手順のどの手の後も、同じ PR の送信は同時に 1 つ以下」",
+      "result": "met",
+      "evidence": "`状態機械: 4 つの違反の手順のどの手の後も、同じ PR の送信は同時に 1 つ以下`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC14.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC15",
+      "text": "反例の形（同じ `pr_url`・番号の 2 つのセッション／`github.com/a/x/pull/7` と `github.com/b/y/pull/7`）を `sync.build_submit_key(pr_url, pr_number)` に入れると、前者は同じキー、後者は違うキーになる（性質 `SamePRSameKey`・`DistinctPRsDistinctKeys`）",
+      "verify": "auto",
+      "how": "`tests/fude/sync_integration_spec.lua`「build_submit_key: 同じ PR は同じキー、別リポジトリの同じ番号は違うキー」",
+      "result": "met",
+      "evidence": "`build_submit_key: 同じ PR は同じキー、別リポジトリの同じ番号は違うキー`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC15.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC16",
+      "text": "実際の PR で、gh の返事を遅らせた状態で Approve を本文なしで送り、返事が来る前に `:FudeReviewSubmit` をもう一度実行すると、「送信中」の通知が出て、GitHub の PR の Conversation に自分の approve が 1 件だけ増える",
+      "verify": "manual",
+      "how": "1. 中身が `#!/bin/sh` / `case \"$*\" in *\"/reviews\"*\"POST\"*) sleep 10;; esac` / `exec <本物の gh の絶対パス> \"$@\"` の実行できるファイル `gh` を置いたディレクトリを `PATH` の先頭にして Neovim を開く（レビューの POST だけが 10 秒遅れる）。2. 自分が approve できる PR のブランチで `:FudeReviewStart` → `:FudeReviewSubmit` → Approve → 本文は空で `<CR>`。3. 10 秒以内に `:FudeReviewSubmit` をもう一度実行する → 種別の選択が開かず「送信中」を含む通知が出る。4. 「Review submitted」が出た後に PR のページを開き直すと、自分の approve がこの手順の前より 1 件だけ増えている",
+      "result": "unverified",
+      "evidence": "レビュー役がコードで手順を確かめた（手動。ユーザーの動作確認を待つ）"
+    },
+    {
+      "id": "AC17",
+      "text": "送信が成功を返した後に `:FudeReviewSubmit` を実行すると、種別の選択が開く",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「送信が成功した後は種別の選択を開く」",
+      "result": "met",
+      "evidence": "`送信が成功した後は種別の選択を開く`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC17.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC18",
+      "text": "送信が失敗を返した後に `:FudeReviewSubmit` を実行すると、種別の選択が開く",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「送信が失敗した後は種別の選択を開く」",
+      "result": "met",
+      "evidence": "`送信が失敗した後は種別の選択を開く`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC18.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC19",
+      "text": "HEAD の SHA が取れずに送らずに終わった後に `:FudeReviewSubmit` を実行すると、種別の選択が開く",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「SHA が取れずに終わった後は種別の選択を開く」",
+      "result": "met",
+      "evidence": "`SHA が取れずに終わった後は種別の選択を開く`（通過。red: 実装前に落ちた（red-T1.json）。mutate: AC19.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "red": "fail",
+      "mutation": "killed"
+    },
+    {
+      "id": "AC20",
+      "text": "すでにレビューの下書きがあるとき、本文の入力の後に送信の直前で断られると、既存の下書きの本文は変わらず、入力した本文が無名レジスタに入る",
+      "verify": "auto",
+      "how": "`tests/fude/commands_spec.lua`「a refused body does not overwrite the draft of the submit in flight」",
+      "result": "met",
+      "evidence": "`a refused body does not overwrite the draft of the submit in flight`（通過。red: T1 の実装の後（D-013）に足した基準のため走らせていない。mutate: AC20.patch で killed（mutate-1-2.json、レビュー役の 2 周目も killed）。レビュー役の 2 周目の判定: 満たす）",
+      "mutation": "killed"
+    }
+  ],
+  "verification": {
+    "used": true,
+    "runs": [
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 2228824,
+          "distinct": 265604
+        },
+        "depth": 27,
+        "seconds": 20.9,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_draftsdisabled.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 6409,
+          "distinct": 1680
+        },
+        "depth": 8,
+        "seconds": 1.1,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "DraftsEnabled": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "BodyKept",
+          "steps": 8
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_earlyexitleak.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 547,
+          "distinct": 251
+        },
+        "depth": 5,
+        "seconds": 1.0,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "ClearOnEarlyExit": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "RecordImpliesRequest",
+          "steps": 5
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_entryonly.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 5743,
+          "distinct": 1512
+        },
+        "depth": 8,
+        "seconds": 1.0,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "GuardSubmit": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "NoConcurrentSend",
+          "steps": 8
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_failureleak.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 2037,
+          "distinct": 627
+        },
+        "depth": 7,
+        "seconds": 1.0,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "ClearOnFailure": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "RecordImpliesRequest",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_failureleak_live.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 500144,
+          "distinct": 79411
+        },
+        "depth": null,
+        "seconds": 4.1,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "ClearOnFailure": false
+        },
+        "violation": {
+          "kind": "temporal",
+          "name": null,
+          "steps": 12
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_nodraft.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 6425,
+          "distinct": 1696
+        },
+        "depth": 8,
+        "seconds": 1.0,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "DraftOnRefuse": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "BodyKept",
+          "steps": 8
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_noguards.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 6746,
+          "distinct": 1658
+        },
+        "depth": 8,
+        "seconds": 1.0,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "GuardEntry": false,
+          "GuardSubmit": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "NoConcurrentSend",
+          "steps": 8
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_refusedclears.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 39108,
+          "distinct": 8843
+        },
+        "depth": 11,
+        "seconds": 1.2,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "RefusedKeeps": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "NoConcurrentSend",
+          "steps": 11
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_refusedclears_rir.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 7301,
+          "distinct": 1887
+        },
+        "depth": 8,
+        "seconds": 1.0,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "RefusedKeeps": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "RequestImpliesRecord",
+          "steps": 8
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_staterecord.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 1827,
+          "distinct": 567
+        },
+        "depth": 7,
+        "seconds": 1.0,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "RecordInModule": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "RequestImpliesRecord",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_staterecord_nc.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 20699,
+          "distinct": 4953
+        },
+        "depth": 10,
+        "seconds": 1.2,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "RecordInModule": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "NoConcurrentSend",
+          "steps": 10
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_submitonly.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 1504,
+          "distinct": 477
+        },
+        "depth": 6,
+        "seconds": 1.1,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "GuardEntry": false
+        },
+        "violation": {
+          "kind": "action",
+          "name": "EntryRefusesWhileSending",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_noentry.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 1614,
+          "distinct": 500
+        },
+        "depth": 7,
+        "seconds": 1.0,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "GuardEntry": false
+        },
+        "violation": {
+          "kind": "action",
+          "name": "EntryRefusesWhileSending",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_submitonly.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 1343868,
+          "distinct": 154016
+        },
+        "depth": 27,
+        "seconds": 2.4,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "GuardEntry": false
+        }
+      },
+      {
+        "tool": "alloy",
+        "command": "*",
+        "scope": "for 4",
+        "result": "ok",
+        "seconds": 0.7
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 17229600,
+          "distinct": 2053648
+        },
+        "depth": 36,
+        "seconds": 368.3,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 4414256,
+          "distinct": 526028
+        },
+        "depth": 30,
+        "seconds": 63.0,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_draftsdisabled.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 4414256,
+          "distinct": 526028
+        },
+        "depth": 30,
+        "seconds": 60.7,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "DraftsEnabled": false
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_submitonly.cfg",
+        "result": "ok",
+        "states": {
+          "generated": 2675832,
+          "distinct": 306404
+        },
+        "depth": 29,
+        "seconds": 7.4,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "GuardEntry": false
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_nodraft.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 7186,
+          "distinct": 1868
+        },
+        "depth": 8,
+        "seconds": 2.0,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "DraftOnRefuse": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "BodyKept",
+          "steps": 8
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_nodraft_disabled.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 6939,
+          "distinct": 1814
+        },
+        "depth": 8,
+        "seconds": 2.0,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "DraftOnRefuse": false,
+          "DraftsEnabled": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "BodyKept",
+          "steps": 8
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_noguards.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 6871,
+          "distinct": 1669
+        },
+        "depth": 8,
+        "seconds": 1.8,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "GuardEntry": false,
+          "GuardSubmit": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "NoConcurrentSend",
+          "steps": 8
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_entryonly.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 7395,
+          "distinct": 1921
+        },
+        "depth": 8,
+        "seconds": 2.1,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "GuardSubmit": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "NoConcurrentSend",
+          "steps": 8
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_staterecord.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 2044,
+          "distinct": 604
+        },
+        "depth": 7,
+        "seconds": 1.9,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "RecordInModule": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "RequestImpliesRecord",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_staterecord_nc.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 18082,
+          "distinct": 4409
+        },
+        "depth": 10,
+        "seconds": 1.9,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "RecordInModule": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "NoConcurrentSend",
+          "steps": 10
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_refusedclears.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 35214,
+          "distinct": 8105
+        },
+        "depth": 11,
+        "seconds": 2.2,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "RefusedKeeps": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "NoConcurrentSend",
+          "steps": 11
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_refusedclears_rir.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 6597,
+          "distinct": 1718
+        },
+        "depth": 8,
+        "seconds": 1.9,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "RefusedKeeps": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "RequestImpliesRecord",
+          "steps": 8
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_earlyexitleak.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 397,
+          "distinct": 191
+        },
+        "depth": 5,
+        "seconds": 1.9,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "ClearOnEarlyExit": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "RecordImpliesRequest",
+          "steps": 5
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_failureleak.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 1450,
+          "distinct": 478
+        },
+        "depth": 6,
+        "seconds": 1.9,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "ClearOnFailure": false
+        },
+        "violation": {
+          "kind": "invariant",
+          "name": "RecordImpliesRequest",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_failureleak_live.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 265925,
+          "distinct": 48859
+        },
+        "depth": null,
+        "seconds": 5.1,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "ClearOnFailure": false
+        },
+        "violation": {
+          "kind": "temporal",
+          "name": null,
+          "steps": 12
+        }
+      },
+      {
+        "tool": "tla",
+        "config": "ReviewSubmit_noentry.cfg",
+        "result": "violation",
+        "states": {
+          "generated": 2036,
+          "distinct": 597
+        },
+        "depth": 7,
+        "seconds": 1.6,
+        "constants": {
+          "Flows": 3,
+          "PRs": 2,
+          "MaxSends": 3,
+          "MaxSessions": 3,
+          "GuardEntry": false
+        },
+        "violation": {
+          "kind": "action",
+          "name": "EntryRefusesWhileSending",
+          "steps": 6
+        }
+      },
+      {
+        "tool": "alloy",
+        "command": "*",
+        "scope": "for 4",
+        "result": "ok",
+        "seconds": 2.3
+      }
+    ],
+    "properties": [
+      {
+        "name": "NoConcurrentSend",
+        "kind": "invariant",
+        "tool": "tla",
+        "text": "同じ PR について gh の送信が同時に 2 つ走らない",
+        "result": "holds",
+        "guard": {
+          "config": "ReviewSubmit_noguards.cfg",
+          "result": "violated",
+          "steps": 8
+        },
+        "ac": "AC3, AC4, AC14"
+      },
+      {
+        "name": "RequestImpliesRecord",
+        "kind": "invariant",
+        "tool": "tla",
+        "text": "走っている送信があれば、その PR の送信中の記録は残っている",
+        "result": "holds",
+        "guard": {
+          "config": "ReviewSubmit_staterecord.cfg",
+          "result": "violated",
+          "steps": 6
+        },
+        "ac": "AC8, AC12"
+      },
+      {
+        "name": "RecordImpliesRequest",
+        "kind": "invariant",
+        "tool": "tla",
+        "text": "送信中の記録があれば、その PR の送信が走っている（終われば次が送れる）",
+        "result": "holds",
+        "guard": {
+          "config": "ReviewSubmit_failureleak.cfg",
+          "result": "violated",
+          "steps": 6
+        },
+        "ac": "AC9, AC10, AC11"
+      },
+      {
+        "name": "RecordEventuallyClears",
+        "kind": "temporal",
+        "tool": "tla",
+        "text": "送信中の記録はいずれ消える",
+        "result": "holds",
+        "guard": {
+          "config": "ReviewSubmit_failureleak_live.cfg",
+          "result": "violated",
+          "steps": 12
+        },
+        "ac": "AC10"
+      },
+      {
+        "name": "EntryRefusesWhileSending",
+        "kind": "action",
+        "tool": "tla",
+        "text": "送信中は入口で種別の選択を開かない",
+        "result": "holds",
+        "guard": {
+          "config": "ReviewSubmit_noentry.cfg",
+          "result": "violated",
+          "steps": 6
+        },
+        "ac": "AC1"
+      },
+      {
+        "name": "BodyKept",
+        "kind": "invariant",
+        "tool": "tla",
+        "text": "送信の直前で断られた本文は失われない",
+        "result": "violated",
+        "guard": {
+          "config": "ReviewSubmit_nodraft_disabled.cfg",
+          "result": "violated",
+          "steps": 8
+        },
+        "ac": "AC5, AC6",
+        "handling": "設計を変更"
+      },
+      {
+        "name": "KeptInRightPlace",
+        "kind": "invariant",
+        "tool": "tla",
+        "text": "断られた本文は、下書きが使えれば下書きに、使えなければ無名レジスタに残る",
+        "result": "holds",
+        "ac": "AC5, AC6"
+      },
+      {
+        "name": "SamePRSameKey",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "同じ PR を見るセッションは、止めて始め直した後でも同じキーになる",
+        "result": "holds",
+        "guard": {
+          "command": "SamePRSameKey_unguarded",
+          "result": "violated"
+        },
+        "ac": "AC15"
+      },
+      {
+        "name": "AtMostOnePerPR",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "キーごとに 1 つしか入らない記録なら、同じ PR を指す送信中の要求は高々 1 つ",
+        "result": "holds",
+        "guard": {
+          "command": "AtMostOnePerPR_unguarded",
+          "result": "violated"
+        },
+        "ac": "AC12"
+      },
+      {
+        "name": "DistinctPRsDistinctKeys",
+        "kind": "assert",
+        "tool": "alloy",
+        "text": "slug が取れる別の PR は、リポジトリが違えば番号が同じでも別のキーになり、互いを止めない",
+        "result": "holds",
+        "guard": {
+          "command": "DistinctPRsDistinctKeys_unguarded",
+          "result": "violated"
+        },
+        "ac": "AC13, AC15"
+      }
+    ]
+  },
+  "prd": {
+    "approvedAt": "2026-12-05",
+    "purpose": "Issue #324: :FudeReviewSubmit で approve すると同じ approve が 2 件投稿されることがある。送信中を示すものが無く、1 つ目の送信が返る前に 2 つ目の gh の要求が走るため。同じ PR の送信が同時に 2 つ走らないようにし、送信中の再送信は本文を書く前に知らせる。送信が終われば次の送信は今どおりできる。",
+    "users": "GitHub の PR をレビューしていて、:FudeReviewSubmit で Approve / Comment / Request Changes を送る人。",
+    "outOfScope": [
+      "gh が失敗を返したのに GitHub ではレビューができていた場合の再送による二重投稿",
+      "送信が済んだ後の 2 件目のレビュー（今どおり送る）",
+      "別の Neovim のプロセスからの同時送信",
+      "送信中に開いた :FudeReviewSubmit から下書きだけを保存する使い方（送信中は入口で断る）",
+      "gh の送信が返らないときは、Neovim を再起動するまで同じ PR の送信が断られる"
+    ],
+    "constraints": [
+      "送信中の記録は config.state ではなく comments/sync.lua のモジュールの表に、PR ごと（リポジトリ + 番号のキー、build_submit_key）に持ち、reset_state で消さない",
+      "記録は gh のコールバックが返ったとき（成功・失敗とも）と、送らずに終わったときに消す。断られた呼び出しは消さない",
+      "送信中の判定は入口（種別の選択の前）と submit_as_review の中（gh の直前）の 2 か所",
+      "断られた本文は下書きが使えれば下書き、使えなければ無名レジスタに残す",
+      "slug が取れないときは番号だけのキー（衝突は許容）",
+      "submit_as_review のコールバックの形は変えない"
+    ],
+    "changes": [
+      {
+        "date": "2026-12-05",
+        "change": "AC2・AC7・AC16 の「送信中」を、通知の文言の定数 sync.ERR_SUBMITTING（英語の通知）に置き換えた",
+        "reason": "D-008",
+        "field": "AC2"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "目的の「送信中」を ERR_SUBMITTING の通知に揃えた",
+        "reason": "D-010",
+        "field": "目的"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "gh が返らないときの扱いをスコープ外に書いた",
+        "reason": "D-011",
+        "field": "スコープ外"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "GitHub Enterprise で番号だけのキーになることを制約に書き足した",
+        "reason": "D-012",
+        "field": "制約"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "既存のレビューの下書きがあるときは上書きせず無名レジスタに残す。制約と AC5 を直し AC20 を足した",
+        "reason": "D-013",
+        "field": "AC20"
+      }
+    ],
+    "verification": [
+      "固定のテスト: make all",
+      "既存の commands_spec・sync_integration_spec の submit のテストが通り続けること"
+    ],
+    "openQuestions": []
+  },
+  "decisions": [
+    {
+      "id": "D-001",
+      "title": "送信中の再送信は送らずに INFO で知らせ、入口（種別の選択の前）と送信の直前の両方で断る",
+      "at": "2026-12-05 10:05",
+      "phase": "ヒアリング",
+      "severity": "中",
+      "severityReason": "送信中に入口から下書きを保存する今の使い方が無くなる",
+      "by": "ユーザー",
+      "background": "送信中にもう一度送ろうとしたときの扱いを決める必要があった。",
+      "options": [
+        "送らずに INFO で知らせる",
+        "黙って無視する",
+        "終わってから順に送る"
+      ],
+      "decided": "送らずに INFO で知らせる。種別の選択・本文入力を開く前に断り、送信の直前でも守る",
+      "reason": "本文を書かせてから断らないため。入口をすり抜けた場合に備える。",
+      "impact": "commands.lua の submit_review、comments/sync.lua の submit_as_review",
+      "revisit": "送信中に下書きだけ保存したいという声が出たとき",
+      "refs": "AC1, AC2, AC3, AC4"
+    },
+    {
+      "id": "D-002",
+      "title": "送信が済んだ後の 2 件目のレビューは今どおり送る",
+      "at": "2026-12-05 10:05",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "今の挙動のまま",
+      "by": "ユーザー",
+      "background": "送信前から開いていた流れから、済んだ後に送るケースの扱い。",
+      "options": [
+        "送らずに知らせる",
+        "今どおり送る"
+      ],
+      "decided": "今どおり送る",
+      "reason": "済んだ後のレビューは正当。止めたいのは同時に送信中のものが 2 つになることだけ。",
+      "impact": "なし",
+      "revisit": "",
+      "refs": "AC9"
+    },
+    {
+      "id": "D-003",
+      "title": "gh が失敗を返したが GitHub ではできていた場合の再送はスコープ外",
+      "at": "2026-12-05 10:05",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "今の挙動のまま",
+      "by": "ユーザー",
+      "background": "ネットワーク切断などで失敗に見えるが作られていた場合、再送で二重になりうる。",
+      "options": [
+        "スコープ外",
+        "再送前にレビュー一覧を確かめる"
+      ],
+      "decided": "スコープ外",
+      "reason": "再現条件が分かっておらず手間が大きい。",
+      "impact": "なし",
+      "revisit": "この経路の二重投稿が報告されたとき",
+      "refs": "スコープ外"
+    },
+    {
+      "id": "D-004",
+      "title": "設計の検証を TLA+ と Alloy の両方で行う",
+      "at": "2026-12-05 10:05",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "検証の手間だけ",
+      "by": "ユーザー",
+      "background": "TLA+ の手がかり（非同期のコールバック、送信中のフラグ、二重送信）に当たった。",
+      "options": [
+        "TLA+",
+        "しない"
+      ],
+      "decided": "TLA+ と Alloy の両方",
+      "reason": "ユーザーの指定。Alloy は送信中の記録のキーの形（同じ PR は同じキー、別リポジトリの同じ番号は別のキー）に当てた。",
+      "impact": "docs/dev/.../tla, alloy",
+      "revisit": "",
+      "refs": "設計の検証"
+    },
+    {
+      "id": "D-005",
+      "title": "下書きが使えないときは、断られた本文を無名レジスタに残す",
+      "at": "2026-12-05 10:20",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "送信直前で断られるまれな場面だけの挙動",
+      "by": "作業する側",
+      "background": "TLA+ の検査で、drafts.enabled() が false のとき送信直前で断られた本文が失われることが分かった（BodyKept の違反、8 手）。目的の「書いた本文は失われない」に反する。",
+      "options": [
+        "目的の文を「下書きが使えるとき」に絞る",
+        "下書きが使えないときは無名レジスタに残す"
+      ],
+      "decided": "無名レジスタに残す",
+      "reason": "目的を満たし、変更が小さい。PRD の承認でユーザーが確かめる。",
+      "impact": "commands.lua の submit_review",
+      "revisit": "レジスタを上書きされて困るという声が出たとき",
+      "refs": "AC6, BodyKept"
+    },
+    {
+      "id": "D-006",
+      "title": "slug が取れないときのキーは番号だけとし、別リポジトリの同じ番号の衝突を許容する",
+      "at": "2026-12-05 10:25",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "severityReason": "GitHub のレビュー中は pr_url が必ずあり起きない",
+      "by": "作業する側",
+      "background": "Alloy の DistinctPRsDistinctKeys_noSlugFallback で、slug が取れない PR どうしは番号だけのキーで衝突することが分かった。",
+      "options": [
+        "許容して制約に書く",
+        "slug が取れないときは送信中の判定をしない"
+      ],
+      "decided": "許容して制約に書く",
+      "reason": "起きない場面のために守りを外すより、誤って止める方が安全。",
+      "impact": "build_submit_key",
+      "revisit": "pr_url の無いレビューの流れが足されたとき",
+      "refs": "AC15, 制約"
+    },
+    {
+      "id": "D-007",
+      "title": "終わった後に次の送信ができる基準のテストに、記録が効いている前提の確認を足す",
+      "at": "2026-12-05 10:38",
+      "phase": "実装",
+      "severity": "中",
+      "severityReason": "確認が無いと、記録が消えない漏れをテストで捕まえられない",
+      "by": "判断役",
+      "background": "AC10・AC11・AC13・AC17・AC18・AC19 のテストは、そのままだと実装の前から通る（記録が無いので何も止まらない）。",
+      "options": [
+        "前提の確認を足す",
+        "実装の前から通るもの（既存の挙動）として扱う"
+      ],
+      "decided": "前提の確認を足す",
+      "reason": "目的の「送信が終われば次の送信ができる」と、設計の検証の RecordImpliesRequest・RecordEventuallyClears を見張る役目を果たすため。PRD の文は変えない。",
+      "impact": "tests/fude/commands_spec.lua・sync_integration_spec.lua",
+      "revisit": "前提の確認がタイミングに依って不安定になったとき",
+      "refs": "AC10, AC11, AC13, AC17, AC18, AC19"
+    },
+    {
+      "id": "D-008",
+      "title": "「送信中」の通知は英語の文言の定数 ERR_SUBMITTING で出し、AC2・AC7・AC16 の文をそれに合わせる",
+      "at": "2026-12-05 10:38",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "利用者に見えるのは通知の言葉だけで、定数 1 つで変えられる",
+      "by": "判断役",
+      "background": "PRD は「『送信中』を含む INFO」と書いていたが、リポジトリの通知はすべて英語の fude.nvim: ...。",
+      "options": [
+        "英語の文言を定数に持ち、テストはその定数で照らす",
+        "通知に日本語の「送信中」を含める"
+      ],
+      "decided": "英語の文言を定数 ERR_SUBMITTING に持つ",
+      "reason": "通知とエラーの値の慣習に沿う。目的が求めるのは送信中と知らされることで、日本語の文字列そのものではない。",
+      "impact": "PRD の AC2・AC7・AC16 の文、commands.lua の通知",
+      "revisit": "通知を日本語にする方針になったとき",
+      "refs": "AC2, AC7, AC16",
+      "prdChange": true
+    },
+    {
+      "id": "D-009",
+      "title": "CLAUDE.md の更新はメインが行う",
+      "at": "2026-12-05 10:44",
+      "phase": "実装",
+      "severity": "低",
+      "severityReason": "ドキュメントの文面だけ",
+      "by": "作業する側",
+      "background": "実装役が、エージェントからの依頼で CLAUDE.md を編集することは自分の規則で禁じられていると返し、入れる文の案だけを置いた。ユーザーは PRD の承認のときに CLAUDE.md を含むドキュメントの更新を承認している。",
+      "options": [
+        "メインが案の文を入れる",
+        "CLAUDE.md を直さない"
+      ],
+      "decided": "メインが案の文を入れる",
+      "reason": "CLAUDE.md の Quality Rules がドキュメントの更新を求め、ユーザーも承認している。メインはコードを書かない決まりだが、文面は実装役の案のまま入れた。",
+      "impact": "CLAUDE.md の commands.lua・comments.lua・comments/sync.lua の説明",
+      "revisit": "",
+      "refs": "T2"
+    },
+    {
+      "id": "D-010",
+      "title": "M1（通知の文言）は PRD ですでに直っているとし、「目的」の文だけ揃える",
+      "at": "2026-12-05 10:50",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "PRD の文面だけ",
+      "by": "判断役",
+      "background": "レビュー 1 周目の MUST: AC2・AC7・AC16 の「送信中」と英語の通知が食い違う。AC の文は D-008 で直してあり、「目的」の欄だけ「『送信中』と知らされる」が残っていた。",
+      "options": [
+        "目的の文だけ揃え、コードは変えない",
+        "AC に英語の文言そのものを書く",
+        "通知を日本語にする"
+      ],
+      "decided": "目的の文だけ揃え、コードは変えない",
+      "reason": "D-008 と同じ方向。文言を AC に書くと覆しにくい。",
+      "impact": "PRD の目的の欄",
+      "revisit": "通知を日本語にする方針が出たとき",
+      "refs": "R1-M1, AC2, AC7, AC16",
+      "prdChange": true
+    },
+    {
+      "id": "D-011",
+      "title": "gh が返らないときに送信が断られ続ける件（S1）は直さず、スコープ外に書く",
+      "at": "2026-12-05 10:50",
+      "phase": "レビュー",
+      "severity": "中",
+      "severityReason": "まれだが、起きると Neovim を再起動するまでその PR のレビューを送れない（変更の前は送り直せた）",
+      "by": "判断役",
+      "background": "レビュー 1 周目の SHOULD: 記録は gh のコールバックでしか消えず、gh が返らないとずっと断られる。gh.run に timeout は無い。",
+      "options": [
+        "直さずスコープ外に書く",
+        "gh の送信に上限を付けてプロセスを止めてから消す",
+        "記録を消すコマンドを足す"
+      ],
+      "decided": "直さずスコープ外に書く",
+      "reason": "記録を時間や手で消すと、走っている要求との二重投稿が戻り、目的の中心が弱まる。範囲も広げない。",
+      "impact": "PRD のスコープ外、CLAUDE.md",
+      "revisit": "送信が断られ続けたという報告が出たとき、gh に timeout の仕組みが入ったとき",
+      "refs": "R1-S1",
+      "prdChange": true
+    },
+    {
+      "id": "D-012",
+      "title": "番号だけのキーになる場面に GitHub Enterprise を書き足す（S4）",
+      "at": "2026-12-05 10:50",
+      "phase": "レビュー",
+      "severity": "低",
+      "severityReason": "記録の正確さだけ。挙動は D-006 で許容済み",
+      "by": "作業する側",
+      "background": "レビュー 1 周目の SHOULD: drafts.repo_slug は github.com にしか合わず、GHE では pr_url があっても番号だけのキーになる。PRD の「起きない」の理由が正しくない。",
+      "options": [
+        "PRD と CLAUDE.md の理由を直す",
+        "ホストに依らない slug を取る"
+      ],
+      "decided": "PRD と CLAUDE.md の理由を直す",
+      "reason": "挙動は誤って止める側で安全。範囲を広げない。",
+      "impact": "PRD の制約、CLAUDE.md",
+      "revisit": "GHE の利用者から送信が止まると報告が出たとき",
+      "refs": "R1-S4, D-006",
+      "prdChange": true
+    },
+    {
+      "id": "D-013",
+      "title": "断られた本文は、レビューの下書きがまだ無いときだけ下書きに保存し、それ以外は無名レジスタに入れる",
+      "at": "2026-12-05 10:52",
+      "phase": "レビュー",
+      "severity": "高",
+      "severityReason": "S3 は、この開発が防ごうとしている二重投稿そのものの道になる",
+      "by": "判断役",
+      "background": "レビュー 1 周目の SHOULD S2（断られた本文が走っている送信のもとの下書きを上書きし、送信が失敗すると元の下書きが失われる）と S3（同じ本文を保存し直すと送信の成功の後も下書きが残り、次の送信で同じ本文のレビューがもう 1 件投稿されうる）。",
+      "options": [
+        "まだ下書きが無いときだけ下書きに保存し、それ以外は無名レジスタ",
+        "元の制約どおり常に下書きに保存する"
+      ],
+      "decided": "まだ下書きが無いときだけ下書きに保存し、それ以外は無名レジスタ",
+      "reason": "二重投稿の防止と本文を失わないことの両方に合う。PRD の変更は制約の 1 文と AC5 の条件、AC20 の追加だけ。",
+      "impact": "commands.lua の ERR_SUBMITTING の分岐、PRD の制約・AC5・AC20、doc/fude.txt、CLAUDE.md",
+      "revisit": "無名レジスタが上書きされて本文が失われたという報告が出たとき",
+      "refs": "R1-S2, R1-S3, AC5, AC20",
+      "prdChange": true
+    }
+  ],
+  "reviews": [
+    {
+      "round": 1,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 1,
+      "should": 5,
+      "may": 3,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC13",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC14",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC15",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC17",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC18",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC19",
+          "mutation": "killed"
+        }
+      ],
+      "findings": [
+        {
+          "id": "R1-M1",
+          "severity": "MUST",
+          "text": "AC2・AC7・AC16 の「送信中」と英語の通知の文言が合わない",
+          "response": "PRD の AC は D-008 で直してあり、目的の文も揃えた（D-010）。コードは変えない"
+        },
+        {
+          "id": "R1-S1",
+          "severity": "SHOULD",
+          "text": "gh が返らないと、その PR はずっと送れなくなる",
+          "response": "直さない。スコープ外に書いた（D-011）"
+        },
+        {
+          "id": "R1-S2",
+          "severity": "SHOULD",
+          "text": "断られた本文が、送信中の流れのもとの下書きを上書きする",
+          "response": "直した。下書きがまだ無いときだけ下書きに保存し、それ以外は無名レジスタ（D-013、AC20）"
+        },
+        {
+          "id": "R1-S3",
+          "severity": "SHOULD",
+          "text": "同じ本文を保存し直すと、送信済みの本文が下書きとして残る",
+          "response": "直した（S2 と同じ修正）。テストを足した"
+        },
+        {
+          "id": "R1-S4",
+          "severity": "SHOULD",
+          "text": "GHE では pr_url があっても番号だけのキーになり、PRD の理由が正しくない",
+          "response": "PRD の制約と CLAUDE.md の理由を直した（D-012）"
+        },
+        {
+          "id": "R1-S5",
+          "severity": "SHOULD",
+          "text": "保留中のレビューの道で記録を消す処理がテストされていない",
+          "response": "成功・失敗の後に次が送れるテストを足した"
+        },
+        {
+          "id": "R1-Ma",
+          "severity": "MAY",
+          "text": "送信中に止めて始め直すと新しいセッションに古い pending_review_id が残る（変更の前から）",
+          "response": "見送り（変更の前からある問題）"
+        },
+        {
+          "id": "R1-Mb",
+          "severity": "MAY",
+          "text": "送信中のコメント作成（sync_pending_review）は止めていない（変更の前から）",
+          "response": "見送り（変更の前からある問題）"
+        },
+        {
+          "id": "R1-Mc",
+          "severity": "MAY",
+          "text": "入力を開いたまま別の PR に切り替えると今の PR に送られる（変更の前から）",
+          "response": "見送り（変更の前からある問題）"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 0,
+      "should": 0,
+      "may": 5,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "mutateByReviewer": [
+        {
+          "ac": "AC1",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC2",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC3",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC4",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC5",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC6",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC7",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC8",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC9",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC10",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC11",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC12",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC13",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC14",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC15",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC17",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC18",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC19",
+          "mutation": "killed"
+        },
+        {
+          "ac": "AC20",
+          "mutation": "killed"
+        }
+      ],
+      "findings": [
+        {
+          "id": "R2-1",
+          "severity": "MAY",
+          "text": "送信中のコメント作成（sync_pending_review）は止めていない（R1-Mb と同じ、変更の前から）",
+          "response": "直さない（2 周目以降の SHOULD・MAY）"
+        },
+        {
+          "id": "R2-2",
+          "severity": "MAY",
+          "text": "最初の sync_pending_review が返る前に送ると create_review に進み、保留中のレビューと別のレビューが投稿される（変更の前から）",
+          "response": "直さない"
+        },
+        {
+          "id": "R2-3",
+          "severity": "MAY",
+          "text": "送信中に止めて始め直すと古い pending_review_id が残る（R1-Ma と同じ、変更の前から）",
+          "response": "直さない"
+        },
+        {
+          "id": "R2-4",
+          "severity": "MAY",
+          "text": "普通の送信の失敗（ERROR）では入力した本文がどこにも残らない（変更の前から）",
+          "response": "直さない"
+        },
+        {
+          "id": "R2-5",
+          "severity": "MAY",
+          "text": "Discard & close で下書きを消した後に送信が断られ、送信中の流れも失敗すると下書きの本文が残らない。コメント「An existing draft is never touched」を補ってもよい",
+          "response": "直さない"
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "R1-Ma",
+      "severity": "MAY",
+      "text": "保留中のレビューがある状態で送信中に止めて始め直すと、新しいセッションに古い pending_review_id が残り、次の送信が 422 になる",
+      "reason": "変更の前からある問題。見送り"
+    },
+    {
+      "id": "R1-Mb",
+      "severity": "MAY",
+      "text": "送信中のコメント作成（sync_pending_review）は止めていない",
+      "reason": "変更の前からある問題。見送り"
+    },
+    {
+      "id": "R1-Mc",
+      "severity": "MAY",
+      "text": "入力を開いたまま別の PR のレビューに切り替えると、今の PR に送られる",
+      "reason": "変更の前からある問題。見送り"
+    },
+    {
+      "id": "R1-S1",
+      "severity": "SHOULD",
+      "text": "gh が返らないと、Neovim を再起動するまでその PR の送信が断られる",
+      "reason": "D-011。スコープ外に書いた"
+    },
+    {
+      "id": "R2-2",
+      "severity": "MAY",
+      "text": "最初の sync_pending_review が返る前に :FudeReviewSubmit で送ると create_review に進み、保留中のレビューとは別のレビューが投稿される",
+      "reason": "変更の前からある問題。2 周目の MAY は直さない"
+    },
+    {
+      "id": "R2-4",
+      "severity": "MAY",
+      "text": "普通の送信の失敗（ERROR）では入力した本文がどこにも残らない",
+      "reason": "変更の前からある問題。2 周目の MAY は直さない"
+    },
+    {
+      "id": "R2-5",
+      "severity": "MAY",
+      "text": "Discard & close で下書きを消した直後に送信が断られ、送信中の流れも失敗すると、その下書きの本文が残らない（利用者が破棄を選んだ場合）。commands.lua のコメントを補ってもよい",
+      "reason": "2 周目の MAY は直さない"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "送信中の記録と判定（comments/sync.lua・commands.lua）とテスト",
+      "status": "完了",
+      "owner": "impl-1"
+    },
+    {
+      "id": "T2",
+      "title": "ドキュメント（README.md・doc/fude.txt・CLAUDE.md）",
+      "status": "完了",
+      "owner": "impl-1（CLAUDE.md はメイン、D-009）"
+    },
+    {
+      "id": "T3",
+      "title": "レビュー 1 周目の指摘の修正（S2・S3・S5、AC20）",
+      "status": "完了",
+      "owner": "impl-1"
+    }
+  ],
+  "revision": 1,
+  "revisions": [
+    {
+      "revision": 1,
+      "date": "2026-12-05",
+      "kind": "最初の報告",
+      "request": "Issue #324 の対応",
+      "changes": "送信中の再送信を入口と送信直前で断り、断られた本文を下書きか無名レジスタに残すようにした",
+      "refs": ""
+    }
+  ],
+  "pr": {
+    "number": 364,
+    "url": "https://github.com/flexphere/fude.nvim/pull/364"
+  },
+  "copilot": {
+    "status": "skipped",
+    "reason": "比較実験のため",
+    "comments": [],
+    "timed_out": false
+  }
+}

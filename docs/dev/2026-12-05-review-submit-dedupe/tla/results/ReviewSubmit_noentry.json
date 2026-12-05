@@ -1,0 +1,20 @@
+{
+  "module": "ReviewSubmit",
+  "config": "ReviewSubmit_noentry.cfg",
+  "at": "2026-12-05T01:24:38+00:00",
+  "result": "violation",
+  "violation": {
+    "kind": "action",
+    "name": "EntryRefusesWhileSending",
+    "steps": 6,
+    "trace": "State 1: <Initial predicate>\n/\\ sessId = 0\n/\\ inflight = (p1 :> FALSE @@ p2 :> FALSE)\n/\\ reqs = {}\n/\\ fstate = <<\"idle\", \"idle\", \"idle\">>\n/\\ reviews = (p1 :> 0 @@ p2 :> 0)\n/\\ sessPr = p1\n/\\ refused = \"none\"\n/\\ sends = 0\n/\\ active = FALSE\n/\\ ghPending = (p1 :> FALSE @@ p2 :> TRUE)\n/\\ notified = FALSE\n/\\ sessPending = FALSE\n\nState 2: <Start line 73, col 5 to line 79, col 89 of module ReviewSubmit>\n/\\ sessId = 1\n/\\ inflight = (p1 :> FALSE @@ p2 :> FALSE)\n/\\ reqs = {}\n/\\ fstate = <<\"idle\", \"idle\", \"idle\">>\n/\\ reviews = (p1 :> 0 @@ p2 :> 0)\n/\\ sessPr = p1\n/\\ refused = \"none\"\n/\\ sends = 0\n/\\ active = TRUE\n/\\ ghPending = (p1 :> FALSE @@ p2 :> TRUE)\n/\\ notified = FALSE\n/\\ sessPending = FALSE\n\nState 3: <Entry line 107, col 5 to line 115, col 51 of module ReviewSubmit>\n/\\ sessId = 1\n/\\ inflight = (p1 :> FALSE @@ p2 :> FALSE)\n/\\ reqs = {}\n/\\ fstate = <<\"select\", \"idle\", \"idle\">>\n/\\ reviews = (p1 :> 0 @@ p2 :> 0)\n/\\ sessPr = p1\n/\\ refused = \"none\"\n/\\ sends = 0\n/\\ active = TRUE\n/\\ ghPending = (p1 :> FALSE @@ p2 :> TRUE)\n/\\ notified = FALSE\n/\\ sessPending = FALSE\n\nState 4: <Select line 119, col 5 to line 122, col 61 of module ReviewSubmit>\n/\\ sessId = 1\n/\\ inflight = (p1 :> FALSE @@ p2 :> FALSE)\n/\\ reqs = {}\n/\\ fstate = <<\"input\", \"idle\", \"idle\">>\n/\\ reviews = (p1 :> 0 @@ p2 :> 0)\n/\\ sessPr = p1\n/\\ refused = \"none\"\n/\\ sends = 0\n/\\ active = TRUE\n/\\ ghPending = (p1 :> FALSE @@ p2 :> TRUE)\n/\\ notified = FALSE\n/\\ sessPending = FALSE\n\nState 5: <Submit line 135, col 5 to line 167, col 57 of module ReviewSubmit>\n/\\ sessId = 1\n/\\ inflight = (p1 :> TRUE @@ p2 :> FALSE)\n/\\ reqs = {[kind |-> \"create\", id |-> 1, pr |-> p1, sess |-> 1]}\n/\\ fstate = <<\"idle\", \"idle\", \"idle\">>\n/\\ reviews = (p1 :> 0 @@ p2 :> 0)\n/\\ sessPr = p1\n/\\ refused = \"none\"\n/\\ sends = 1\n/\\ active = TRUE\n/\\ ghPending = (p1 :> FALSE @@ p2 :> TRUE)\n/\\ notified = FALSE\n/\\ sessPending = FALSE\n\nState 6: <Entry line 107, col 5 to line 115, col 51 of module ReviewSubmit>\n/\\ sessId = 1\n/\\ inflight = (p1 :> TRUE @@ p2 :> FALSE)\n/\\ reqs = {[kind |-> \"create\", id |-> 1, pr |-> p1, sess |-> 1]}\n/\\ fstate = <<\"select\", \"idle\", \"idle\">>\n/\\ reviews = (p1 :> 0 @@ p2 :> 0)\n/\\ sessPr = p1\n/\\ refused = \"none\"\n/\\ sends = 1\n/\\ active = TRUE\n/\\ ghPending = (p1 :> FALSE @@ p2 :> TRUE)\n/\\ notified = FALSE\n/\\ sessPending = FALSE"
+  },
+  "states": {
+    "generated": 2036,
+    "distinct": 597
+  },
+  "depth": 7,
+  "seconds": 1.6,
+  "detail": null,
+  "error": null
+}

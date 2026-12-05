@@ -1036,6 +1036,16 @@ File opening position                                 *fude-file-position*
     a restored draft without editing it keeps the draft and does not
     submit; clear the body first to skip it.
 
+    Only one submit per PR runs at a time. While a review of the PR is
+    still being sent to GitHub, |:FudeReviewSubmit| does not open and
+    shows an INFO message instead (also after |:FudeReviewStop| and a
+    restart, until the request returns). A body input opened before the
+    other submit started is refused when you press `<CR>`; its body is
+    kept as the review draft, or copied to the unnamed register `"`
+    when drafts are disabled or a review draft already exists (that
+    draft is left untouched). Once the request returns, success or
+    failure, you can submit again.
+
 :FudeReviewReload                                  *:FudeReviewReload*
     Reload review data. In GitHub review mode, fetches the latest
     comments, changed files, viewed file states, and PR commits in

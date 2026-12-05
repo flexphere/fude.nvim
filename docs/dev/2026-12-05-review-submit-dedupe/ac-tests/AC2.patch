@@ -1,0 +1,10 @@
+--- a/lua/fude/commands.lua
++++ b/lua/fude/commands.lua
+@@ -184,7 +184,6 @@
+ 	-- A submit of this PR still waiting for GitHub would be followed by a second
+ 	-- review; refuse before the user writes a body.
+ 	if comments.is_submitting() then
+-		vim.notify("fude.nvim: " .. comments.ERR_SUBMITTING, vim.log.levels.INFO)
+ 		return
+ 	end
+ 

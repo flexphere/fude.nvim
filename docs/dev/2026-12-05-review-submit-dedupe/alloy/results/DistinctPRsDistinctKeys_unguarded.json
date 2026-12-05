@@ -1,0 +1,89 @@
+{
+  "module": "SubmitKey",
+  "at": "2026-12-05T01:12:14+00:00",
+  "result": "violation",
+  "commands": [
+    {
+      "name": "DistinctPRsDistinctKeys_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4"
+    }
+  ],
+  "violation": {
+    "kind": "counterexample",
+    "command": "DistinctPRsDistinctKeys_unguarded",
+    "instance": {
+      "skolems": {
+        "$DistinctPRsDistinctKeys_unguarded_p1": {
+          "arity": 1,
+          "data": [
+            [
+              "PR$1"
+            ]
+          ]
+        },
+        "$DistinctPRsDistinctKeys_unguarded_p2": {
+          "arity": 1,
+          "data": [
+            [
+              "PR$0"
+            ]
+          ]
+        }
+      },
+      "values": {
+        "0": {},
+        "1": {},
+        "2": {},
+        "3": {},
+        "NoRepo$0": {},
+        "Num$2": {},
+        "Num$3": {},
+        "PR$2": {
+          "repo": [],
+          "num": []
+        },
+        "PR$3": {
+          "repo": [],
+          "num": []
+        },
+        "Request$0": {
+          "session": [
+            [
+              "Session$0"
+            ]
+          ]
+        },
+        "Request$1": {
+          "session": [
+            [
+              "Session$0"
+            ]
+          ]
+        },
+        "Request$2": {
+          "session": [
+            [
+              "Session$0"
+            ]
+          ]
+        },
+        "Request$3": {
+          "session": [
+            [
+              "Session$0"
+            ]
+          ]
+        },
+        "Session$3": {
+          "pr": []
+        }
+      }
+    },
+    "text": "---Trace---\n------State 0 (loop)-------\nuniv={NoRepo$0, Repo$0, Repo$1, Num$0, Num$1, PR$0, PR$1, Session$0, Request$0, Request$1, Request$2, Request$3, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nInt={-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nseq/Int={0, 1, 2, 3}\nString={}\nnone={}\nthis/NoRepo={NoRepo$0}\nthis/Repo={NoRepo$0, Repo$0, Repo$1}\nthis/Num={Num$0, Num$1}\nthis/PR={PR$0, PR$1}\nthis/PR<:repo={PR$0->Repo$1, PR$1->Repo$0}\nthis/PR<:num={PR$0->Num$1, PR$1->Num$1}\nthis/Session={Session$0}\nthis/Session<:pr={Session$0->PR$0}\nthis/Request={Request$0, Request$1, Request$2, Request$3}\nthis/Request<:session={Request$0->Session$0, Request$1->Session$0, Request$2->Session$0, Request$3->Session$0}\nthis/NoSlug={}\nskolem $DistinctPRsDistinctKeys_unguarded_p1={PR$1}\nskolem $DistinctPRsDistinctKeys_unguarded_p2={PR$0}\n\n"
+  },
+  "seconds": 5.5,
+  "detail": null,
+  "error": null
+}

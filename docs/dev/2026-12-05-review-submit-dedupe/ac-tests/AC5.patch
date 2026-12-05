@@ -1,0 +1,10 @@
+--- a/lua/fude/commands.lua
++++ b/lua/fude/commands.lua
+@@ -228,7 +228,6 @@
+ 					local kept = ""
+ 					if body and body ~= "" then
+ 						if draft_key and drafts.enabled() and not drafts.get(draft_key) then
+-							drafts.set(draft_key, body)
+ 							kept = " (body saved as a draft)"
+ 						else
+ 							vim.fn.setreg('"', body)

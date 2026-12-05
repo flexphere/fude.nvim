@@ -1,0 +1,65 @@
+{
+  "module": "SubmitKey",
+  "at": "2026-12-05T01:12:11+00:00",
+  "result": "violation",
+  "commands": [
+    {
+      "name": "AtMostOnePerPR_unguarded",
+      "type": "check",
+      "result": "counterexample",
+      "scope": "for 4"
+    }
+  ],
+  "violation": {
+    "kind": "counterexample",
+    "command": "AtMostOnePerPR_unguarded",
+    "instance": {
+      "skolems": {
+        "$AtMostOnePerPR_unguarded_r1": {
+          "arity": 1,
+          "data": [
+            [
+              "Request$1"
+            ]
+          ]
+        },
+        "$AtMostOnePerPR_unguarded_r2": {
+          "arity": 1,
+          "data": [
+            [
+              "Request$0"
+            ]
+          ]
+        }
+      },
+      "values": {
+        "0": {},
+        "1": {},
+        "2": {},
+        "3": {},
+        "NoRepo$0": {},
+        "Num$3": {},
+        "PR$3": {
+          "repo": [],
+          "num": []
+        },
+        "Request$2": {
+          "session": []
+        },
+        "Request$3": {
+          "session": []
+        },
+        "Session$2": {
+          "pr": []
+        },
+        "Session$3": {
+          "pr": []
+        }
+      }
+    },
+    "text": "---Trace---\n------State 0 (loop)-------\nuniv={NoRepo$0, Repo$0, Num$0, PR$0, Session$0, Session$1, Request$0, Request$1, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nInt={-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7}\nseq/Int={0, 1, 2, 3}\nString={}\nnone={}\nthis/NoRepo={NoRepo$0}\nthis/Repo={NoRepo$0, Repo$0}\nthis/Num={Num$0}\nthis/PR={PR$0}\nthis/PR<:repo={PR$0->Repo$0}\nthis/PR<:num={PR$0->Num$0}\nthis/Session={Session$0, Session$1}\nthis/Session<:pr={Session$0->PR$0, Session$1->PR$0}\nthis/Request={Request$0, Request$1}\nthis/Request<:session={Request$0->Session$1, Request$1->Session$0}\nthis/NoSlug={}\nskolem $AtMostOnePerPR_unguarded_r1={Request$1}\nskolem $AtMostOnePerPR_unguarded_r2={Request$0}\n\n"
+  },
+  "seconds": 3.0,
+  "detail": null,
+  "error": null
+}

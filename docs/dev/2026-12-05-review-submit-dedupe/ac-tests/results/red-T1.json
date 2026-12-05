@@ -1,0 +1,96 @@
+{
+  "mode": "red",
+  "at": "2026-12-05T10:35:07+09:00",
+  "results": [
+    {
+      "ac": "AC1",
+      "red": "fail",
+      "detail": "exit 1: ments, and is not recorded itself\t\n\u001b[32mSuccess\u001b[0m\t||\t:FudeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t26\t\n\u001b[31mFailed : \u001b[0m\t8\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC2",
+      "red": "fail",
+      "detail": "exit 1: ments, and is not recorded itself\t\n\u001b[32mSuccess\u001b[0m\t||\t:FudeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t26\t\n\u001b[31mFailed : \u001b[0m\t8\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC3",
+      "red": "fail",
+      "detail": "exit 1: nvim-exp2-324-c/tests/fude/sync_integration_spec.lua:1861>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t65\t\n\u001b[31mFailed : \u001b[0m\t9\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC4",
+      "red": "fail",
+      "detail": "exit 1: ua:1866: in function <...ude.nvim-exp2-324-c/tests/fude/sync_integration_spec.lua:1861>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t65\t\n\u001b[31mFailed : \u001b[0m\t9\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nStarting..."
+    },
+    {
+      "ac": "AC5",
+      "red": "fail",
+      "detail": "exit 1: ments, and is not recorded itself\t\n\u001b[32mSuccess\u001b[0m\t||\t:FudeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t26\t\n\u001b[31mFailed : \u001b[0m\t8\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC6",
+      "red": "fail",
+      "detail": "exit 1: ments, and is not recorded itself\t\n\u001b[32mSuccess\u001b[0m\t||\t:FudeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t26\t\n\u001b[31mFailed : \u001b[0m\t8\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC7",
+      "red": "fail",
+      "detail": "exit 1: ments, and is not recorded itself\t\n\u001b[32mSuccess\u001b[0m\t||\t:FudeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t26\t\n\u001b[31mFailed : \u001b[0m\t8\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC8",
+      "red": "fail",
+      "detail": "exit 1: nvim-exp2-324-c/tests/fude/sync_integration_spec.lua:1861>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t65\t\n\u001b[31mFailed : \u001b[0m\t9\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC9",
+      "red": "skipped",
+      "detail": "existing: true（走らせていない）"
+    },
+    {
+      "ac": "AC10",
+      "red": "fail",
+      "detail": "exit 1: nvim-exp2-324-c/tests/fude/sync_integration_spec.lua:1861>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t65\t\n\u001b[31mFailed : \u001b[0m\t9\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC11",
+      "red": "fail",
+      "detail": "exit 1: nvim-exp2-324-c/tests/fude/sync_integration_spec.lua:1861>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t65\t\n\u001b[31mFailed : \u001b[0m\t9\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC12",
+      "red": "fail",
+      "detail": "exit 1: nvim-exp2-324-c/tests/fude/sync_integration_spec.lua:1861>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t65\t\n\u001b[31mFailed : \u001b[0m\t9\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC13",
+      "red": "fail",
+      "detail": "exit 1: nvim-exp2-324-c/tests/fude/sync_integration_spec.lua:1861>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t65\t\n\u001b[31mFailed : \u001b[0m\t9\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC14",
+      "red": "fail",
+      "detail": "exit 1: nvim-exp2-324-c/tests/fude/sync_integration_spec.lua:1861>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t65\t\n\u001b[31mFailed : \u001b[0m\t9\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC15",
+      "red": "fail",
+      "detail": "exit 1: nvim-exp2-324-c/tests/fude/sync_integration_spec.lua:1861>\n            \t\n\t\n\u001b[32mSuccess: \u001b[0m\t65\t\n\u001b[31mFailed : \u001b[0m\t9\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nfude.nvim: Failed to fetch issue_comments: API error\nfude.nvim: Loaded 0 comments\nStarting..."
+    },
+    {
+      "ac": "AC17",
+      "red": "fail",
+      "detail": "exit 1: ments, and is not recorded itself\t\n\u001b[32mSuccess\u001b[0m\t||\t:FudeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t26\t\n\u001b[31mFailed : \u001b[0m\t8\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC18",
+      "red": "fail",
+      "detail": "exit 1: ments, and is not recorded itself\t\n\u001b[32mSuccess\u001b[0m\t||\t:FudeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t26\t\n\u001b[31mFailed : \u001b[0m\t8\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    },
+    {
+      "ac": "AC19",
+      "red": "fail",
+      "detail": "exit 1: ments, and is not recorded itself\t\n\u001b[32mSuccess\u001b[0m\t||\t:FudeCommandRepeat repeats a range command on the cursor line, or on the range given to the repeat\t\n\t\n\u001b[32mSuccess: \u001b[0m\t26\t\n\u001b[31mFailed : \u001b[0m\t8\t\n\u001b[31mErrors : \u001b[0m\t0\t\n========================================\t\nTests Failed. Exit: 1\t\nStarting..."
+    }
+  ]
+}

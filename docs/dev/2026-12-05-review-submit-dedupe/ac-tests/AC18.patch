@@ -1,0 +1,15 @@
+--- a/lua/fude/comments/sync.lua
++++ b/lua/fude/comments/sync.lua
+@@ -387,11 +387,11 @@
+ 
+ 	submitting[key] = true
+ 	gh.create_review(state.pr_number, sha, body, event, {}, function(err, _)
+-		submitting[key] = nil
+ 		if err then
+ 			callback(err)
+ 			return
+ 		end
++		submitting[key] = nil
+ 
+ 		fetch_comments()
+ 

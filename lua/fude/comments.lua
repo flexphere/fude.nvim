@@ -26,6 +26,8 @@ M.build_submit_choices = data.build_submit_choices
 
 -- Re-export sync functions (facade)
 M.submit_as_review = sync.submit_as_review
+M.is_submitting = sync.is_submitting
+M.ERR_SUBMITTING = sync.ERR_SUBMITTING
 M.load_comments = sync.load_comments
 M.sync_pending_review = sync.sync_pending_review
 M.reply_to_comment_sync = sync.reply_to_comment
