@@ -4,11 +4,17 @@
   "date": "2026-12-05",
   "branch": "exp2/251-c",
   "base": "origin/exp/verification-comparison",
-  "status": "実装中",
+  "status": "レビュー対応中",
   "commits": 0,
-  "summary": "PRD は承認されました。実装中です。",
+  "summary": "draft の PR を作り、レビューの 1 周目に入っています。",
   "generatedBy": "/develop-v2",
-  "tests": [],
+  "tests": [
+    {
+      "command": "make all",
+      "result": "pass",
+      "detail": "lint・format-check・テスト（43 spec、失敗 0）・check-state-deps・check-purity・check-docs・check-doc-lang すべて通過"
+    }
+  ],
   "attention": [],
   "acceptance": [
     {
@@ -357,15 +363,15 @@
     {
       "id": "T3",
       "title": "ドキュメント（README.md・doc/fude.txt・CLAUDE.md）",
-      "status": "実装中",
+      "status": "完了",
       "owner": "impl-3"
     }
   ],
   "revision": 1,
   "revisions": [],
   "pr": {
-    "number": null,
-    "url": null
+    "number": 365,
+    "url": "https://github.com/flexphere/fude.nvim/pull/365"
   },
   "copilot": null,
   "verification": {
