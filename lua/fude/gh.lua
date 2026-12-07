@@ -847,6 +847,178 @@ function M.remove_reaction(path, reaction_id, callback)
 	end)
 end
 
+--- The reactions of a GraphQL `Reactable` (a submitted review, whose REST API
+--- has no reactions endpoint), one page of 100 after `$cursor`.
+M.SUBJECT_REACTIONS_QUERY = [[
+query($id: ID!, $cursor: String) {
+  node(id: $id) {
+    ... on Reactable {
+      reactions(first: 100, after: $cursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes { databaseId content user { login } }
+      }
+    }
+  }
+}]]
+
+--- One page of SUBJECT_REACTIONS_QUERY as a REST reactions listing
+--- (`{ id, content, user = { login } }`, `content` mapped from the GraphQL
+--- enum through `enum_to_content`, unknown ones skipped). `id` is the
+--- reaction's `databaseId` (0 when GraphQL gives none; removal goes by
+--- content, not id). A missing node, or one that is not a Reactable, is an
+--- error. Nested fields may be JSON null, so they are type-checked. Pure.
+--- @param data any
+--- @param enum_to_content table<string, string> e.g. `THUMBS_UP` → `+1`
+--- @return table[]|nil list
+--- @return boolean has_next
+--- @return string|nil end_cursor
+--- @return string|nil err
+function M.parse_subject_reactions(data, enum_to_content)
+	local node = type(data) == "table" and type(data.data) == "table" and data.data.node or nil
+	local reactions = type(node) == "table" and node.reactions or nil
+	if type(reactions) ~= "table" then
+		return nil, false, nil, "Reactions not found for this review"
+	end
+	local list = {}
+	for _, r in ipairs(type(reactions.nodes) == "table" and reactions.nodes or {}) do
+		local content = type(r) == "table" and enum_to_content[r.content] or nil
+		if content then
+			local user = type(r.user) == "table" and type(r.user.login) == "string" and { login = r.user.login } or nil
+			table.insert(list, {
+				id = type(r.databaseId) == "number" and r.databaseId or 0,
+				content = content,
+				user = user,
+			})
+		end
+	end
+	local page = type(reactions.pageInfo) == "table" and reactions.pageInfo or {}
+	local cursor = type(page.endCursor) == "string" and page.endCursor or nil
+	return list, page.hasNextPage == true and cursor ~= nil, cursor, nil
+end
+
+--- List every reaction of the GraphQL node `node_id` (a submitted review) as
+--- a REST reactions listing (parse_subject_reactions), following the pages.
+--- @param node_id string
+--- @param enum_to_content table<string, string>
+--- @param callback fun(err: string|nil, list: table[]|nil)
+function M.get_subject_reactions(node_id, enum_to_content, callback)
+	local all = {}
+	local function fetch_page(cursor)
+		local args = { "api", "graphql", "-f", "query=" .. M.SUBJECT_REACTIONS_QUERY, "-f", "id=" .. node_id }
+		if cursor then
+			vim.list_extend(args, { "-f", "cursor=" .. cursor })
+		end
+		M.run_json(args, function(err, data)
+			if err then
+				return callback(err, nil)
+			end
+			local list, has_next, end_cursor, parse_err = M.parse_subject_reactions(data, enum_to_content)
+			if parse_err then
+				return callback(parse_err, nil)
+			end
+			vim.list_extend(all, list)
+			if has_next then
+				fetch_page(end_cursor)
+			else
+				callback(nil, all)
+			end
+		end)
+	end
+	fetch_page(nil)
+end
+
+--- The reaction counts (`reactionGroups`) of submitted reviews, looked up by
+--- their GraphQL node IDs: `pulls/{pr}/reviews` carries no reactions.
+M.REVIEW_REACTIONS_QUERY = [[
+query($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ... on PullRequestReview { id reactionGroups { content users { totalCount } } }
+  }
+}]]
+
+--- The most node IDs one `nodes(ids:)` query takes (GitHub's limit).
+M.REVIEW_REACTIONS_BATCH = 100
+
+--- REVIEW_REACTIONS_QUERY's answer as node ID → `reactionGroups`. Nodes that
+--- are null (deleted) or carry no list are skipped. Pure.
+--- @param data any
+--- @return table<string, table>
+function M.parse_review_reaction_groups(data)
+	local map = {}
+	local nodes = type(data) == "table" and type(data.data) == "table" and data.data.nodes or nil
+	for _, node in ipairs(type(nodes) == "table" and nodes or {}) do
+		if type(node) == "table" and type(node.id) == "string" and type(node.reactionGroups) == "table" then
+			map[node.id] = node.reactionGroups
+		end
+	end
+	return map
+end
+
+--- The `reactionGroups` of every review in `node_ids` (node ID → groups),
+--- REVIEW_REACTIONS_BATCH IDs per query, one query after another. No query
+--- runs for an empty list.
+--- @param node_ids string[]
+--- @param callback fun(err: string|nil, map: table<string, table>|nil)
+function M.get_review_reaction_groups(node_ids, callback)
+	local map = {}
+	local function fetch_batch(first)
+		if first > #node_ids then
+			return callback(nil, map)
+		end
+		local args = { "api", "graphql", "-f", "query=" .. M.REVIEW_REACTIONS_QUERY }
+		for i = first, math.min(first + M.REVIEW_REACTIONS_BATCH - 1, #node_ids) do
+			vim.list_extend(args, { "-f", "ids[]=" .. node_ids[i] })
+		end
+		M.run_json(args, function(err, data)
+			if err then
+				return callback(err, nil)
+			end
+			for id, groups in pairs(M.parse_review_reaction_groups(data)) do
+				map[id] = groups
+			end
+			fetch_batch(first + M.REVIEW_REACTIONS_BATCH)
+		end)
+	end
+	fetch_batch(1)
+end
+
+--- The `addReaction` / `removeReaction` mutation on a GraphQL `Reactable`.
+--- @param add boolean
+--- @return string
+function M.build_reaction_mutation(add)
+	local name = add and "addReaction" or "removeReaction"
+	return string.format(
+		[[
+mutation($id: ID!, $content: ReactionContent!) {
+  %s(input: {subjectId: $id, content: $content}) {
+    reaction { content }
+  }
+}]],
+		name
+	)
+end
+
+--- Add (`add`) or remove the viewer's reaction `enum` (`THUMBS_UP`, …) on
+--- the GraphQL node `node_id` (a submitted review).
+--- @param node_id string
+--- @param enum string GraphQL ReactionContent
+--- @param add boolean
+--- @param callback fun(err: string|nil)
+function M.set_subject_reaction(node_id, enum, add, callback)
+	M.run_json({
+		"api",
+		"graphql",
+		"-f",
+		"query=" .. M.build_reaction_mutation(add),
+		"-f",
+		"id=" .. node_id,
+		"-f",
+		"content=" .. enum,
+	}, function(err)
+		callback(err)
+	end)
+end
+
 --- Submit an existing pending review.
 --- @param pr_number number
 --- @param review_id number

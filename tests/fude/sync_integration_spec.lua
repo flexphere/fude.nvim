@@ -1559,6 +1559,50 @@ describe("sync integration", function()
 			assert.are.equal(2, #got)
 		end)
 
+		it("attaches each review summary's reactions from the GraphQL lookup", function()
+			local queried
+			helpers.mock_gh({
+				[ISSUE_KEY] = {},
+				[REVIEWS_KEY] = {
+					{ id = 5, node_id = "PRR_5", state = "APPROVED", body = "LGTM", submitted_at = "2024-01-03T00:00:00Z" },
+				},
+				["api:graphql"] = function(args, callback)
+					queried = args
+					vim.schedule(function()
+						callback(nil, {
+							data = {
+								nodes = {
+									{
+										id = "PRR_5",
+										reactionGroups = {
+											{ content = "THUMBS_UP", users = { totalCount = 2 } },
+											{ content = "HEART", users = { totalCount = 0 } },
+										},
+									},
+								},
+							},
+						})
+					end)
+				end,
+			})
+			local got = fetch()
+			assert.are.equal("ids[]=PRR_5", queried[6])
+			assert.are.same({ ["+1"] = 2, total_count = 2 }, got[1].reactions)
+		end)
+
+		it("still shows review summaries without reactions when the lookup fails", function()
+			helpers.mock_gh({
+				[ISSUE_KEY] = {},
+				[REVIEWS_KEY] = {
+					{ id = 5, node_id = "PRR_5", state = "APPROVED", body = "LGTM", submitted_at = "2024-01-03T00:00:00Z" },
+				},
+				["api:graphql"] = "GraphQL error",
+			})
+			local got = fetch()
+			assert.are.equal(1, #got)
+			assert.is_nil(got[1].reactions)
+		end)
+
 		it("yields an empty list without calling gh when pr_number is nil", function()
 			local called = false
 			helpers.mock(require("fude.gh"), "run_json", function()

@@ -53,6 +53,37 @@ describe("reactions.find_reaction_target", function()
 	end)
 end)
 
+describe("reactions.find_review_reaction_target", function()
+	it("returns the review's node ID", function()
+		assert.are.equal("PRR_1", reactions.find_review_reaction_target({ id = 1, node_id = "PRR_1" }, {}))
+	end)
+
+	it("refuses without a node ID, a comment, or in local review", function()
+		local cases = {
+			{ nil, {}, "No comment" },
+			{ { id = 1, node_id = "PRR_1" }, { is_local = true }, "Local" },
+			{ { id = 1 }, {}, "no GitHub node ID" },
+			{ { id = 1, node_id = "" }, nil, "no GitHub node ID" },
+		}
+		for _, case in ipairs(cases) do
+			local id, reason = reactions.find_review_reaction_target(case[1], case[2])
+			assert.is_nil(id)
+			assert.truthy(reason:find(case[3], 1, true), reason)
+		end
+	end)
+end)
+
+describe("reactions.find_reaction_enum", function()
+	it("maps every REST content to its GraphQL enum", function()
+		for _, c in ipairs(reactions.CONTENTS) do
+			local enum = reactions.find_reaction_enum(c.content)
+			assert.is_not_nil(enum, c.content)
+			assert.are.equal(c.content, reactions.ENUM_TO_CONTENT[enum])
+		end
+		assert.is_nil(reactions.find_reaction_enum("total_count"))
+	end)
+end)
+
 describe("reactions people", function()
 	it("find_reaction_users lists each login that used the content, oldest first", function()
 		local list = {
@@ -301,6 +332,58 @@ describe("reactions.pick", function()
 		local opts = open_picker({ id = 5, path = "a.lua" }, { is_local = true })
 		assert.is_nil(opts)
 		assert.are.equal(0, #calls)
+	end)
+
+	describe("on a review summary", function()
+		local gql_calls
+		local gql_listing
+
+		before_each(function()
+			gql_calls = {}
+			gql_listing = { { id = 3, content = "+1", user = { login = "me" } } }
+			helpers.mock(gh, "get_subject_reactions", function(node_id, map, cb)
+				assert.are.equal(reactions.ENUM_TO_CONTENT, map)
+				table.insert(gql_calls, { "get", node_id })
+				cb(nil, gql_listing)
+			end)
+			helpers.mock(gh, "set_subject_reaction", function(node_id, enum, add, cb)
+				table.insert(gql_calls, { add and "add" or "remove", node_id, enum })
+				if add then
+					table.insert(gql_listing, { id = 4, content = "rocket", user = { login = "me" } })
+				else
+					gql_listing = {}
+				end
+				cb(nil)
+			end)
+		end)
+
+		it("lists, adds and removes through GraphQL on the review's node ID, not REST", function()
+			local summary = { id = 9, node_id = "PRR_9", is_review_summary = true }
+			local opts = open_picker(summary)
+			assert.is_true(item_for(opts, "+1").on)
+
+			local ok
+			opts.on_toggle(item_for(opts, "rocket"), function(result)
+				ok = result
+			end)
+			assert.is_true(ok)
+			assert.are.same({ "add", "PRR_9", "ROCKET" }, gql_calls[2])
+			assert.are.equal(1, summary.reactions.rocket)
+
+			opts.on_toggle(item_for(opts, "+1"), function(result)
+				ok = result
+			end)
+			assert.is_true(ok)
+			assert.are.same({ "remove", "PRR_9", "THUMBS_UP" }, gql_calls[4])
+			assert.are.equal(0, #calls)
+		end)
+
+		it("refuses a review summary without a node ID", function()
+			local opts = open_picker({ id = 9, is_review_summary = true })
+			assert.is_nil(opts)
+			assert.are.equal(0, #gql_calls)
+			assert.are.equal(0, #calls)
+		end)
 	end)
 end)
 

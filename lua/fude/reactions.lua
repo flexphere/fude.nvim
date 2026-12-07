@@ -1,9 +1,10 @@
 --- Comment reactions (👍, ❤️, …): the summary line shown under a comment and
 --- the `+` picker that adds or removes the viewer's own reactions through the
 --- REST reactions endpoints of review comments (`pulls/comments/<id>`) and
---- PR-level comments (`issues/comments/<id>`). Local review comments, the
---- viewer's pending review comments and submitted review bodies have no such
---- endpoint and are refused.
+--- PR-level comments (`issues/comments/<id>`), and through GraphQL for
+--- submitted review bodies (review summaries), which have no REST reactions
+--- endpoint. Local review comments and the viewer's pending review comments
+--- have none at all and are refused.
 local M = {}
 local config = require("fude.config")
 
@@ -34,13 +35,49 @@ function M.find_reaction_target(comment, ctx, repo_api_path)
 		return nil, "Pending comments cannot be reacted to until the review is submitted"
 	end
 	if comment.is_review_summary then
-		return nil, "Review summaries cannot be reacted to from fude"
+		-- Reacted to through GraphQL instead (find_review_reaction_target)
+		return nil, "Review summaries have no REST reactions endpoint"
 	end
 	if type(comment.id) ~= "number" then
 		return nil, "This comment has no GitHub ID"
 	end
 	local kind = type(comment.path) == "string" and "pulls" or "issues"
 	return string.format("%s/%s/comments/%d/reactions", repo_api_path, kind, comment.id)
+end
+
+--- The GraphQL node ID of a review summary (a submitted review body), whose
+--- reactions exist only in GraphQL, or why it cannot be reacted to. Pure.
+--- @param comment any a review-summary comment (data.build_pr_level_comments)
+--- @param ctx table|nil { is_local } (ui.capture_open_context)
+--- @return string|nil node_id
+--- @return string|nil reason when nil
+function M.find_review_reaction_target(comment, ctx)
+	if type(comment) ~= "table" then
+		return nil, "No comment under cursor"
+	end
+	if ctx and ctx.is_local then
+		return nil, "Local review comments have no reactions"
+	end
+	if type(comment.node_id) ~= "string" or comment.node_id == "" then
+		return nil, "This review has no GitHub node ID"
+	end
+	return comment.node_id
+end
+
+--- GraphQL ReactionContent enum → REST content (`THUMBS_UP` → `+1`).
+M.ENUM_TO_CONTENT = format.REACTION_GROUP_CONTENTS
+
+--- The GraphQL ReactionContent enum of a REST content (`+1` → `THUMBS_UP`),
+--- nil for an unknown one. Pure.
+--- @param content string
+--- @return string|nil
+function M.find_reaction_enum(content)
+	for enum, c in pairs(M.ENUM_TO_CONTENT) do
+		if c == content then
+			return enum
+		end
+	end
+	return nil
 end
 
 --- The logins that reacted with `content` in a reactions listing, in the
@@ -325,20 +362,69 @@ local function repo_api_path(ctx)
 	return require("fude.gh").build_repo_api_path(repo)
 end
 
---- Open the reaction picker (ui/toggle_picker) over the reactions at `path`:
+--- How the picker reads and changes reactions: `list(cb(err, list))` in the
+--- REST listing shape, `add(content, cb(err))`, `remove(content, id, cb(err))`.
+
+--- The REST backend over the reactions endpoint `path`.
+--- @param path string
+--- @return table
+local function rest_backend(path)
+	local gh = require("fude.gh")
+	return {
+		list = function(cb)
+			gh.get_reactions(path, cb)
+		end,
+		add = function(content, cb)
+			gh.add_reaction(path, content, function(err)
+				cb(err)
+			end)
+		end,
+		remove = function(_, id, cb)
+			gh.remove_reaction(path, id, cb)
+		end,
+	}
+end
+
+--- The GraphQL backend over the Reactable `node_id` (a submitted review).
+--- Removal goes by content: GraphQL's removeReaction takes no reaction id.
+--- @param node_id string
+--- @return table
+local function graphql_backend(node_id)
+	local gh = require("fude.gh")
+	local function set(content, add, cb)
+		local enum = M.find_reaction_enum(content)
+		if not enum then
+			cb("Unknown reaction: " .. tostring(content))
+			return
+		end
+		gh.set_subject_reaction(node_id, enum, add, cb)
+	end
+	return {
+		list = function(cb)
+			gh.get_subject_reactions(node_id, M.ENUM_TO_CONTENT, cb)
+		end,
+		add = function(content, cb)
+			set(content, true, cb)
+		end,
+		remove = function(content, _, cb)
+			set(content, false, cb)
+		end,
+	}
+end
+
+--- Open the reaction picker (ui/toggle_picker) over the reactions of `backend`:
 --- every reaction with the viewer's own marked and the counts; `<Tab>` adds
 --- the one under the cursor, or removes it when it is the viewer's, the row
 --- showing a spinner while GitHub is being updated, and the picker stays
 --- open. After each change the reactions are listed again: `target.reactions`
 --- (a comment, or the PR) is replaced with their rollup in place and
 --- `on_done(target)` runs, so the caller can redraw it.
---- @param path string
+--- @param backend table rest_backend / graphql_backend
 --- @param target table
 --- @param on_done fun(target: table)|nil
-local function open_picker(path, target, on_done)
-	local gh = require("fude.gh")
+local function open_picker(backend, target, on_done)
 	local login = config.state.github_user
-	gh.get_reactions(path, function(err, list)
+	backend.list(function(err, list)
 		if err then
 			vim.notify("fude.nvim: Failed to load reactions: " .. err, vim.log.levels.ERROR)
 			return
@@ -353,7 +439,7 @@ local function open_picker(path, target, on_done)
 		-- After a change: list again so ids, counts and the comment follow
 		-- GitHub (another user may have reacted meanwhile)
 		local function reload(item, done)
-			gh.get_reactions(path, function(list_err, new_list)
+			backend.list(function(list_err, new_list)
 				if list_err then
 					vim.notify("fude.nvim: Failed to reload reactions: " .. list_err, vim.log.levels.ERROR)
 					-- The change itself went through
@@ -423,11 +509,9 @@ local function open_picker(path, target, on_done)
 						reload(item, done)
 					end
 					if item.on and mine[content] then
-						gh.remove_reaction(path, mine[content], after)
+						backend.remove(content, mine[content], after)
 					else
-						gh.add_reaction(path, content, function(add_err)
-							after(add_err)
-						end)
+						backend.add(content, after)
 					end
 				end,
 			})
@@ -441,12 +525,21 @@ end
 --- @param ctx table ui.capture_open_context(), taken when the comment was shown
 --- @param on_done fun(comment: table)|nil
 function M.pick(comment, ctx, on_done)
+	if type(comment) == "table" and comment.is_review_summary then
+		local node_id, reason = M.find_review_reaction_target(comment, ctx)
+		if not node_id then
+			vim.notify("fude.nvim: " .. reason, vim.log.levels.INFO)
+			return
+		end
+		open_picker(graphql_backend(node_id), comment, on_done)
+		return
+	end
 	local path, reason = M.find_reaction_target(comment, ctx, repo_api_path(ctx))
 	if not path then
 		vim.notify("fude.nvim: " .. reason, vim.log.levels.INFO)
 		return
 	end
-	open_picker(path, comment, on_done)
+	open_picker(rest_backend(path), comment, on_done)
 end
 
 --- The same picker for the PR itself (its body): `pr_info.reactions` is
@@ -462,7 +555,7 @@ function M.pick_pr(pr_info, ctx, on_done)
 		vim.notify("fude.nvim: " .. reason, vim.log.levels.INFO)
 		return
 	end
-	open_picker(path, pr_info, on_done)
+	open_picker(rest_backend(path), pr_info, on_done)
 end
 
 --- The comments of a source line that can be reacted to (find_reaction_target

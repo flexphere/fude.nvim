@@ -2086,8 +2086,11 @@ choosing a user copies the login (unnamed register, and `+` when a
 clipboard is available); `<Esc>` returns to the reaction picker, as
 does a reaction nobody has used yet. With the `vim.ui.select` fallback
 (no Telescope / snacks), choosing a row toggles it and the select
-reopens; the list of users is not available there. Local review comments,
-comments of your pending review and review summaries cannot be reacted to.
+reopens; the list of users is not available there. Review summaries
+(the body of a submitted review) are reacted to through the GraphQL API,
+since the REST API has no reactions endpoint for them; their counts are
+looked up through GraphQL when the review list is loaded. Local review comments
+and comments of your pending review cannot be reacted to.
 
 ==============================================================================
 8. COMPLETION                                          *fude-completion*
