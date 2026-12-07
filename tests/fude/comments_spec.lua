@@ -2071,6 +2071,54 @@ describe("build_pr_level_comments html_url", function()
 	end)
 end)
 
+describe("build_pr_level_comments node_id", function()
+	it("keeps the review's GraphQL node_id, dropping a non-string one", function()
+		local reviews = {
+			{ id = 7, node_id = "PRR_7", state = "APPROVED", body = "", submitted_at = "2024-01-01T00:00:00Z" },
+			{ id = 8, node_id = vim.NIL, state = "COMMENTED", body = "x", submitted_at = "2024-01-02T00:00:00Z" },
+		}
+		local out = data.build_pr_level_comments({}, reviews)
+		assert.are.equal("PRR_7", out[1].node_id)
+		assert.is_nil(out[2].node_id)
+	end)
+end)
+
+describe("build_pr_level_comments review reactions", function()
+	it("gives a review summary the rollup looked up by its node_id", function()
+		local reviews = {
+			{ id = 7, node_id = "PRR_7", state = "APPROVED", body = "", submitted_at = "2024-01-01T00:00:00Z" },
+			{ id = 8, node_id = "PRR_8", state = "COMMENTED", body = "x", submitted_at = "2024-01-02T00:00:00Z" },
+		}
+		local rollup = { ["+1"] = 2, total_count = 2 }
+		local out = data.build_pr_level_comments({}, reviews, { PRR_7 = rollup })
+		assert.are.same(rollup, out[1].reactions)
+		assert.is_nil(out[2].reactions)
+	end)
+
+	it("leaves reactions nil without a reactions map", function()
+		local reviews = { { id = 7, node_id = "PRR_7", state = "APPROVED", body = "" } }
+		assert.is_nil(data.build_pr_level_comments({}, reviews)[1].reactions)
+	end)
+end)
+
+describe("find_review_node_ids", function()
+	it("returns the node ids of the shown reviews only (no PENDING, no empty COMMENTED, no non-string id)", function()
+		local reviews = {
+			{ node_id = "A", state = "APPROVED", body = "" },
+			{ node_id = "B", state = "PENDING", body = "draft" },
+			{ node_id = "C", state = "COMMENTED", body = "" },
+			{ node_id = "D", state = "COMMENTED", body = "hi" },
+			{ node_id = vim.NIL, state = "APPROVED", body = "ok" },
+			vim.NIL,
+		}
+		assert.are.same({ "A", "D" }, data.find_review_node_ids(reviews))
+	end)
+
+	it("returns an empty list for nil", function()
+		assert.are.same({}, data.find_review_node_ids(nil))
+	end)
+end)
+
 describe("find_comment_url", function()
 	local url = "https://github.com/o/r/pull/1#discussion_r10"
 

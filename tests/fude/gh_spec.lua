@@ -1591,3 +1591,206 @@ describe("reviewer and label requests", function()
 		}, captured.args)
 	end)
 end)
+
+describe("parse_subject_reactions", function()
+	local map = { THUMBS_UP = "+1", HEART = "heart" }
+
+	it("converts a GraphQL reactions page to the REST listing shape", function()
+		local data = {
+			data = {
+				node = {
+					reactions = {
+						pageInfo = { hasNextPage = true, endCursor = "C1" },
+						nodes = {
+							{ databaseId = 7, content = "THUMBS_UP", user = { login = "alice" } },
+							{ databaseId = vim.NIL, content = "HEART", user = vim.NIL },
+							{ databaseId = 9, content = "UNKNOWN", user = { login = "bob" } },
+							vim.NIL,
+						},
+					},
+				},
+			},
+		}
+		local list, has_next, cursor, err = gh.parse_subject_reactions(data, map)
+		assert.is_nil(err)
+		assert.are.same({
+			{ id = 7, content = "+1", user = { login = "alice" } },
+			{ id = 0, content = "heart", user = nil },
+		}, list)
+		assert.is_true(has_next)
+		assert.are.equal("C1", cursor)
+	end)
+
+	it("reports the last page without a cursor", function()
+		local data = { data = { node = { reactions = { pageInfo = { hasNextPage = false, endCursor = vim.NIL } } } } }
+		local list, has_next, cursor = gh.parse_subject_reactions(data, map)
+		assert.are.same({}, list)
+		assert.is_false(has_next)
+		assert.is_nil(cursor)
+	end)
+
+	it("is an error when the node is missing or not a Reactable", function()
+		for _, data in ipairs({ nil, {}, { data = { node = vim.NIL } }, { data = { node = {} } } }) do
+			local list, _, _, err = gh.parse_subject_reactions(data, map)
+			assert.is_nil(list)
+			assert.is_not_nil(err)
+		end
+	end)
+end)
+
+describe("parse_review_reaction_groups", function()
+	it("maps node id to reactionGroups, skipping null nodes and missing lists", function()
+		local groups = { { content = "THUMBS_UP", users = { totalCount = 1 } } }
+		local data = {
+			data = {
+				nodes = {
+					{ id = "PRR_1", reactionGroups = groups },
+					vim.NIL,
+					{ id = "PRR_2", reactionGroups = vim.NIL },
+				},
+			},
+		}
+		assert.are.same({ PRR_1 = groups }, gh.parse_review_reaction_groups(data))
+	end)
+
+	it("returns an empty map for a malformed answer", function()
+		assert.are.same({}, gh.parse_review_reaction_groups({ data = vim.NIL }))
+	end)
+end)
+
+describe("get_review_reaction_groups", function()
+	local helpers = require("tests.helpers")
+
+	after_each(function()
+		helpers.cleanup()
+	end)
+
+	local function count_ids(args)
+		local n = 0
+		for _, a in ipairs(args) do
+			if a:match("^ids%[%]=") then
+				n = n + 1
+			end
+		end
+		return n
+	end
+
+	it("queries REVIEW_REACTIONS_BATCH ids at a time and merges the answers", function()
+		local ids = {}
+		for i = 1, gh.REVIEW_REACTIONS_BATCH + 1 do
+			ids[i] = "PRR_" .. i
+		end
+		local seen = {}
+		helpers.mock(gh, "run_json", function(args, cb)
+			table.insert(seen, args)
+			local first = args[6]:match("^ids%[%]=(.*)$")
+			cb(nil, { data = { nodes = { { id = first, reactionGroups = {} } } } })
+		end)
+		local result
+		gh.get_review_reaction_groups(ids, function(err, map)
+			assert.is_nil(err)
+			result = map
+		end)
+		assert.are.equal(2, #seen)
+		assert.are.equal(gh.REVIEW_REACTIONS_BATCH, count_ids(seen[1]))
+		assert.are.equal(1, count_ids(seen[2]))
+		assert.are.same({ PRR_1 = {}, ["PRR_" .. (gh.REVIEW_REACTIONS_BATCH + 1)] = {} }, result)
+	end)
+
+	it("runs no query for an empty list", function()
+		local called = false
+		helpers.mock(gh, "run_json", function()
+			called = true
+		end)
+		local result
+		gh.get_review_reaction_groups({}, function(err, map)
+			assert.is_nil(err)
+			result = map
+		end)
+		assert.is_false(called)
+		assert.are.same({}, result)
+	end)
+
+	it("reports a failed query", function()
+		helpers.mock(gh, "run_json", function(_, cb)
+			cb("boom", nil)
+		end)
+		local got_err
+		gh.get_review_reaction_groups({ "PRR_1" }, function(err)
+			got_err = err
+		end)
+		assert.are.equal("boom", got_err)
+	end)
+end)
+
+describe("get_subject_reactions", function()
+	local helpers = require("tests.helpers")
+
+	after_each(function()
+		helpers.cleanup()
+	end)
+
+	it("follows the pages and passes the node id and cursor as variables", function()
+		local seen = {}
+		helpers.mock(gh, "run_json", function(args, cb)
+			table.insert(seen, args)
+			local last = #seen == 1
+			cb(nil, {
+				data = {
+					node = {
+						reactions = {
+							pageInfo = { hasNextPage = last, endCursor = last and "C1" or vim.NIL },
+							nodes = { { databaseId = #seen, content = "HEART", user = { login = "u" .. #seen } } },
+						},
+					},
+				},
+			})
+		end)
+		local result
+		gh.get_subject_reactions("PRR_1", { HEART = "heart" }, function(err, list)
+			assert.is_nil(err)
+			result = list
+		end)
+		assert.are.equal(2, #seen)
+		assert.are.equal("id=PRR_1", seen[1][6])
+		assert.is_nil(seen[1][8])
+		assert.are.equal("cursor=C1", seen[2][8])
+		assert.are.same(
+			{ "u1", "u2" },
+			vim.tbl_map(function(r)
+				return r.user.login
+			end, result)
+		)
+	end)
+end)
+
+describe("build_reaction_mutation / set_subject_reaction", function()
+	local helpers = require("tests.helpers")
+
+	after_each(function()
+		helpers.cleanup()
+	end)
+
+	it("builds addReaction or removeReaction on the subject", function()
+		assert.truthy(gh.build_reaction_mutation(true):find("addReaction%(input: {subjectId: %$id, content: %$content}%)"))
+		assert.truthy(
+			gh.build_reaction_mutation(false):find("removeReaction%(input: {subjectId: %$id, content: %$content}%)")
+		)
+	end)
+
+	it("passes the node id and the enum as variables", function()
+		local seen
+		helpers.mock(gh, "run_json", function(args, cb)
+			seen = args
+			cb(nil, {})
+		end)
+		local done_err = "unset"
+		gh.set_subject_reaction("PRR_1", "THUMBS_UP", false, function(err)
+			done_err = err
+		end)
+		assert.is_nil(done_err)
+		assert.are.equal("query=" .. gh.build_reaction_mutation(false), seen[4])
+		assert.are.equal("id=PRR_1", seen[6])
+		assert.are.equal("content=THUMBS_UP", seen[8])
+	end)
+end)

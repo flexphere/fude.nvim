@@ -2,6 +2,7 @@ local M = {}
 local config = require("fude.config")
 local gh = require("fude.gh")
 local data = require("fude.comments.data")
+local format = require("fude.ui.format")
 local is_null = require("fude.util").is_null
 
 --- Apply per-thread info (outdated/resolved) from thread_info_map to comments.
@@ -266,7 +267,25 @@ function M.fetch_pr_level_comments(pr_number, callback)
 		{
 			key = "reviews",
 			run = function(cb)
-				gh.get_reviews(pr_number, cb)
+				gh.get_reviews(pr_number, function(err, reviews)
+					if err then
+						return cb(err, nil)
+					end
+					-- The listing carries no reactions: look them up by node ID
+					-- (GraphQL) before the conversation is built. A failed lookup
+					-- only leaves the reactions out.
+					gh.get_review_reaction_groups(data.find_review_node_ids(reviews), function(r_err, groups)
+						if r_err then
+							vim.notify("fude.nvim: Failed to fetch review reactions: " .. r_err, vim.log.levels.DEBUG)
+						else
+							results.review_reactions = {}
+							for id, g in pairs(groups) do
+								results.review_reactions[id] = format.build_rollup_from_reaction_groups(g)
+							end
+						end
+						cb(nil, reviews)
+					end)
+				end)
 			end,
 		},
 	}
@@ -280,7 +299,7 @@ function M.fetch_pr_level_comments(pr_number, callback)
 			end
 			remaining = remaining - 1
 			if remaining == 0 then
-				callback(data.build_pr_level_comments(results.issue_comments, results.reviews))
+				callback(data.build_pr_level_comments(results.issue_comments, results.reviews, results.review_reactions))
 			end
 		end)
 	end

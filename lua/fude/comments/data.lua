@@ -749,6 +749,20 @@ local function should_show_review(review)
 	return M.STATES_SHOWN_WITHOUT_BODY[review.state] == true
 end
 
+--- The GraphQL node IDs of the reviews `build_pr_level_comments` shows, in
+--- listing order, for looking up their reactions. Pure.
+--- @param reviews table[]|nil from `pulls/{pr}/reviews`
+--- @return string[]
+function M.find_review_node_ids(reviews)
+	local ids = {}
+	for _, r in ipairs(reviews or {}) do
+		if type(r) == "table" and should_show_review(r) and type(r.node_id) == "string" then
+			table.insert(ids, r.node_id)
+		end
+	end
+	return ids
+end
+
 --- Build the PR-level conversation: issue comments plus the body of every
 --- submitted review (Approve / Request changes / Comment summaries, bot
 --- "review overview" posts), which GitHub shows as comments in the
@@ -764,10 +778,13 @@ end
 --- shows as "approved these changes"); an empty COMMENTED review is skipped,
 --- since every standalone review comment creates one. Nested fields may be
 --- JSON null, so they are type-checked.
+--- `review_reactions` (review node ID → REST reactions rollup) gives each
+--- review summary its `reactions`, which the reviews listing does not carry.
 --- @param issue_comments table[]|nil from `issues/{pr}/comments`
 --- @param reviews table[]|nil from `pulls/{pr}/reviews`
+--- @param review_reactions table<string, table>|nil
 --- @return table[] merged comments, oldest first
-function M.build_pr_level_comments(issue_comments, reviews)
+function M.build_pr_level_comments(issue_comments, reviews, review_reactions)
 	local merged = {}
 	for _, c in ipairs(issue_comments or {}) do
 		table.insert(merged, c)
@@ -782,6 +799,9 @@ function M.build_pr_level_comments(issue_comments, reviews)
 				review_state = type(r.state) == "string" and r.state or nil,
 				-- `#pullrequestreview-<id>` on the PR page, opened by the `o` key
 				html_url = type(r.html_url) == "string" and r.html_url or nil,
+				-- GraphQL node ID: reactions on a review exist only in GraphQL
+				node_id = type(r.node_id) == "string" and r.node_id or nil,
+				reactions = type(r.node_id) == "string" and review_reactions and review_reactions[r.node_id] or nil,
 				is_review_summary = true,
 			})
 		end
