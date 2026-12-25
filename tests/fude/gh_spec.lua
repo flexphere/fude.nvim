@@ -2,7 +2,11 @@ local gh = require("fude.gh")
 
 describe("completion request working directory", function()
 	local helpers = require("tests.helpers")
-	after_each(helpers.cleanup)
+	before_each(gh._reset_hosts)
+	after_each(function()
+		gh._reset_hosts()
+		helpers.cleanup()
+	end)
 
 	it("reports a process spawn error through the callback", function()
 		helpers.mock(vim, "system", function()
@@ -25,6 +29,11 @@ describe("completion request working directory", function()
 		it("propagates cwd through run_json and run for " .. name, function()
 			local args, options, response
 			helpers.mock(vim, "system", function(cmd, opts, cb)
+				if cmd[2] == "browse" then
+					-- The host lookup of the same directory
+					assert.are.equal("/target/repo", opts.cwd)
+					return cb({ code = 0, stdout = "https://github.com/o/r\n" })
+				end
 				args, options = cmd, opts
 				cb({ code = 0, stdout = "[]" })
 			end)
@@ -34,15 +43,17 @@ describe("completion request working directory", function()
 			end
 			if name == "get_pr_commits" then
 				gh[name](253, receive, "/target/repo")
-				assert.are.equal("repos/{owner}/{repo}/pulls/253/commits", args[3])
 			else
 				gh[name](receive, "/target/repo")
 			end
-			assert.are.equal("gh", args[1])
-			assert.are.equal("/target/repo", options.cwd)
 			assert.is_true(helpers.wait_for(function()
 				return response ~= nil
 			end))
+			assert.are.equal("gh", args[1])
+			assert.are.equal("/target/repo", options.cwd)
+			if name == "get_pr_commits" then
+				assert.are.equal("repos/{owner}/{repo}/pulls/253/commits", args[5])
+			end
 			assert.are.same({}, response)
 		end)
 	end
@@ -410,7 +421,8 @@ describe("repo owner lookup", function()
 	it("parse_repo_slug splits owner/repo and rejects anything else", function()
 		assert.are.same({ "owner", "repo" }, { gh.parse_repo_slug("owner/repo") })
 		assert.are.same({}, { gh.parse_repo_slug("owner") })
-		assert.are.same({}, { gh.parse_repo_slug("a/b/c") })
+		assert.are.same({ "owner", "repo", "ghe.example.com" }, { gh.parse_repo_slug("ghe.example.com/owner/repo") })
+		assert.are.same({}, { gh.parse_repo_slug("a/b/c/d") })
 		assert.are.same({}, { gh.parse_repo_slug(nil) })
 	end)
 
@@ -1558,6 +1570,7 @@ describe("reviewer and label requests", function()
 	it("build_repo_api_path uses the given repository or gh's template", function()
 		assert.are.equal("repos/octo/fude", gh.build_repo_api_path("octo/fude"))
 		assert.are.equal("repos/{owner}/{repo}", gh.build_repo_api_path(nil))
+		assert.are.equal("//ghe.example.com/repos/octo/fude", gh.build_repo_api_path("ghe.example.com/octo/fude"))
 	end)
 
 	it("sends every editor request to the given repository", function()
@@ -1792,5 +1805,144 @@ describe("build_reaction_mutation / set_subject_reaction", function()
 		assert.are.equal("query=" .. gh.build_reaction_mutation(false), seen[4])
 		assert.are.equal("id=PRR_1", seen[6])
 		assert.are.equal("content=THUMBS_UP", seen[8])
+	end)
+end)
+
+describe("gh api host", function()
+	local helpers = require("tests.helpers")
+	local config = require("fude.config")
+	local commands, browse
+
+	-- Record every gh process; `gh browse -n` answers with `browse`.
+	before_each(function()
+		gh._reset_hosts()
+		config.state.pr_url = nil
+		commands = {}
+		browse = { code = 0, stdout = "https://ghe.example.com/o/r\n", stderr = "" }
+		helpers.mock(vim, "system", function(cmd, opts, on_exit)
+			table.insert(commands, { cmd = cmd, cwd = opts.cwd })
+			on_exit(cmd[2] == "browse" and browse or { code = 0, stdout = "{}", stderr = "" })
+		end)
+	end)
+
+	after_each(function()
+		config.state.pr_url = nil
+		gh._reset_hosts()
+		helpers.cleanup()
+	end)
+
+	local function run(args, cwd)
+		local result
+		gh.run(args, function(err, out)
+			result = { err = err, out = out }
+		end, nil, cwd)
+		assert.is_true(helpers.wait_for(function()
+			return result ~= nil
+		end))
+		return result
+	end
+
+	it("sends a comment to the GitHub Enterprise host of the working directory's repository", function()
+		local done
+		gh.create_comment(1, "sha", "a.lua", 3, "hi", function()
+			done = true
+		end)
+		assert.is_true(helpers.wait_for(function()
+			return done
+		end))
+		assert.are.same({ "gh", "browse", "-n" }, commands[1].cmd)
+		assert.are.same(
+			{ "gh", "api", "--hostname", "ghe.example.com", "repos/{owner}/{repo}/pulls/1/comments" },
+			vim.list_slice(commands[2].cmd, 1, 5)
+		)
+		assert.are.equal(vim.uv.cwd(), commands[2].cwd)
+	end)
+
+	it("asks gh for the host once per directory, also for requests made meanwhile", function()
+		local done = 0
+		for _ = 1, 3 do
+			gh.run({ "api", "user" }, function()
+				done = done + 1
+			end)
+		end
+		assert.is_true(helpers.wait_for(function()
+			return done == 3
+		end))
+		run({ "api", "user" })
+		local asked = vim.tbl_filter(function(c)
+			return c.cmd[2] == "browse"
+		end, commands)
+		assert.are.equal(1, #asked)
+		assert.are.equal(5, #commands)
+	end)
+
+	it("uses the reviewed PR's host for requests that do not name a repository", function()
+		config.state.pr_url = "https://review.example.com/o/r/pull/7"
+		run({ "api", "graphql", "-f", "query=q" })
+		assert.are.equal(1, #commands)
+		assert.are.same({ "--hostname", "review.example.com" }, vim.list_slice(commands[1].cmd, 3, 4))
+	end)
+
+	it("follows the working directory when gh fills in {owner}/{repo} or a cwd is given", function()
+		config.state.pr_url = "https://review.example.com/o/r/pull/7"
+		run({ "api", "repos/{owner}/{repo}/labels" })
+		assert.are.equal("ghe.example.com", commands[2].cmd[4])
+		run({ "api", "user" }, "/some/dir")
+		assert.are.equal("/some/dir", commands[3].cwd)
+		assert.are.equal("ghe.example.com", commands[4].cmd[4])
+	end)
+
+	it("uses the host of an explicit repository", function()
+		config.state.pr_url = "https://github.com/o/r/pull/7"
+		run({ "api", gh.build_repo_api_path("ghe.example.com/o/r") .. "/labels", "--paginate" })
+		assert.are.same({ "gh", "api", "--hostname", "ghe.example.com", "repos/o/r/labels", "--paginate" }, commands[1].cmd)
+	end)
+
+	it("keeps field values that look like an endpoint or a template", function()
+		local args = { "api", "repos/o/r/x", "-f", "//h/repos/a/b", "-f", "body={owner}" }
+		assert.are.equal(args, (gh.split_api_host(args)))
+		assert.is_false(gh.has_repo_template(args))
+		assert.is_true(gh.has_repo_template({ "api", "graphql", "-F", "owner={owner}" }))
+	end)
+
+	it("reports an unknown host instead of running the request, and asks again next time", function()
+		browse = { code = 1, stdout = "", stderr = "no remotes" }
+		local result = run({ "api", "user" })
+		assert.truthy(result.err:find("no remotes", 1, true))
+		assert.are.equal(1, #commands)
+		browse = { code = 0, stdout = "https://github.com/o/r\n", stderr = "" }
+		assert.is_nil(run({ "api", "user" }).err)
+		assert.are.equal("github.com", commands[3].cmd[4])
+	end)
+
+	it("leaves other gh commands alone", function()
+		run({ "pr", "view", "1" })
+		assert.are.same({ "gh", "pr", "view", "1" }, commands[1].cmd)
+		assert.are.equal(1, #commands)
+	end)
+
+	it("learns the host from the PR lookup", function()
+		helpers.mock(vim, "system", function(cmd, _, on_exit)
+			table.insert(commands, { cmd = cmd })
+			if cmd[1] == "git" then
+				return {
+					wait = function()
+						return { code = 0 }
+					end,
+				}
+			end
+			on_exit({ code = 0, stdout = '{"url":"https://ghe.example.com/o/r/pull/1"}' })
+		end)
+		local done
+		gh.get_pr_info(function()
+			done = true
+		end)
+		assert.is_true(helpers.wait_for(function()
+			return done
+		end))
+		assert.are.equal("ghe.example.com", gh.current_host())
+		run({ "api", "repos/{owner}/{repo}/pulls" })
+		assert.are.equal("ghe.example.com", commands[#commands].cmd[4])
+		assert.are.equal(3, #commands)
 	end)
 end)
