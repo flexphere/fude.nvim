@@ -254,7 +254,8 @@ describe("plugin/fude.lua", function()
 		for _, cmd in ipairs(commands.list) do
 			local info = registered[cmd.name]
 			assert.is_not_nil(info, cmd.name .. " not registered")
-			assert.are.equal(cmd.desc, info.definition)
+			-- Neovim 0.13 reports the desc of a Lua command as `desc`, older versions as `definition`
+			assert.are.equal(cmd.desc, info.desc or info.definition)
 			if cmd.range then
 				assert.are.equal(".", info.range, cmd.name .. " range")
 			else

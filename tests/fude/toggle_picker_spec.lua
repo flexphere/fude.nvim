@@ -168,6 +168,7 @@ describe("toggle_picker.resolve_mark", function()
 end)
 
 describe("toggle_picker spinner timer", function()
+	local real_new_timer = vim.uv.new_timer
 	local timers
 
 	--- A fake vim.uv timer recording start / stop / close.
@@ -184,6 +185,15 @@ describe("toggle_picker spinner timer", function()
 		end
 		table.insert(timers, t)
 		return t
+	end
+
+	--- `helpers.wait_for` with the real timer: `vim.wait` of Neovim 0.13 polls
+	--- with `vim.uv.new_timer`, so the fake one would break it.
+	local function wait_with_real_timer(condition_fn)
+		vim.uv.new_timer = real_new_timer
+		local ok = helpers.wait_for(condition_fn)
+		vim.uv.new_timer = fake_timer
+		return ok
 	end
 
 	before_each(function()
@@ -218,7 +228,7 @@ describe("toggle_picker spinner timer", function()
 		assert.are.equal(1, #timers)
 
 		timers[1].started.cb()
-		assert.is_true(helpers.wait_for(function()
+		assert.is_true(wait_with_real_timer(function()
 			return renders == 1
 		end))
 		assert.are.equal(2, session.frame)
