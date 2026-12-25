@@ -35,6 +35,12 @@ describe("drafts.repo_slug", function()
 
 	it("returns nil for a non-GitHub URL", function()
 		assert.is_nil(drafts.repo_slug("https://example.com/foo/bar"))
+		assert.is_nil(drafts.repo_slug(vim.NIL))
+	end)
+
+	it("keeps the host of a GitHub Enterprise PR", function()
+		assert.equals("ghe.example.com/o/r", drafts.repo_slug("https://ghe.example.com/o/r/pull/1"))
+		assert.equals("mygithub.com/o/r", drafts.repo_slug("https://mygithub.com/o/r/pull/1"))
 	end)
 end)
 

@@ -88,6 +88,25 @@ function M.open_url(url, reason)
 	return true
 end
 
+--- The host used when nothing says otherwise.
+M.DEFAULT_GITHUB_HOST = "github.com"
+
+--- Split a GitHub web URL (a PR or repository page) into its host and
+--- `owner/repo`. Works for github.com and GitHub Enterprise alike. Pure.
+--- @param url any
+--- @return string|nil host lowercased
+--- @return string|nil slug `owner/repo`
+function M.parse_repo_url(url)
+	if type(url) ~= "string" then
+		return nil, nil
+	end
+	local host, slug = vim.trim(url):match("^https?://([^/%s]+)/([^/%s]+/[^/%s?#]+)")
+	if not host then
+		return nil, nil
+	end
+	return host:lower(), slug
+end
+
 --- Whether a Telescope refresh for `prompt` should move the selection back to
 --- the first row: when the prompt changed since the last refresh (the user typed
 --- or deleted), not when the picker refreshed itself with the same prompt.

@@ -198,3 +198,19 @@ describe("reset_selection_on_prompt_change", function()
 		assert.is_nil(util.reset_selection_on_prompt_change(nil))
 	end)
 end)
+
+describe("util.parse_repo_url", function()
+	local parse = require("fude.util").parse_repo_url
+
+	it("splits a PR or repository URL of any GitHub host", function()
+		assert.are.same({ "github.com", "o/r" }, { parse("https://github.com/o/r/pull/1") })
+		assert.are.same({ "ghe.example.com", "o/r.nvim" }, { parse("https://GHE.example.com/o/r.nvim\n") })
+	end)
+
+	it("returns nothing for anything else", function()
+		assert.is_nil(parse(nil))
+		assert.is_nil(parse(vim.NIL))
+		assert.is_nil(parse("o/r"))
+		assert.is_nil(parse("https://github.com/o"))
+	end)
+end)

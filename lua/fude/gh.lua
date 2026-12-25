@@ -1,12 +1,64 @@
 local M = {}
 local util = require("fude.util")
 
---- Run a gh command asynchronously.
---- @param args string[] arguments to pass to `gh`
+-- Host of the repository in each directory, and the callbacks waiting for one
+-- being resolved. A failure is not kept, so the next request tries again.
+local host_by_cwd = {}
+local host_waiters = {}
+
+--- Forget the resolved hosts (tests).
+function M._reset_hosts()
+	host_by_cwd = {}
+	host_waiters = {}
+end
+
+--- Host of the PR under review, nil outside a GitHub review.
+--- @return string|nil
+local function session_host()
+	local config = require("fude.config")
+	return (util.parse_repo_url(config.state.pr_url))
+end
+
+--- The GitHub host in use as far as it is known without asking gh: the
+--- reviewed PR's, else the one already resolved for the working directory,
+--- else github.com.
+--- @return string
+function M.current_host()
+	return session_host() or host_by_cwd[vim.uv.cwd() or ""] or util.DEFAULT_GITHUB_HOST
+end
+
+--- Take the host off a `gh api` endpoint built by `build_repo_api_path` for
+--- a GitHub Enterprise repository (`//<host>/repos/...`). Pure.
+--- @param args string[] `gh` arguments
+--- @return string[] args with the plain endpoint (`args` itself when it names no host)
+--- @return string|nil host
+function M.split_api_host(args)
+	for i, arg in ipairs(args) do
+		local host, path = arg:match("^//([^/]+)/(repos/.+)$")
+		-- Only the endpoint: a field value (`-f body=...`) never starts with //
+		if host and i == 2 then
+			local plain = vim.list_extend({}, args)
+			plain[i] = path
+			return plain, host
+		end
+	end
+	return args, nil
+end
+
+--- Whether gh fills `{owner}` / `{repo}` in from the working directory's
+--- repository. Field values are user text and do not count, except the
+--- `owner={owner}` of the GraphQL queries. Pure.
+--- @param args string[] `gh api` arguments
+--- @return boolean
+function M.has_repo_template(args)
+	return (args[2] or ""):find("{owner}", 1, true) ~= nil or vim.tbl_contains(args, "owner={owner}")
+end
+
+--- @param args string[]
 --- @param callback fun(err: string|nil, stdout: string|nil)
---- @param stdin string|nil optional stdin data
---- @param cwd string|nil working directory for repository resolution
-function M.run(args, callback, stdin, cwd)
+--- @param stdin string|nil
+--- @param cwd string|nil
+local function spawn(args, callback, stdin, cwd)
 	local opts = { text = true, cwd = cwd }
 	if stdin then
 		opts.stdin = stdin
@@ -27,6 +79,74 @@ function M.run(args, callback, stdin, cwd)
 			callback(tostring(err), nil)
 		end)
 	end
+end
+
+--- Find the GitHub host of the repository in `cwd` with gh's own rules
+--- (GH_REPO / GH_HOST, the logged-in hosts, the default remote, SSH host
+--- aliases): `gh browse -n` prints the repository's URL. Asked once per
+--- directory; `get_pr_info` stores the answer it gets anyway.
+--- @param cwd string
+--- @param callback fun(err: string|nil, host: string|nil)
+local function resolve_host(cwd, callback)
+	if host_by_cwd[cwd] then
+		return callback(nil, host_by_cwd[cwd])
+	end
+	if host_waiters[cwd] then
+		table.insert(host_waiters[cwd], callback)
+		return
+	end
+	local waiters = { callback }
+	host_waiters[cwd] = waiters
+	spawn({ "browse", "-n" }, function(err, stdout)
+		local host = not err and util.parse_repo_url(stdout) or nil
+		host_by_cwd[cwd] = host or host_by_cwd[cwd]
+		host_waiters[cwd] = nil
+		if not host then
+			err = "Cannot determine the GitHub host of the repository: " .. (err or "no repository URL from gh browse")
+		end
+		for _, waiter in ipairs(waiters) do
+			waiter(err, host)
+		end
+	end, nil, cwd)
+end
+
+--- Run a gh command asynchronously.
+--- `gh api`, unlike `gh pr`, ignores the repository's host and sends every
+--- request to gh's default host (github.com when logged in to it), even with
+--- `{owner}/{repo}` filled in from a GitHub Enterprise remote. So every `api`
+--- call gets an explicit `--hostname`: the one named by the endpoint
+--- (`build_repo_api_path`), else the reviewed PR's, else the working
+--- directory's repository's. The latter also applies whenever gh fills in
+--- `{owner}/{repo}` or a `cwd` is given, since the repository comes from there.
+--- When the host cannot be determined the command does not run, rather than
+--- possibly writing to another host.
+--- @param args string[] arguments to pass to `gh`
+--- @param callback fun(err: string|nil, stdout: string|nil)
+--- @param stdin string|nil optional stdin data
+--- @param cwd string|nil working directory for repository resolution
+function M.run(args, callback, stdin, cwd)
+	if args[1] ~= "api" then
+		return spawn(args, callback, stdin, cwd)
+	end
+	local api_args, host = M.split_api_host(args)
+	local function start(hostname, dir)
+		local full = { "api", "--hostname", hostname }
+		spawn(vim.list_extend(full, api_args, 2), callback, stdin, dir)
+	end
+	if not host and not cwd and not M.has_repo_template(api_args) then
+		host = session_host()
+	end
+	if host then
+		return start(host, cwd)
+	end
+	-- Fixed now: the cwd may change while the host is being resolved
+	local dir = cwd or vim.uv.cwd() or "."
+	resolve_host(dir, function(err, resolved)
+		if not resolved then
+			return callback(err, nil)
+		end
+		start(resolved, dir)
+	end)
 end
 
 --- Run a gh command and parse the JSON output.
@@ -149,7 +269,13 @@ function M.get_pr_info(callback, opts)
 	end
 	local with_overview = opts ~= nil and opts.with_overview == true
 	local fields = with_overview and M.merge_json_fields(M.PR_INFO_FIELDS, M.PR_OVERVIEW_FIELDS) or M.PR_INFO_FIELDS
+	local cwd = vim.uv.cwd()
 	M.run_json({ "pr", "view", "--json", fields }, function(err, data)
+		-- The PR's URL tells the host, which saves `run` from asking gh for it
+		local host = not err and type(data) == "table" and util.parse_repo_url(data.url) or nil
+		if cwd and host then
+			host_by_cwd[cwd] = host
+		end
 		callback(err, data, with_overview and not err)
 	end)
 end
@@ -388,10 +514,16 @@ end
 --- Path prefix of a repository REST endpoint: the given `owner/repo`, or
 --- gh's `{owner}/{repo}` template resolved from the working directory. The
 --- overview editors pass the PR's own repository so a `:cd` into another
---- repository while a picker is open cannot retarget the request.
---- @param repo string|nil `owner/repo`
+--- repository while a picker is open cannot retarget the request. A
+--- `host/owner/repo` (GitHub Enterprise, see `drafts.repo_slug`) becomes
+--- `//host/repos/owner/repo`, which `run` turns into `--hostname host`.
+--- @param repo string|nil `owner/repo` or `host/owner/repo`
 --- @return string
 function M.build_repo_api_path(repo)
+	local owner, name, host = M.parse_repo_slug(repo)
+	if host then
+		return "//" .. host .. "/repos/" .. owner .. "/" .. name
+	end
 	return "repos/" .. (repo or "{owner}/{repo}")
 end
 
@@ -455,15 +587,20 @@ function M.parse_viewed_files_response(data)
 	return viewed_map, pr.id, page_info.hasNextPage or false, page_info.endCursor
 end
 
---- Split an `owner/repo` slug into its owner and repository name.
+--- Split an `owner/repo` or `host/owner/repo` slug.
 --- @param repo string|nil
---- @return string|nil owner, string|nil name (both nil unless exactly `owner/name`)
+--- @return string|nil owner, string|nil name, string|nil host (all nil for anything else)
 function M.parse_repo_slug(repo)
 	if type(repo) ~= "string" then
 		return nil, nil
 	end
 	local owner, name = repo:match("^([^/%s]+)/([^/%s]+)$")
-	return owner, name
+	if owner then
+		return owner, name, nil
+	end
+	local host
+	host, owner, name = repo:match("^([^/%s]+)/([^/%s]+)/([^/%s]+)$")
+	return owner, name, host
 end
 
 --- Get the owner and repo name: from `repo` (`owner/repo`, e.g. the review

@@ -161,15 +161,13 @@ function M.sync_preview_buffer(previewer_self)
 	end
 end
 
---- Get repository base URL (e.g. "https://github.com/owner/repo").
+--- Get repository base URL (e.g. "https://github.com/owner/repo", or the same
+--- on a GitHub Enterprise host).
 --- @param pr_url string|nil PR URL to extract from
 --- @return string|nil
 local function get_repo_base_url(pr_url)
 	local url = pr_url or config.state.pr_url
-	if url then
-		return url:match("(https://github%.com/[^/]+/[^/]+)")
-	end
-	return nil
+	return type(url) == "string" and url:match("^(https?://[^/]+/[^/]+/[^/]+)") or nil
 end
 
 --- Highlight GitHub references (#123) and URLs in a buffer, and set up gx keymap.

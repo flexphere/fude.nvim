@@ -301,6 +301,53 @@ describe("avatars.fetch", function()
 		assert.are.equal(1, #runs)
 	end)
 
+	it("looks a GitHub Enterprise user up through the API and caches it per host", function()
+		helpers.mock(require("fude.gh"), "current_host", function()
+			return "ghe.example.com"
+		end)
+		local paths = {}
+		helpers.mock(require("fude.gh"), "run", function(args, cb)
+			table.insert(paths, args[2])
+			cb(nil, "https://ghe.example.com/avatars/u/1?token=t\n")
+		end)
+		local write = function(cmd)
+			vim.fn.writefile({ "png" }, output_of(cmd))
+			return true
+		end
+		mock_run({ write, write })
+		local got
+		avatars.fetch("kyu08", function(path)
+			got = path
+		end)
+		assert.is_true(helpers.wait_for(function()
+			return got ~= nil
+		end))
+		assert.are.same({ "users/kyu08" }, paths)
+		assert.are.equal("https://ghe.example.com/avatars/u/1?token=t&s=64", runs[1][#runs[1]])
+		assert.are.equal(tmp .. "/ghe.example.com_kyu08.round80.png", got)
+	end)
+
+	it("does not take a login page for an avatar", function()
+		helpers.mock(avatars, "lookup_bot_avatar", function(_, cb)
+			cb(nil)
+		end)
+		mock_run({
+			function(cmd)
+				vim.fn.writefile({ "", "<!DOCTYPE html>" }, output_of(cmd))
+				return true
+			end,
+		})
+		local done, got
+		avatars.fetch("kyu08", function(path)
+			done, got = true, path
+		end)
+		assert.is_true(helpers.wait_for(function()
+			return done
+		end))
+		assert.is_nil(got)
+		assert.is_nil(vim.uv.fs_stat(tmp .. "/kyu08.png"))
+	end)
+
 	it("downloads with curl, rounds with ImageMagick, and caches the round file", function()
 		mock_run({
 			function(cmd)

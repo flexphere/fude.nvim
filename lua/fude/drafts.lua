@@ -37,14 +37,23 @@ function M.make_draft_key(repo, pr_number, kind, ...)
 	return table.concat(parts, ":")
 end
 
---- Extract the "owner/repo" slug from a GitHub PR URL. Pure.
+--- Extract the repository slug from a PR URL: "owner/repo" on github.com,
+--- "host/owner/repo" on GitHub Enterprise, so that the same repository name on
+--- two hosts neither shares drafts nor receives the other's API requests
+--- (`gh.build_repo_api_path` sends the request to that host). Pure.
 --- @param pr_url string|nil
 --- @return string|nil
 function M.repo_slug(pr_url)
-	if not pr_url then
+	local util = require("fude.util")
+	local host, slug = util.parse_repo_url(pr_url)
+	if not host then
 		return nil
 	end
-	return pr_url:match("github%.com/([^/]+/[^/]+)")
+	if host == util.DEFAULT_GITHUB_HOST then
+		return slug
+	end
+	-- Any host can be an Enterprise one, so only a PR page counts
+	return pr_url:match("/pull/%d+") and (host .. "/" .. slug) or nil
 end
 
 --- Serialize a drafts table to a JSON string.
