@@ -33,6 +33,7 @@ PR code review inside Neovim. Review GitHub pull requests without leaving your e
 
 - Neovim >= 0.10
 - [GitHub CLI](https://cli.github.com/) (`gh`) installed and authenticated (gh >= 2.99.0 for PR body attachments via `--attach`)
+  - GitHub Enterprise works too: log in with `gh auth login --hostname <host>`. fude.nvim sends every request to the host of the repository you are in, also when you are logged in to github.com at the same time
 - Optional: [telescope.nvim](https://github.com/nvim-telescope/telescope.nvim) for picker UI (changed files and review scope)
 - Optional: [snacks.nvim](https://github.com/folke/snacks.nvim) for picker UI (alternative to telescope, used when `file_list_mode = "snacks"` for changed files, review scope, and the PR stack picker)
 - Optional: snacks.nvim's image module (kitty graphics protocol: kitty, ghostty, wezterm; tmux with passthrough) plus `curl` for the avatars in the PR overview and comment windows (`images`), and [ImageMagick](https://imagemagick.org/) (`magick` or `convert`) to cut them into circles

@@ -47,7 +47,11 @@ in the editor. It provides:
 
 - Neovim >= 0.10
 - GitHub CLI (`gh`) installed and authenticated
-  (gh >= 2.99.0 for PR body attachments via `--attach`)
+  (gh >= 2.99.0 for PR body attachments via `--attach`).
+  GitHub Enterprise works too: log in with
+  `gh auth login --hostname <host>`. Every request goes to the host of
+  the repository you are in, also when you are logged in to github.com
+  at the same time
 - Git repository with a PR on the current branch
 
 Optional:
@@ -1637,7 +1641,8 @@ Options:
                   without ImageMagick. Bots (Copilot code review,
                   devin-ai-integration, …) show their GitHub App
                   icon, looked up once through `gh api
-                  users/<name>[bot]`. Wherever a review summary is
+                  users/<name>[bot]`; on GitHub Enterprise users are
+                  looked up through the API as well. Wherever a review summary is
                   headed with `[approved]`, a green check icon
                   (shipped in `assets/`) of the same size is
                   drawn right before the badge, under the same setting
