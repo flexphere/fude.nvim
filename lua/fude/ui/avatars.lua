@@ -9,6 +9,7 @@
 --- a no-op without snacks.nvim or terminal support.
 local M = {}
 local config = require("fude.config")
+local util = require("fude.util")
 
 --- Avatar size in pixels requested from GitHub and used for the circle.
 M.SIZE = 64
@@ -58,10 +59,12 @@ end
 --- The avatar URL of a login that needs no lookup: Copilot (either login
 --- form) has its App's icon, and a user's image is served at
 --- `github.com/<login>.png`. Other bots get nil: their image lives at their
---- App's address, which `user_api_path` looks up.
+--- App's address, which `bot_api_path` looks up. So do the users of a GitHub
+--- Enterprise host, whose `<host>/<login>.png` answers with a login page.
 --- @param login any
+--- @param host string|nil GitHub host (nil = github.com)
 --- @return string|nil
-function M.build_avatar_url(login)
+function M.build_avatar_url(login, host)
 	local name, is_bot = M.parse_login(login)
 	if not name then
 		return nil
@@ -69,7 +72,7 @@ function M.build_avatar_url(login)
 	if require("fude.ui.format").is_copilot_login(name) then
 		return M.COPILOT_AVATAR_URL
 	end
-	if is_bot then
+	if is_bot or (host and host ~= util.DEFAULT_GITHUB_HOST) then
 		return nil
 	end
 	return "https://github.com/" .. name .. ".png?size=" .. M.SIZE
@@ -97,13 +100,18 @@ end
 --- File name (without extension) a login's avatar is cached under: the
 --- account name, so every spelling of one account (`<name>`, `<name>[bot]`,
 --- `app/<name>`) shares one file and no brackets or slashes reach the file
---- system; `copilot` for Copilot.
+--- system; `copilot` for Copilot. Accounts of a GitHub Enterprise host are
+--- prefixed with it, since the same login can be someone else there.
 --- @param login string
+--- @param host string|nil GitHub host (nil = github.com)
 --- @return string
-function M.cache_name(login)
+function M.cache_name(login, host)
 	local name = M.parse_login(login) or login
 	if require("fude.ui.format").is_copilot_login(name) then
 		return "copilot"
+	end
+	if host and host ~= util.DEFAULT_GITHUB_HOST then
+		return host .. "_" .. name
 	end
 	return name
 end
@@ -117,10 +125,11 @@ end
 --- (named with the canvas size, so a changed CANVAS is cut afresh).
 --- @param login string
 --- @param round boolean
+--- @param host string|nil GitHub host (nil = github.com)
 --- @return string
-function M.cache_path(login, round)
+function M.cache_path(login, round, host)
 	local suffix = round and (".round" .. M.CANVAS) or ""
-	return M.cache_dir() .. "/" .. M.cache_name(login) .. suffix .. ".png"
+	return M.cache_dir() .. "/" .. M.cache_name(login, host) .. suffix .. ".png"
 end
 
 --- The ImageMagick command that resizes `src` to `size` px, centers it on a
@@ -289,6 +298,26 @@ function M._reset_missing()
 	missing = {}
 end
 
+-- Ask the API for the `avatar_url` of an account.
+local function lookup_avatar_url(path, cb)
+	require("fude.gh").run({ "api", path, "--jq", ".avatar_url" }, function(err, out)
+		local url = not err and type(out) == "string" and vim.trim(out) or ""
+		cb(url:match("^https?://") and M.sized_avatar_url(url) or nil)
+	end)
+end
+
+--- Look the image URL of a user up through the API (`gh api users/<name>`),
+--- for GitHub Enterprise hosts. `cb` gets nil when there is none.
+--- @param login string
+--- @param cb fun(url: string|nil)
+function M.lookup_user_avatar(login, cb)
+	local name = M.parse_login(login)
+	if not name then
+		return cb(nil)
+	end
+	lookup_avatar_url("users/" .. name, cb)
+end
+
 --- Look the image URL of the bot named like `login` up through the API
 --- (`gh api users/<name>[bot]`). `cb` gets nil when there is none.
 --- @param login string
@@ -298,10 +327,19 @@ function M.lookup_bot_avatar(login, cb)
 	if not path then
 		return cb(nil)
 	end
-	require("fude.gh").run({ "api", path, "--jq", ".avatar_url" }, function(err, out)
-		local url = not err and type(out) == "string" and vim.trim(out) or ""
-		cb(url:match("^https://") and M.sized_avatar_url(url) or nil)
-	end)
+	lookup_avatar_url(path, cb)
+end
+
+-- Whether a download is a web page instead of an image: a GitHub Enterprise
+-- Server in private mode answers an avatar request with its login page.
+local function is_web_page(path)
+	local file = io.open(path, "rb")
+	if not file then
+		return false
+	end
+	local head = file:read(64) or ""
+	file:close()
+	return head:match("^%s*<") ~= nil
 end
 
 --- Get the local file of a login's avatar, downloading and rounding it when
@@ -314,16 +352,17 @@ function M.fetch(login, cb)
 	if not name then
 		return cb(nil)
 	end
-	local url = M.build_avatar_url(login)
+	local host = require("fude.gh").current_host()
+	local url = M.build_avatar_url(login, host)
 	local exe = M.find_magick()
-	local square, round = M.cache_path(login, false), M.cache_path(login, true)
+	local square, round = M.cache_path(login, false, host), M.cache_path(login, true, host)
 	if exe and exists(round) then
 		return cb(round)
 	end
 	if not exe and exists(square) then
 		return cb(square)
 	end
-	local key = M.cache_name(login)
+	local key = M.cache_name(login, host)
 	if missing[key] then
 		return cb(nil)
 	end
@@ -360,7 +399,7 @@ function M.fetch(login, cb)
 	local part = square .. ".part"
 	local function download(from, on_fail)
 		M.run({ "curl", "-fsSL", "--max-time", "15", "-o", part, from }, function(ok)
-			if not ok or not os.rename(part, square) then
+			if not ok or is_web_page(part) or not os.rename(part, square) then
 				os.remove(part)
 				return on_fail()
 			end
@@ -378,8 +417,19 @@ function M.fetch(login, cb)
 		end)
 	end
 	if not url then
-		-- A bot: its image is at its App's address
-		return from_bot_lookup()
+		if is_bot then
+			-- Its image is at its App's address
+			return from_bot_lookup()
+		end
+		-- A user of a GitHub Enterprise host, or a bot as GraphQL spells it
+		return M.lookup_user_avatar(login, function(user_url)
+			if not user_url then
+				return from_bot_lookup()
+			end
+			download(user_url, function()
+				finish(nil)
+			end)
+		end)
 	end
 	download(url, function()
 		-- A bare name with nothing at github.com/<name>.png is a bot as
