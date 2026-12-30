@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "slug": "develop-v2-lean",
+  "title": "/develop-v2 を /develop + 任意の設計検証に作り直す",
+  "date": "2026-12-05",
+  "branch": "feat/develop-v2-lean",
+  "pr": {
+    "number": 366,
+    "url": "https://github.com/flexphere/fude.nvim/pull/366"
+  },
+  "revision": 1,
+  "hearing": {
+    "questions_asked": 4,
+    "prd_drafts": 1,
+    "ac_checks": 0,
+    "ac_check_findings": 0,
+    "prd_changes_after_approval": 1
+  },
+  "implementation": {
+    "tasks": 3,
+    "commits": 7,
+    "review_rounds": 1,
+    "must_by_round": [
+      1
+    ],
+    "must_total": 1,
+    "rounds_after_copilot": 0,
+    "review_end": {
+      "capped_revisions": 0,
+      "capped_after_copilot": 0,
+      "long_after_copilot": 0,
+      "max_rounds": 1,
+      "late_must_rounds": 0
+    },
+    "acceptance": {
+      "total": 13,
+      "met": 7,
+      "partial": 0,
+      "unmet": 0,
+      "unverified": 6,
+      "manual": 6,
+      "auto_without_evidence": 0,
+      "red_fail": null,
+      "red_skipped": null,
+      "mutation_killed": null,
+      "mutation_survived": null,
+      "auto_without_mutation": null
+    },
+    "tests_failed": 0
+  },
+  "decisions": {
+    "total": 7,
+    "by_judge": null,
+    "high": 1,
+    "escalated_to_user": null
+  },
+  "copilot": {
+    "comments": 0,
+    "fixed": 0,
+    "reply_only": 0,
+    "declined": 0,
+    "timed_out": false
+  },
+  "revisions": {
+    "count": 0,
+    "rework": 0,
+    "requirement_change": 0
+  },
+  "phase_hours": {
+    "hearing": 0.06,
+    "prd_approval": 0.75,
+    "implementing": 0.14,
+    "reviewing": 0.16,
+    "pr": 0.01,
+    "reporting": 0.0
+  },
+  "unresolved": 3,
+  "verification": {
+    "used": false,
+    "properties": 0,
+    "holds": 0,
+    "violated": 0,
+    "guard_violated": 0,
+    "guard_holds": 0,
+    "guard_missing": 0,
+    "tools": {
+      "tla": 0,
+      "alloy": 0
+    }
+  }
+}

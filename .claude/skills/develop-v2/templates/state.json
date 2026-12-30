@@ -13,17 +13,14 @@
   ],
   "hearing": {
     "questions_asked": 0,
-    "prd_drafts": 0,
-    "ac_checks": 0,
-    "ac_check_findings": 0
+    "prd_drafts": 0
   },
   "agents": {
-    "reviewer": null,
-    "judge": null,
-    "_note": "SendMessage で続けて頼むための ID（セッションをまたぐと使えない）"
+    "models": [],
+    "_note": "モデル役（道具ごとに 1 人）に SendMessage で検査し直しを頼むための ID（セッションをまたぐと使えない）"
   },
   "review_outcomes": [],
-  "_review_outcomes_note": "レビューが終わるたびに {\"revision\": 1, \"ended\": \"must0\" | \"capped\", \"rounds\": 3} を足す（Copilot 対応のあとのレビューには \"after\": \"copilot\" も付ける）",
+  "_review_outcomes_note": "レビューが終わるたびに {\"revision\": 1, \"ended\": \"must0\" | \"capped\", \"rounds\": 1} を足す（レビューは 1 回なので rounds は常に 1）",
   "pr": {
     "number": null,
     "url": null

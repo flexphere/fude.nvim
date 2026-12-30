@@ -1,0 +1,485 @@
+{
+  "title": "/develop-v2 を /develop + 任意の設計検証に作り直す",
+  "slug": "develop-v2-lean",
+  "date": "2026-12-05",
+  "branch": "feat/develop-v2-lean",
+  "base": "origin/main",
+  "status": "完了",
+  "commits": 7,
+  "summary": "完了しました。/develop-v2 を /develop の流れに作り直し、形式検証（TLA+ / Alloy）は PRD の承認の問いで選ぶ形にしました。判断役・実装役・基準の事前の点検・red/mutate・何周も繰り返すレビューは外しています。経緯を知らないレビュー役の 1 回のレビューでは MUST 1 件・SHOULD 8 件が出ました。MUST と SHOULD 7 件を直し、残りは「直さなかった指摘」に載せています。次の開発で新しい /develop-v2 を使って、動作を確かめてください。",
+  "generatedBy": "/develop-v2",
+  "tests": [
+    {
+      "command": "make all",
+      "result": "pass",
+      "detail": "lint・format-check・テスト・check-state-deps・check-purity・check-docs すべて通過"
+    },
+    {
+      "command": "python3 -I -B -m unittest discover -s .claude/skills/develop-v2/scripts -p 'test_*.py'",
+      "result": "pass",
+      "detail": "51 件 OK"
+    },
+    {
+      "command": "過去の docs/dev 8 件の写しで build-metrics.py",
+      "result": "pass",
+      "detail": "すべて終了コード 0"
+    },
+    {
+      "command": "守りの確認: 道具ごとの数え方・null の扱い・ページの道具の印",
+      "result": "pass",
+      "detail": "5 か所を 1 つずつ壊し、AC4・AC5・AC7 のテストが落ちることを確かめた"
+    },
+    {
+      "command": "守りの確認: 過去の判断の数え方（by_judge）",
+      "result": "pass",
+      "detail": "by_judge を常に null に戻すパッチで test_keeps_counting_past_judge_decisions が落ち、戻すと通ることを確かめた"
+    }
+  ],
+  "attention": [
+    {
+      "text": "承認後に PRD を変えた点: AC5 のテストの名前を「red・壊しての確認・基準の点検の記録が無くても指標とページを作れる」に変えました（元は「mutate」を含み、AC1 の検索に当たるため）。戻すには名前を戻し、AC1 の検索からテストのファイルを除く必要があります。",
+      "ref": "D-006 · AC5",
+      "kind": "PRD 変更"
+    },
+    {
+      "text": "AC8（手動）: SKILL.md の計画の段階を読む → 5 つの場面が書かれている",
+      "ref": "AC8",
+      "kind": "動作確認"
+    },
+    {
+      "text": "AC9（手動）: SKILL.md の承認の段階を読む → 条件・選択肢・推奨の書き方が書かれている",
+      "ref": "AC9",
+      "kind": "動作確認"
+    },
+    {
+      "text": "AC10（手動）: SKILL.md のテストの段階を読む → 対象の守りと、壊す前の写し・`git apply`・`git apply -R`・`git diff` の手順が書かれている",
+      "ref": "AC10",
+      "kind": "動作確認"
+    },
+    {
+      "text": "AC11（手動）: SKILL.md のレビューの段階を読む → 1 回だけであること、渡すもの、指摘の扱いが書かれている",
+      "ref": "AC11",
+      "kind": "動作確認"
+    },
+    {
+      "text": "AC12（手動）: SKILL.md の報告のページの節を読む → この 3 つ以外の更新が無い",
+      "ref": "AC12",
+      "kind": "動作確認"
+    },
+    {
+      "text": "AC13（手動）: 次の開発で `/develop-v2` を使う → 承認の後に止まらず PR とページの URL が返る",
+      "ref": "AC13",
+      "kind": "動作確認"
+    },
+    {
+      "text": "Copilot のレビューは受けられませんでした（unable）。必要なら PR で人のレビューを受けてください。",
+      "ref": "Copilot"
+    },
+    {
+      "text": "実験で使った PR（#351〜#365）と exp/*・exp2/* の枝はそのまま残っています。片付けるかを決めてください。",
+      "ref": "スコープ外"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC1",
+      "text": "作り直したあと、`.claude/skills/develop-v2/` の下で `判断役`・`実装役`・`check-ac-tests`・`mutate` を検索すると 1 件も当たらない",
+      "verify": "auto",
+      "how": "`grep -rnE '判断役|実装役|check-ac-tests|mutate' .claude/skills/develop-v2` → 出力なし（終了コード 1）",
+      "result": "met",
+      "evidence": "grep の出力なし・終了コード 1（レビュー役が確認）"
+    },
+    {
+      "id": "AC2",
+      "text": "作り直したあと、`templates/judge-prompt.md`・`templates/implement-prompt.md`・`scripts/check-ac-tests.py`・`scripts/test_check_ac_tests.py` が無い",
+      "verify": "auto",
+      "how": "`ls` の 4 ファイルがすべて「No such file」",
+      "result": "met",
+      "evidence": "4 ファイルとも No such file（レビュー役が確認）"
+    },
+    {
+      "id": "AC3",
+      "text": "`scripts/run-alloy.py` と `templates/alloy-example/ThreadRoot.als` があり、`run-alloy.py` のテストが通る",
+      "verify": "auto",
+      "how": "`python3 -I -m unittest discover -s .claude/skills/develop-v2/scripts -p 'test_run_alloy.py'` → `OK`",
+      "result": "met",
+      "evidence": "test_run_alloy.py 23 件 OK"
+    },
+    {
+      "id": "AC4",
+      "text": "`report.json` の `verification` に TLA+ と Alloy の性質を両方書いて `build-metrics.py` を走らせると、検証に使った道具と、道具ごとの性質の数が `metrics.json` に出る",
+      "verify": "auto",
+      "how": "`scripts/test_verification_metrics.py` に足すテスト「TLA+ と Alloy の性質を道具ごとに数える」",
+      "result": "met",
+      "evidence": "`test_counts_tla_and_alloy_properties_per_tool`（通過。数え分けを外すと落ちる）"
+    },
+    {
+      "id": "AC5",
+      "text": "`red`・`mutation`・`mutateByReviewer`・`hearing.ac_checks` の無い `report.json`・`state.json` で `build-metrics.py` と `build-report.py` が終了コード 0 で終わる",
+      "verify": "auto",
+      "how": "`scripts/test_verification_metrics.py` に足すテスト「red・mutate・基準の点検の記録が無くても指標とページを作れる」",
+      "result": "met",
+      "evidence": "`test_builds_metrics_and_page_without_removed_steps`（通過）"
+    },
+    {
+      "id": "AC6",
+      "text": "`scripts/` のテストがすべて通る",
+      "verify": "auto",
+      "how": "`python3 -I -m unittest discover -s .claude/skills/develop-v2/scripts -p 'test_*.py'` → `OK`",
+      "result": "met",
+      "evidence": "51 件 OK"
+    },
+    {
+      "id": "AC7",
+      "text": "`templates/report.example.json` から作ったページに、「設計の検証」の節として TLA+ の性質と Alloy の性質の両方が出る",
+      "verify": "auto",
+      "how": "`scripts/test_verification_metrics.py` に足すテスト「例の報告のページに TLA+ と Alloy の性質が出る」",
+      "result": "met",
+      "evidence": "`test_example_page_shows_tla_and_alloy_properties`（通過。道具の印を外すと落ちる）"
+    },
+    {
+      "id": "AC8",
+      "text": "SKILL.md が、計画の段階で非同期の入口ごとに「閉じた／止めた／止めて再開した／重なった／取得中に動かした」ときの振る舞いを書くよう求めている",
+      "verify": "manual",
+      "how": "SKILL.md の計画の段階を読む → 5 つの場面が書かれている",
+      "result": "unverified",
+      "evidence": "レビュー役が SKILL.md に書かれていることを確認（手動の判定）"
+    },
+    {
+      "id": "AC9",
+      "text": "SKILL.md が、検証の手がかりに当たったときだけ、PRD の承認と同じ `AskUserQuestion` で検証の要否を聞くよう求めている。選択肢には推奨・当たった手がかり・1 モデルの手間の目安が付き、Alloy は Alloy の手がかりに当たったときだけ出る",
+      "verify": "manual",
+      "how": "SKILL.md の承認の段階を読む → 条件・選択肢・推奨の書き方が書かれている",
+      "result": "unverified",
+      "evidence": "レビュー役が SKILL.md に書かれていることを確認（手動の判定）"
+    },
+    {
+      "id": "AC10",
+      "text": "SKILL.md が、守りを外してテストが落ちるかの確認を、非同期の守り（古い応答を捨てる、閉じた・止めたあとは何もしない など）に限って求めている",
+      "verify": "manual",
+      "how": "SKILL.md のテストの段階を読む → 対象の守りと、壊す前の写し・`git apply`・`git apply -R`・`git diff` の手順が書かれている",
+      "result": "unverified",
+      "evidence": "レビュー役が SKILL.md に書かれていることを確認（手動の判定）"
+    },
+    {
+      "id": "AC11",
+      "text": "SKILL.md が、経緯を知らないレビュー役を 1 回だけ立てるよう求めている。渡すものは PRD と差分の取り方。返った指摘のうち、普通の使い方で起きるものはすべて直す。端の場面だけのものは直すか、`unresolved` に載せる",
+      "verify": "manual",
+      "how": "SKILL.md のレビューの段階を読む → 1 回だけであること、渡すもの、指摘の扱いが書かれている",
+      "result": "unverified",
+      "evidence": "レビュー役が SKILL.md に書かれていることを確認（手動の判定）"
+    },
+    {
+      "id": "AC12",
+      "text": "SKILL.md が、報告のページの公開を PRD の承認を求めるとき・最後の報告・報告後の修正のあとの 3 つに限っている",
+      "verify": "manual",
+      "how": "SKILL.md の報告のページの節を読む → この 3 つ以外の更新が無い",
+      "result": "unverified",
+      "evidence": "レビュー役が SKILL.md に書かれていることを確認（手動の判定）"
+    },
+    {
+      "id": "AC13",
+      "text": "作り直した `/develop-v2` で小さな開発を 1 つ行うと、聞かれるのは計画（PRD と検証の要否）の承認と、問題が起きたときだけで、PR とページができる",
+      "verify": "manual",
+      "how": "次の開発で `/develop-v2` を使う → 承認の後に止まらず PR とページの URL が返る",
+      "result": "unverified",
+      "evidence": "次の開発で使って確かめる"
+    }
+  ],
+  "verification": {
+    "used": false,
+    "reason": "スキルの文書と Python のスクリプトだけの変更で、非同期の手がかりに当たらないため聞いていない"
+  },
+  "prd": {
+    "approvedAt": "2026-12-05",
+    "purpose": "/develop-v2 は、同じ課題で /develop の 3〜10 倍の時間がかかっていた（3 課題の合計: /develop 25.5 分、/develop-v2 131.8 分、v2 で TLA+・Alloy を使ったもの 272.9 分）。それでも品質で /develop を大きく上回ってはいなかった。比較の実験では、品質を上げたのは次の 4 つだった。\n\n- 非同期の入口を洗い出すこと\n- 必要なときだけ形式検証すること\n- 守りを外してテストが落ちるかを確かめること\n- 経緯を知らない者のレビューを 1 回受けること\n\n/develop にこの 4 つを足した版（実験の D、合計 72.0 分）が、品質と時間の釣り合いが一番よかった。v2 の時間の多くは、次の手続きに使われていた。\n\n- 判断役\n- 実装役への受け渡し\n- 受け入れ基準の点検の繰り返し\n- 基準ごとの red / mutate\n- 複数周のレビュー\n\n/develop-v2 を D の流れに作り直し、形式検証は使う人が選ぶ形にする。PRD の承認と報告にページを使う形は残す。v2 で PRD の 1 文を読んだ人が意図の食い違いを直した例があり、決めたことを見える形で示す価値があるため。\n\nうまくいったと言える状態:\n- 同期だけの小さな開発は 20〜30 分で終わる（ページを作る数分を除く）。\n- 非同期の開発でも、検証を 1 つ選んだ場合は 30〜40 分で終わる。\n\n作り直した後の流れ:\n1. **計画**\n   - 次を調べる。\n     - 関係するモジュール\n     - 呼び出し元\n     - CLAUDE.md の設計制約\n     - `review-lessons.md`\n     - `pj-checklist` のエッジケース\n     - 非同期の入口の一覧（入口ごとに 5 つの場面の振る舞い）\n   - そのうえで `prd.md` を書く。\n     - 目的・受け入れ基準・スコープ外・制約・確認方法は今の書式のまま。\n     - 「影響分析」と「非同期の入口」の欄を足す。\n   - 検証の手がかりを判定する。\n     - TLA+: 順番で結果が変わる。\n     - Alloy: ある時点のデータの形だけで決まる性質。\n     - 両方に当たる性質は TLA+ に任せる。\n2. **承認**\n   - ページを公開する（`PRD 承認待ち`）。\n   - `AskUserQuestion` で PRD の承認を求める。手がかりに当たったときは、検証の要否も同じ呼び出しで聞く。選択肢は次のとおり。\n     - TLA+ だけ\n     - Alloy だけ（Alloy の手がかりに当たったときだけ）\n     - 両方（Alloy の手がかりに当たったときだけ）\n     - しない\n   - 推奨を 1 つ付け、当たった手がかりと、1 モデルにかかる時間の目安（約 6 分）を添える。\n3. **設計の検証**（選ばれたときだけ）\n   - モデル役を立てる（TLA+ と Alloy の両方なら 2 人を並列に）。依頼の形は今の `model-prompt.md` を使う。\n   - 反例は、テストで再現する場面にする。\n   - 守りを残した設計で性質が破れたら、PRD を直す。直したことは `attention` の「PRD 変更」に書く。\n4. **実装・テスト・ドキュメント**\n   - メインが書く。\n   - 非同期の守りごとに、守りを外すとテストが落ちることを確かめる。\n5. **固定のチェックとレビュー**\n   - `make all` を通す。\n   - 経緯を知らないレビュー役を 1 回だけ立てる。\n   - 直したあとは、直した箇所だけメインが確かめる。\n6. **PR**\n   - draft で作り、ready にする。\n   - Copilot のレビューを 1 回だけ最大 10 分待つ（今と同じ）。\n7. **報告**\n   - `report.json` を最終版にし、ページを公開し直す。\n   - 指標を作って push する。\n8. **報告後の修正**: 今と同じ。\n\n途中で聞くのは次のときだけ。それ以外はメインが決め、`decisions` に書く（`by: \"作業する側\"`）。\n- 承認した受け入れ基準を満たせない、または既存の機能を壊すと分かったとき。\n- `make all` が 3 回続けて通らないとき。",
+    "users": "fude.nvim の開発者。`/develop-v2 <やりたいこと>` と打って、計画（PRD）の承認と最後の動作確認だけをする。",
+    "outOfScope": [
+      "`/develop` の変更（実験で D の 4 つを足したのは実験用の枝だけで、`/develop` はそのまま）。",
+      "`/harness-audit` と `aggregate-metrics.py` の集計の考え方の変更（消えた項目が null になる対応だけする）。",
+      "報告のページの見た目の作り直し（消えた欄を出さない対応と、Alloy の性質を出す対応だけする）。",
+      "実験で使った PR（#351〜#365）と枝の片付け。"
+    ],
+    "constraints": [
+      "進行の記録（`state.json` の段階の履歴・聞いた問いの数・`review_outcomes`、`metrics.json`、`/harness-audit` の集計）は今の形で残す。消えた手続きの項目は書かず、指標では null になる。",
+      "検証の道具は今のスクリプト（`run-tlc.py`、PR #350 の `run-alloy.py`）を使う。#350 の変更（`run-alloy.py`・テスト・例のモデル・`model-prompt.md`・ページと指標の Alloy 対応）はこの PR に取り込む。#350 の `docs/dev/` の記録は取り込まない。",
+      "決してしないこと（PR のマージ、`main` への push、force push、変更を捨てる操作）は今のまま残す。",
+      "サブエージェントは `model` を指定せず、`subagent_type: \"fork\"` を使わずに立てる。",
+      "`.claude/HARNESS.md`・`.claude/skills/harness-audit/SKILL.md` の /develop-v2 の説明を、新しい流れに合わせる。"
+    ],
+    "changes": [
+      {
+        "date": "2026-12-05",
+        "change": "AC5 のテストの名前を変えた",
+        "reason": "D-006",
+        "field": "AC5"
+      }
+    ],
+    "verification": [
+      "固定のテスト: `make all`（Lua 側は変えないので、通ることだけ確かめる）",
+      "受け入れ基準の確かめる方法のほかに: `docs/dev/` の過去の記録（red・mutate 付き）に `build-metrics.py` を走らせて、エラーにならないことを確かめる。"
+    ],
+    "openQuestions": []
+  },
+  "decisions": [
+    {
+      "id": "D-001",
+      "title": "Alloy は #350 を閉じてこの PR に取り込む",
+      "at": "2026-12-05",
+      "phase": "ヒアリング",
+      "severity": "中",
+      "by": "ユーザー",
+      "background": "Alloy の検証は未マージの #350 にあった。",
+      "options": [
+        "この PR に取り込む",
+        "#350 を先にマージ",
+        "Alloy を外す"
+      ],
+      "decided": "#350 を閉じ、この PR に取り込む",
+      "reason": "ユーザーの決定"
+    },
+    {
+      "id": "D-002",
+      "title": "コードはメインが書く",
+      "at": "2026-12-05",
+      "phase": "ヒアリング",
+      "severity": "高",
+      "by": "ユーザー",
+      "background": "v2 は実装役に任せ、受け渡しに時間がかかっていた。D はメインが書いて 24.5 分だった。",
+      "options": [
+        "メインが書く",
+        "実装役に任せる"
+      ],
+      "decided": "メインが書く",
+      "reason": "ユーザーの決定（推奨どおり）"
+    },
+    {
+      "id": "D-003",
+      "title": "検証の要否は PRD の承認と同じ問いで聞く",
+      "at": "2026-12-05",
+      "phase": "ヒアリング",
+      "severity": "中",
+      "by": "ユーザー",
+      "background": "聞く場所を増やさずに検証を任意にしたい。",
+      "options": [
+        "PRD の承認と一緒に",
+        "承認の前に"
+      ],
+      "decided": "PRD の承認と一緒に",
+      "reason": "ユーザーの決定（推奨どおり）"
+    },
+    {
+      "id": "D-004",
+      "title": "進行の記録と指標は今のまま残す",
+      "at": "2026-12-05",
+      "phase": "ヒアリング",
+      "severity": "中",
+      "by": "ユーザー",
+      "background": "手続きを減らすと指標の項目も減る。",
+      "options": [
+        "軽くして残す",
+        "すべて外す",
+        "今のまま残す"
+      ],
+      "decided": "今のまま残す（消えた手続きの項目は null）",
+      "reason": "ユーザーの決定"
+    },
+    {
+      "id": "D-005",
+      "title": "この開発では受け入れ基準の点検（レビュー役による事前点検）を省く",
+      "at": "2026-12-05",
+      "phase": "ヒアリング",
+      "severity": "低",
+      "by": "作業する側",
+      "background": "今の /develop-v2 は PRD を示す前にレビュー役に基準を点検させる。今回の作り直しで外す手続きで、ユーザーも外す方針に合意している。",
+      "options": [
+        "点検する",
+        "省く"
+      ],
+      "decided": "省く",
+      "reason": "外すと合意した手続きで、基準の多くはコマンドの出力で合否が決まる。最後のレビューで基準も照らす。"
+    },
+    {
+      "id": "D-006",
+      "title": "AC5 のテストの名前から「mutate」を外す",
+      "at": "2026-12-05",
+      "phase": "実装",
+      "severity": "低",
+      "by": "作業する側",
+      "prdChange": true,
+      "background": "PRD の AC5 のテストの名前に「mutate」が入っていて、AC1 の検索（消えた手続きの名前が残っていないか）に当たった。実装では文字をエスケープして避けていた。",
+      "options": [
+        "名前を変える",
+        "エスケープで避ける"
+      ],
+      "decided": "名前を「red・壊しての確認・基準の点検の記録が無くても指標とページを作れる」に変える",
+      "reason": "エスケープは検索を欺くだけで読みにくい。名前の意味は変わらない。"
+    },
+    {
+      "id": "D-007",
+      "title": "消えた手続きの指標は null にし、古いシグナルを外す",
+      "at": "2026-12-05",
+      "phase": "実装",
+      "severity": "中",
+      "by": "作業する側",
+      "background": "判断役・red/mutate・基準の点検・周の上限に関する指標とシグナルが、新しい流れでは意味を持たない。",
+      "options": [
+        "null にして形を保つ",
+        "指標から外す"
+      ],
+      "decided": "metrics.json の形は保ち null にする（by_judge は常に null）。aggregate のシグナルのうち周の上限 5→4 は外し、案の番号を HARNESS.md に合わせた",
+      "reason": "ユーザーの決定 D-004（今のまま残す）に沿い、過去の記録の集計を壊さないため。"
+    }
+  ],
+  "reviews": [
+    {
+      "round": 1,
+      "date": "2026-12-05",
+      "tests": "pass",
+      "must": 1,
+      "should": 8,
+      "may": 4,
+      "revision": 1,
+      "reviewer": "レビュー役",
+      "findings": [
+        {
+          "id": "R1-1",
+          "severity": "MUST",
+          "text": "検証の結果を PRD に書くことが毎回「承認後の PRD 変更」になり、指標とシグナルが誤る",
+          "response": "検証の欄を埋めることと性質を基準に足すことは承認の範囲とし、守りを残した設計で破れて設計を直したときだけ PRD 変更にした（8c8ca00）"
+        },
+        {
+          "id": "R1-2",
+          "severity": "SHOULD",
+          "text": "by_judge を常に null にすると過去の記録の数が消える",
+          "response": "by がユーザーでも作業する側でもない判断を数えるよう戻し、テストを足した（外すと落ちることを確認）"
+        },
+        {
+          "id": "R1-3",
+          "severity": "SHOULD",
+          "text": "途中でユーザーに聞いた判断に escalated を付ける指示が無い",
+          "response": "2 つの場面で聞いたら escalated: true で書くと足した"
+        },
+        {
+          "id": "R1-4",
+          "severity": "SHOULD",
+          "text": "state.json の書式が rounds: 3・Copilot 後のレビュー・レビュー役の使い回しのまま",
+          "response": "rounds: 1 に、agents をモデル役の ID に直し、SKILL.md の after: copilot を外した"
+        },
+        {
+          "id": "R1-5",
+          "severity": "SHOULD",
+          "text": "守りの確認の対象が PRD より広い（Alloy の守りまで）",
+          "response": "TLA+ の守り（非同期）に限った"
+        },
+        {
+          "id": "R1-6",
+          "severity": "SHOULD",
+          "text": "報告後の修正で PR を作り直しかねない",
+          "response": "既にある PR に push すると書いた"
+        },
+        {
+          "id": "R1-7",
+          "severity": "SHOULD",
+          "text": "tasks を書く指示が無く、ページに空のタスクの節が出る",
+          "response": "コミットのまとまりを tasks に書くと足した"
+        },
+        {
+          "id": "R1-8",
+          "severity": "SHOULD",
+          "text": "守りを外している途中で中断すると壊したまま続けうる",
+          "response": "再開のときにパッチが当たったままでないか確かめる手順を足した"
+        },
+        {
+          "id": "R1-9",
+          "severity": "SHOULD",
+          "text": "review_outcomes が無い記録で普通の開発が打ち切りに数えられる",
+          "response": "直していない（unresolved）"
+        },
+        {
+          "id": "R1-10",
+          "severity": "MAY",
+          "text": "集計のシグナルの文言が古い",
+          "response": "「MUST 0 のあとに」「ヒアリング」を直した"
+        },
+        {
+          "id": "R1-11",
+          "severity": "MAY",
+          "text": "テストのコメントが #350 の基準の番号を指す",
+          "response": "番号を外した"
+        },
+        {
+          "id": "R1-12",
+          "severity": "MAY",
+          "text": "例の report.json が新しい記録の形を示していない",
+          "response": "直していない（unresolved）"
+        },
+        {
+          "id": "R1-13",
+          "severity": "MAY",
+          "text": "ページの「レビュー N 周」の言い方",
+          "response": "直していない（unresolved）"
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "R1-9",
+      "severity": "SHOULD",
+      "text": "review_outcomes を書き忘れた記録では、MUST を出して直した普通の開発が「打ち切り」に数えられる",
+      "reason": "書き忘れたときだけ起きる。SKILL.md は review_outcomes を書くよう求めている"
+    },
+    {
+      "id": "R1-12",
+      "severity": "MAY",
+      "text": "例の report.json に「守りの確認」の tests の行が無く、自動の基準の 1 つが根拠なしの met になっている",
+      "reason": "見本の見た目の問題で、ページの描画には影響しない"
+    },
+    {
+      "id": "R1-13",
+      "severity": "MAY",
+      "text": "ページがレビューを「N 周」と数える",
+      "reason": "テンプレートの文言の変更は見送り"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "#350 の Alloy の検証を取り込む",
+      "status": "完了",
+      "owner": "メイン"
+    },
+    {
+      "id": "T2",
+      "title": "スクリプトとページのテンプレートから red/mutate・判断役を外し、テストを足す",
+      "status": "完了",
+      "owner": "サブエージェント"
+    },
+    {
+      "id": "T3",
+      "title": "SKILL.md・依頼の形・PRD の書式・HARNESS.md・harness-audit を書き直す",
+      "status": "完了",
+      "owner": "メイン"
+    }
+  ],
+  "revision": 1,
+  "revisions": [
+    {
+      "revision": 1,
+      "date": "2026-12-05",
+      "kind": "最初の報告",
+      "request": "最初の開発",
+      "changes": "/develop-v2 を /develop + 任意の設計検証 + 報告のページに作り直した",
+      "refs": ""
+    }
+  ],
+  "pr": {
+    "number": 366,
+    "url": "https://github.com/flexphere/fude.nvim/pull/366"
+  },
+  "copilot": {
+    "status": "Copilot のレビューは受けられませんでした（copilot-wait.sh が unable を返した）。",
+    "comments": []
+  }
+}
