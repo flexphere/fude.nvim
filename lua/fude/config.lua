@@ -14,6 +14,9 @@ M.defaults = {
 	-- No "algorithm:" entry on purpose: Neovim defaults to myers, which is what git and the
 	-- GitHub web view use, so the hunk boundaries line up with the PR page.
 	diffopt = { "linematch:0", "indent-heuristic", "followwrap" },
+	-- Replaces the built-in :diffthis preview with another diff viewer (nil keeps the built-in one).
+	-- A table { open = function(ctx) return view end, close = function(view) end }; see :h fude-diff-provider.
+	diff_provider = nil,
 	signs = {
 		comment = "#",
 		comment_hl = "DiagnosticInfo",
@@ -246,6 +249,7 @@ M.state = {
 	preview_win = nil,
 	preview_buf = nil,
 	preview_source_buf = nil, -- buffer the current preview was built for (skip rebuild on same-buffer BufEnter)
+	preview_view = nil, -- { provider, view } while opts.diff_provider shows the preview (closed through that provider)
 	source_win = nil,
 	augroup = nil,
 	ns_id = nil,
@@ -313,6 +317,7 @@ function M.reset_state()
 		preview_win = nil,
 		preview_buf = nil,
 		preview_source_buf = nil,
+		preview_view = nil,
 		source_win = nil,
 		augroup = nil,
 		ns_id = ns,

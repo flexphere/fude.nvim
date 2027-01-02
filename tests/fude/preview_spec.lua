@@ -116,3 +116,57 @@ describe("find_base_ref", function()
 		assert.equals("def456", label)
 	end)
 end)
+
+describe("find_diff_provider_error", function()
+	it("accepts a table with open and close functions", function()
+		assert.is_nil(preview.find_diff_provider_error({ open = function() end, close = function() end }))
+	end)
+
+	it("rejects a value that is not a table", function()
+		assert.are.equal("diff_provider must be a table", preview.find_diff_provider_error("diffbandit"))
+	end)
+
+	it("rejects a table without close", function()
+		assert.are.equal(
+			"diff_provider needs open and close functions",
+			preview.find_diff_provider_error({ open = function() end })
+		)
+	end)
+end)
+
+describe("find_provider_view_error", function()
+	local function valid_except(invalid)
+		return function(win)
+			return win ~= invalid
+		end
+	end
+
+	it("accepts two different valid windows", function()
+		assert.is_nil(preview.find_provider_view_error({ preview_win = 1, source_win = 2 }, valid_except(nil)))
+	end)
+
+	it("rejects a value that is not a table", function()
+		assert.are.equal("open() did not return a table", preview.find_provider_view_error(nil, valid_except(nil)))
+	end)
+
+	it("rejects a missing preview_win", function()
+		assert.are.equal(
+			"open() returned no valid preview_win",
+			preview.find_provider_view_error({ source_win = 2 }, valid_except(nil))
+		)
+	end)
+
+	it("rejects an invalid source_win", function()
+		assert.are.equal(
+			"open() returned no valid source_win",
+			preview.find_provider_view_error({ preview_win = 1, source_win = 2 }, valid_except(2))
+		)
+	end)
+
+	it("rejects the same window for both sides", function()
+		assert.are.equal(
+			"open() returned the same window as preview_win and source_win",
+			preview.find_provider_view_error({ preview_win = 3, source_win = 3 }, valid_except(nil))
+		)
+	end)
+end)

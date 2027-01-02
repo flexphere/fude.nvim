@@ -439,5 +439,184 @@ describe("preview integration", function()
 
 			assert.is_false(vim.wo[source_win].diff)
 		end)
+
+		describe("diff_provider", function()
+			local calls, notified
+
+			--- A provider that opens the base buffer in a split, as a diff viewer
+			--- plugin would, and records every call. It leaves focus in its own
+			--- window so the tests can check that fude moves it back.
+			local function make_provider(overrides)
+				local provider = {
+					open = function(ctx)
+						table.insert(calls, { kind = "open", ctx = ctx })
+						vim.api.nvim_set_current_win(ctx.source_win)
+						vim.cmd("noautocmd vsplit")
+						local win = vim.api.nvim_get_current_win()
+						vim.api.nvim_win_set_buf(win, ctx.base_buf)
+						return { preview_win = win, source_win = ctx.source_win, tag = "view" }
+					end,
+					close = function(view)
+						table.insert(calls, { kind = "close", view = view })
+						if type(view) == "table" and view.preview_win and vim.api.nvim_win_is_valid(view.preview_win) then
+							vim.api.nvim_win_close(view.preview_win, true)
+						end
+					end,
+				}
+				return vim.tbl_extend("force", provider, overrides or {})
+			end
+
+			local function setup_provider(provider)
+				config.setup({ diff_provider = provider })
+			end
+
+			before_each(function()
+				calls = {}
+				notified = {}
+				helpers.mock(vim, "notify", function(msg, level)
+					table.insert(notified, { msg = msg, level = level })
+				end)
+			end)
+
+			it("passes the source window and the base buffer to open()", function()
+				setup_provider(make_provider())
+				local buf, source_win = open_for_buffer({ "current line 1" }, "source.lua")
+
+				assert.are.equal(1, #calls)
+				local ctx = calls[1].ctx
+				assert.are.equal(source_win, ctx.source_win)
+				assert.are.equal(buf, ctx.source_buf)
+				assert.are.equal("source.lua", ctx.rel_path)
+				assert.are.equal("source.lua", ctx.base_path)
+				assert.are.same(
+					{ "base line 1", "base line 2", "base line 3" },
+					vim.api.nvim_buf_get_lines(ctx.base_buf, 0, -1, false)
+				)
+				assert.are.equal("nofile", vim.bo[ctx.base_buf].buftype)
+				assert.is_false(vim.bo[ctx.base_buf].modifiable)
+			end)
+
+			it("stores the provider's windows, returns focus to the source window and skips :diffthis", function()
+				setup_provider(make_provider())
+				local buf, source_win = open_for_buffer({ "current line 1" }, "source.lua")
+				local view = calls[1].ctx and config.state.preview_view.view
+
+				assert.are.equal("view", view.tag)
+				assert.are.equal(view.preview_win, config.state.preview_win)
+				assert.are.equal(source_win, config.state.source_win)
+				assert.are.equal(calls[1].ctx.base_buf, config.state.preview_buf)
+				assert.are.equal(buf, config.state.preview_source_buf)
+				assert.are.equal(source_win, vim.api.nvim_get_current_win())
+				assert.is_false(vim.wo[source_win].diff)
+				assert.is_false(vim.wo[config.state.preview_win].diff)
+				assert.are.equal(0, #notified)
+			end)
+
+			it("closes the view through the provider and clears the state", function()
+				setup_provider(make_provider())
+				open_for_buffer({ "current line 1" }, "source.lua")
+				local preview_win = config.state.preview_win
+
+				preview.close_preview()
+
+				assert.are.equal("close", calls[2].kind)
+				assert.are.equal("view", calls[2].view.tag)
+				assert.is_false(vim.api.nvim_win_is_valid(preview_win))
+				assert.is_nil(config.state.preview_win)
+				assert.is_nil(config.state.preview_buf)
+				assert.is_nil(config.state.preview_view)
+			end)
+
+			it("closes through the provider that opened the view even after the option changed", function()
+				local opened_with = make_provider()
+				setup_provider(opened_with)
+				open_for_buffer({ "current line 1" }, "source.lua")
+				config.opts.diff_provider = nil
+
+				preview.close_preview()
+
+				assert.are.equal("close", calls[2].kind)
+				assert.is_nil(config.state.preview_view)
+			end)
+
+			it("rebuilds through the provider when the source window switches to another buffer", function()
+				setup_provider(make_provider())
+				local _, source_win = open_for_buffer({ "line 1" }, "source.lua")
+				local other = create_file_buf({ "other line" }, "other.lua")
+
+				vim.api.nvim_win_set_buf(source_win, other)
+				preview.on_buf_enter()
+
+				assert.are.same({ "open", "close", "open" }, {
+					calls[1].kind,
+					calls[2].kind,
+					calls[3].kind,
+				})
+				assert.are.equal(other, calls[3].ctx.source_buf)
+				assert.are.equal(other, config.state.preview_source_buf)
+			end)
+
+			it("falls back to :diffthis with a WARN when open() throws", function()
+				setup_provider(make_provider({
+					open = function()
+						error("viewer not installed")
+					end,
+				}))
+				local _, source_win = open_for_buffer({ "current line 1" }, "source.lua")
+
+				assert.is_nil(config.state.preview_view)
+				assert.is_true(vim.api.nvim_win_is_valid(config.state.preview_win))
+				assert.is_true(vim.wo[source_win].diff)
+				assert.are.equal(1, #notified)
+				assert.are.equal(vim.log.levels.WARN, notified[1].level)
+				assert.is_truthy(notified[1].msg:find("viewer not installed", 1, true))
+			end)
+
+			it("lets the provider clean up and falls back when open() returns no usable window", function()
+				setup_provider(make_provider({
+					open = function(ctx)
+						table.insert(calls, { kind = "open", ctx = ctx })
+						return { preview_win = ctx.source_win, source_win = ctx.source_win }
+					end,
+				}))
+				local _, source_win = open_for_buffer({ "current line 1" }, "source.lua")
+
+				assert.are.equal("close", calls[2].kind)
+				assert.is_nil(config.state.preview_view)
+				assert.is_true(vim.wo[source_win].diff)
+				-- The fallback still shows the base content in its own window.
+				assert.are_not.equal(source_win, config.state.preview_win)
+				assert.are.same(
+					{ "base line 1", "base line 2", "base line 3" },
+					vim.api.nvim_buf_get_lines(config.state.preview_buf, 0, -1, false)
+				)
+				assert.are.equal(vim.log.levels.WARN, notified[1].level)
+			end)
+
+			it("falls back with a WARN when the provider has no close function", function()
+				setup_provider({ open = make_provider().open })
+				local _, source_win = open_for_buffer({ "current line 1" }, "source.lua")
+
+				assert.are.equal(0, #calls)
+				assert.is_true(vim.wo[source_win].diff)
+				assert.are.equal(vim.log.levels.WARN, notified[1].level)
+			end)
+
+			it("warns and still clears the state when close() throws", function()
+				setup_provider(make_provider({
+					close = function()
+						error("boom")
+					end,
+				}))
+				open_for_buffer({ "current line 1" }, "source.lua")
+
+				preview.close_preview()
+
+				assert.is_nil(config.state.preview_view)
+				assert.is_nil(config.state.preview_win)
+				assert.are.equal(vim.log.levels.WARN, notified[1].level)
+				assert.is_truthy(notified[1].msg:find("boom", 1, true))
+			end)
+		end)
 	end)
 end)

@@ -1392,6 +1392,8 @@ Default configuration: >lua
     diff_filler_char = nil,
     -- Additional diffopt values applied during review ({} to apply none and keep your own diffopt)
     diffopt = { "linematch:0", "indent-heuristic", "followwrap" },
+    -- Another diff viewer for the preview (nil keeps the built-in :diffthis view)
+    diff_provider = nil,
     signs = {
       comment = "#",
       comment_hl = "DiagnosticInfo",
@@ -1558,6 +1560,10 @@ Options:
                   web view split hunks the same way, which keeps the
                   preview and the PR page in agreement. Adding
                   "algorithm:histogram" moves those boundaries.
+
+`diff_provider`     Replaces the built-in |:diffthis| preview with
+                  another diff viewer (default: nil, the built-in
+                  view). See |fude-diff-provider|.
 
 `signs.comment`     Character shown in virtual text for comment indicators.
 
@@ -2037,6 +2043,70 @@ Options:
                                               (both panes)
                   `close`  (default: "q")     close the panel (both panes)
 
+
+DIFF PROVIDER                                          *fude-diff-provider*
+
+`diff_provider` lets another diff viewer show the preview that
+|:FudeReviewDiff| opens. fude still decides when the preview opens, follows
+the file you move to, rebuilds it on a scope switch and closes it on
+|:FudeReviewStop|; the provider only lays out the windows.
+
+It is a table of two functions:
+
+`open(ctx)`         Called instead of the built-in split. `ctx` holds:
+                    `source_win`  window showing the file under review
+                    `source_buf`  its buffer
+                    `base_buf`    read-only scratch buffer with the base
+                                version, named `[base] <path>`
+                    `base_path`   path the base version was read from
+                                (the old path of a renamed file)
+                    `rel_path`    repository-relative path of the file
+                    `base_label`  name of the base (e.g. the branch and
+                                the short merge-base), may be nil
+                    `filetype`    filetype of `source_buf`
+                  It returns a view table with at least `preview_win`
+                  (the window showing the base side) and `source_win`
+                  (the window showing the file), two different valid
+                  windows. Other fields are kept and passed to `close`.
+                  fude moves the focus back to `source_win` afterwards.
+
+`close(view)`       Called with the view before the next file opens, when
+                  the preview is toggled off and when the review stops.
+                  It is always the provider that opened the view, even if
+                  the option changed since.
+
+When `open` throws, or does not return two valid windows, fude calls
+`close` with what `open` returned (when it is a table), shows a warning and
+opens the built-in view instead. An error in `close` is shown as a warning.
+
+Windows in the tabpage of `source_win` work best: the side panel and the
+other review windows look for the file window in the current tabpage.
+
+`diff_filler_char` and `diffopt` only shape the built-in view; a provider
+draws the diff its own way.
+
+Example with a viewer that compares two buffers in its own tabpage: >lua
+  require("fude").setup({
+    diff_provider = {
+      open = function(ctx)
+        vim.cmd("tabnew")
+        local base_win = vim.api.nvim_get_current_win()
+        vim.api.nvim_win_set_buf(base_win, ctx.base_buf)
+        vim.cmd("vsplit")
+        local file_win = vim.api.nvim_get_current_win()
+        vim.api.nvim_win_set_buf(file_win, ctx.source_buf)
+        vim.cmd("windo diffthis")
+        return { preview_win = base_win, source_win = file_win }
+      end,
+      close = function(view)
+        if vim.api.nvim_win_is_valid(view.preview_win) then
+          vim.api.nvim_set_current_win(view.preview_win)
+          vim.cmd("tabclose")
+        end
+      end,
+    },
+  })
+<
 
 ==============================================================================
 7. STATUSLINE                                        *fude-statusline*

@@ -194,6 +194,8 @@ require("fude").setup({
   diff_filler_char = nil,
   -- Additional diffopt values applied during review ({} to apply none and keep your own diffopt)
   diffopt = { "linematch:0", "indent-heuristic", "followwrap" },
+  -- Another diff viewer for the preview (nil keeps the built-in :diffthis view); see :h fude-diff-provider
+  diff_provider = nil,
   signs = {
     comment = "#",
     comment_hl = "DiagnosticInfo",
